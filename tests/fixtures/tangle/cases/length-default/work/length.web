@@ -1,0 +1,12 @@
+@* Identifier length tests.
+
+@p program lengthtest(output);
+var abcdefghijklmnopqrstuvwxyz_abcdef_one, abcdefghijklmnopqrstuvwxyz_abcdef_two: integer;
+    this_identifier_is_far_longer_than_fifty_characters_total_xyz: integer;
+begin
+  abcdefghijklmnopqrstuvwxyz_abcdef_one := 1;
+  abcdefghijklmnopqrstuvwxyz_abcdef_two := 2;
+  this_identifier_is_far_longer_than_fifty_characters_total_xyz := 3;
+  writeln(abcdefghijklmnopqrstuvwxyz_abcdef_one, abcdefghijklmnopqrstuvwxyz_abcdef_two,
+          this_identifier_is_far_longer_than_fifty_characters_total_xyz);
+end.

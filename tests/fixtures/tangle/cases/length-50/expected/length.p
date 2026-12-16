@@ -1,0 +1,9 @@
+{1:}program lengthtest(output);var abcdefghijklmnopqrstuvwxyzabcdefone,
+abcdefghijklmnopqrstuvwxyzabcdeftwo:integer;
+thisidentifierisfarlongerthanfiftycharacterstotalx:integer;
+begin abcdefghijklmnopqrstuvwxyzabcdefone:=1;
+abcdefghijklmnopqrstuvwxyzabcdeftwo:=2;
+thisidentifierisfarlongerthanfiftycharacterstotalx:=3;
+writeln(abcdefghijklmnopqrstuvwxyzabcdefone,
+abcdefghijklmnopqrstuvwxyzabcdeftwo,
+thisidentifierisfarlongerthanfiftycharacterstotalx);end.{:1}

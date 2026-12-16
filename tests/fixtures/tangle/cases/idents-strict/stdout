@@ -1,0 +1,11 @@
+This is TANGLE, Version 4.6 (TeX Live 2026)
+*1
+! Identifier conflict with my_var. (l.6)
+var my_var, My_Var
+                  , FOO, foo: integer; 
+! Identifier conflict with FOO. (l.6)
+var my_var, My_Var, FOO, foo
+                            : integer; 
+Writing the output file
+Done.
+(Pardon me, but I think I spotted something wrong.)

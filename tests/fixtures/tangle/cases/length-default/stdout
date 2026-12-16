@@ -1,0 +1,8 @@
+This is TANGLE, Version 4.6 (TeX Live 2026)
+*1
+! Identifier conflict with abcdefghijklmnopqrstuvwxyz_abcdef_one. (l.4)
+var abcdefghijklmnopqrstuvwxyz_abcdef_one, abcdefghijklmnopqrstuvwxyz_abcdef_two
+                                                                                : integer; 
+Writing the output file
+Done.
+(Pardon me, but I think I spotted something wrong.)
