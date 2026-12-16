@@ -1,0 +1,8 @@
+This is WEAVE, Version 4.5 (TeX Live 2026)
+*1*2
+Writing the output file...*1*2
+Writing the index...Done.
+! Change file entry did not match. (change file l.2)
+  writeln("this line is not in the web file");
+                                               
+(Pardon me, but I think I spotted something wrong.)

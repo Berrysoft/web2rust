@@ -1,0 +1,2 @@
+@x
+  writeln(greeting);

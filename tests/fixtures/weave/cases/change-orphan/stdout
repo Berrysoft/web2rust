@@ -1,0 +1,11 @@
+This is WEAVE, Version 4.5 (TeX Live 2026)
+*1*2
+! Where is the matching @x?. (change file l.1)
+@y
+   
+! Where is the matching @x?. (change file l.3)
+@z
+   
+Writing the output file...*1*2
+Writing the index...Done.
+(Pardon me, but I think I spotted something wrong.)
