@@ -1,0 +1,22 @@
+@* Macro tests.
+
+@d twice(#)==(#+#)
+@d addone(#)==#+1
+@d bracket[#]==[#]
+@d big==1234567890
+@d greeting == "Hello, macro!"
+
+@* The program.
+
+@p program macros(output);
+var x: integer;
+begin
+  x := 4;
+  writeln(greeting);
+  writeln(twice(x));
+  writeln(twice(21));
+  writeln(addone(x));
+  writeln(bracket[987]);
+  writeln(big);
+  writeln(big+1);
+end.

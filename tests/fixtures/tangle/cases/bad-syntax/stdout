@@ -1,0 +1,12 @@
+This is TANGLE, Version 4.6 (TeX Live 2026)
+*1
+! Definition flushed since it starts badly. (l.3)
+@d bad_macro 3
+               
+! String constant didn't end. (l.7)
+  writeln("unterminated);
+                          
+Writing the output file
+Done.
+1 strings written to string pool file.
+(Pardon me, but I think I spotted something wrong.)

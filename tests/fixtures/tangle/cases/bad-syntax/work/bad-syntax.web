@@ -1,0 +1,8 @@
+@* Malformed WEB syntax.
+
+@d bad_macro 3
+
+@p program badsyntax(output);
+begin
+  writeln("unterminated);
+end.
