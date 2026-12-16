@@ -1,0 +1,7 @@
+@* Bad program.
+
+@d bad_macro 3
+@p program bad(output);
+begin
+  writeln("unterminated);
+end.

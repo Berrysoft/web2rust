@@ -1,0 +1,12 @@
+@* A basic WEB program.
+
+This module is prose. The next module defines a macro and the program text.
+
+@d greeting == "Hello, world!"
+
+@* The main program.
+
+@p program basic(output);
+begin
+  writeln(greeting);
+end.

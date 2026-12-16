@@ -1,0 +1,11 @@
+@* Verbatim and TeX strings. @
+
+@d greeting == "hi"
+
+@* Program. @
+
+@p program verb;
+begin
+  writeln(greeting); @=#include "x.h"@>
+  writeln(@t$2+2$@>"!");
+end.
