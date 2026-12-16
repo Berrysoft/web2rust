@@ -1,0 +1,13 @@
+This is TeX, Version 3.141592653 (TeX Live 2026) (preloaded format=tex 2026.12.16)  16 DEC 2026 17:38
+**bad
+(./bad.tex
+! Undefined control sequence.
+l.1 \badmacro
+             \bye
+? 
+! Emergency stop.
+l.1 
+    
+End of file on the terminal!
+
+No pages of output.

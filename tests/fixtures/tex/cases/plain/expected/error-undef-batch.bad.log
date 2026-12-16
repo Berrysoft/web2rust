@@ -1,0 +1,14 @@
+This is TeX, Version 3.141592653 (TeX Live 2026) (preloaded format=tex 2026.12.16)  16 DEC 2026 17:38
+**bad
+(./bad.tex
+! Undefined control sequence.
+l.1 \badmacro
+             \bye
+The control sequence at the end of the top line
+of your error message was never \def'ed. If you have
+misspelled it (e.g., `\hobx'), type `I' and the correct
+spelling (e.g., `I\hbox'). Otherwise just continue,
+and I'll forget about whatever was undefined.
+
+ )
+No pages of output.

@@ -1,0 +1,7 @@
+This is TeX, Version 3.141592653 (TeX Live 2026) (preloaded format=tex)
+(./bad.tex
+! Undefined control sequence.
+l.1 \badmacro
+             \bye
+No pages of output.
+Transcript written on bad.log.
