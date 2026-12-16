@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/web2rust-pascal",
+    "crates/web2rust-codegen",
+    "crates/web2rust-runtime",
+    "crates/web2rust-cli",
+    "targets/pooltype",
+    "targets/tangle",
+    "targets/weave",
+    "targets/tex",
+]
+default-members = [
+    "crates/web2rust-pascal",
+    "crates/web2rust-codegen",
+    "crates/web2rust-runtime",
+    "crates/web2rust-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+web2rust-pascal = { path = "crates/web2rust-pascal" }
+web2rust-codegen = { path = "crates/web2rust-codegen" }
+web2rust-runtime = { path = "crates/web2rust-runtime" }
+
+[profile.release]
+lto = true
+codegen-units = 1
