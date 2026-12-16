@@ -1,0 +1,366 @@
+//! Differential tests for the Rust port of TeX.
+//!
+//! The tiny-format and TRIP tests are self-contained: TEX.POOL is the
+//! generated Rust byte table embedded by `web2rust-runtime` (so the ignored
+//! `build/` tree is not required), and the inputs/expected outputs are the
+//! captures shipped in `tests/fixtures/tex`.  The plain-format test needs the
+//! Computer Modern TFM metrics from an installed TeX Live; when none is found
+//! it is skipped (the TFM lookup is the same fallback the runtime uses).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+const BIN: &str = env!("CARGO_BIN_EXE_tex");
+static NEXT_SCRATCH: AtomicUsize = AtomicUsize::new(0);
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .canonicalize()
+        .expect("repository root")
+}
+
+fn fixtures() -> PathBuf {
+    repo_root().join("tests").join("fixtures").join("tex")
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let id = NEXT_SCRATCH.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!(
+        "web2rust-tex-test-{name}-{}-{id}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create scratch directory");
+    dir
+}
+
+fn copy_tree(src: &Path, dst: &Path) {
+    for entry in fs::read_dir(src).expect("read fixture directory") {
+        let entry = entry.expect("fixture entry");
+        let path = entry.path();
+        let target = dst.join(entry.file_name());
+        if path.is_dir() {
+            fs::create_dir_all(&target).expect("create fixture subdirectory");
+            copy_tree(&path, &target);
+        } else {
+            fs::copy(&path, &target).expect("copy fixture file");
+        }
+    }
+}
+
+struct Run {
+    output: Output,
+}
+
+impl Run {
+    fn status(&self) -> i32 {
+        self.output.status.code().unwrap_or(-1)
+    }
+    fn stdout(&self) -> String {
+        decode(&self.output.stdout)
+    }
+    fn stderr(&self) -> String {
+        decode(&self.output.stderr)
+    }
+}
+
+fn decode(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes)
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+}
+
+fn run(cwd: &Path, args: &[&str], stdin: Option<&Path>, envs: &[(&str, &str)]) -> Run {
+    let mut command = Command::new(BIN);
+    command
+        .current_dir(cwd)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    if let Some(stdin) = stdin {
+        command.stdin(Stdio::from(
+            fs::File::open(stdin).expect("open stdin fixture"),
+        ));
+    } else {
+        command.stdin(Stdio::null());
+    }
+    for (key, value) in envs {
+        command.env(key, value);
+    }
+    let output = command.output().expect("run tex binary");
+    Run { output }
+}
+
+fn read(path: &Path) -> Vec<u8> {
+    fs::read(path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
+}
+
+fn read_text(path: &Path) -> String {
+    decode(&read(path))
+}
+
+/// Mask TeX's dates, memory statistics, and dump-size lines.  Everything
+/// else (messages, box dumps, error context, DVI bytes) is compared exactly.
+fn normalize_tex_text(text: &str) -> String {
+    let mut out = String::new();
+    for line in text.lines() {
+        let mut line = line.to_owned();
+        if line.starts_with("This is TeX") {
+            line = "This is TeX <BANNER>".to_owned();
+        } else if line.trim_start().starts_with("(preloaded format=") && line.ends_with(')') {
+            line = format!("{}(preloaded format=<FMT>)", leading_spaces(&line));
+        } else if line.contains("strings of total length") {
+            let indent = leading_spaces(&line);
+            line = format!("{indent}<STRINGS OF TOTAL LENGTH>");
+        } else if let Some(position) = line.find(" out of ") {
+            let _ = position;
+            let indent = leading_spaces(&line);
+            line = format!("{indent}<STATS OUT OF CAPACITY>");
+        } else if let Some(position) = line.find("still untouched:") {
+            line = format!("{}still untouched: <MEM>", &line[..position]);
+        }
+        out.push_str(&line);
+        out.push('\n');
+    }
+    out
+}
+
+fn leading_spaces(line: &str) -> &str {
+    &line[..line.len() - line.trim_start().len()]
+}
+
+fn assert_text_equal(label: &str, actual: &str, expected: &str) {
+    let actual = normalize_tex_text(actual);
+    let expected = normalize_tex_text(expected);
+    if actual != expected {
+        let actual_lines: Vec<&str> = actual.lines().collect();
+        let expected_lines: Vec<&str> = expected.lines().collect();
+        for (index, (left, right)) in expected_lines.iter().zip(actual_lines.iter()).enumerate() {
+            if left != right {
+                panic!(
+                    "{label}: first difference at line {}:\n  expected: {left:?}\n  actual:   {right:?}",
+                    index + 1
+                );
+            }
+        }
+        panic!(
+            "{label}: line counts differ: expected {}, actual {}",
+            expected_lines.len(),
+            actual_lines.len()
+        );
+    }
+}
+
+fn normalize_dvi(mut bytes: Vec<u8>) -> Vec<u8> {
+    if bytes.len() >= 15 {
+        let comment_len = bytes[14] as usize;
+        let start = 15;
+        let end = (start + comment_len).min(bytes.len());
+        bytes[start..end].fill(0);
+    }
+    bytes
+}
+
+#[test]
+fn mini_format_roundtrip_matches_reference_cli() {
+    let dir = stage_fixture("mini");
+    let reference = fixtures().join("cases").join("mini");
+
+    // Build mini.fmt with INITEX (`tex -ini -interaction=nonstopmode mini.tex`).
+    let build = run(&dir, &["-ini", "-interaction=nonstopmode", "mini.tex"], None, &[]);
+    assert_eq!(build.status(), 0, "mini build failed: {}", build.stdout());
+    assert!(dir.join("mini.fmt").is_file(), "mini.fmt was not written");
+    assert!(dir.join("mini.log").is_file(), "mini.log was not written");
+    assert_text_equal(
+        "mini build stdout",
+        &build.stdout(),
+        &read_text(&reference.join("mini-build.stdout")),
+    );
+    let build_log = read_text(&dir.join("mini.log"));
+    assert!(build_log.contains("Beginning to dump on file mini.fmt"));
+    assert!(build_log.contains(" (preloaded format=mini "));
+
+    // `-fmt=mini doc`: stdout is byte-for-byte the reference (including TeXk
+    // banner and its restricted-write18 notice).
+    let load = run(&dir, &["-interaction=nonstopmode", "-fmt=mini", "doc"], None, &[]);
+    assert_eq!(load.status(), 0, "mini load failed: {}", load.stdout());
+    assert_eq!(
+        load.stdout(),
+        read_text(&reference.join("mini-load-fmt.stdout")),
+        "-fmt=mini stdout differs from the reference"
+    );
+    let log = read_text(&dir.join("doc.log"));
+    assert!(log.contains("(./doc.tex Hello from mini format! )"));
+    assert!(log.contains("No pages of output."));
+    assert!(log.contains("**doc"), "log should echo the command-line filename");
+
+    // `&mini doc`: same format via the first-line ampersand form.
+    let amp = run(&dir, &["-interaction=nonstopmode", "&mini", "doc"], None, &[]);
+    assert_eq!(amp.status(), 0, "mini &fmt load failed: {}", amp.stdout());
+    assert_eq!(
+        amp.stdout(),
+        read_text(&reference.join("mini-load-amp.stdout")),
+        "&mini stdout differs from the reference"
+    );
+    assert_text_equal(
+        "mini &fmt doc.log",
+        &read_text(&dir.join("doc.log")),
+        &read_text(&reference.join("expected").join("mini-load-amp.doc.log")),
+    );
+
+    // A backslash-led argument is TeX input, not a filename.
+    let inline = run(
+        &dir,
+        &["-interaction=nonstopmode", "-fmt=mini", "\\hello\\bye"],
+        None,
+        &[],
+    );
+    assert_eq!(inline.status(), 0, "mini inline run failed: {}", inline.stdout());
+    assert_eq!(
+        inline.stdout(),
+        read_text(&reference.join("mini-inline.stdout")),
+        "inline mini stdout differs from the reference"
+    );
+    assert!(dir.join("texput.log").is_file());
+}
+
+fn tfm_available() -> bool {
+    if std::env::var_os("WEB2RUST_TEXMF_TFM").is_some() {
+        return true;
+    }
+    [
+        "C:/texlive/2026/texmf-dist/fonts/tfm",
+        "C:/texlive/2025/texmf-dist/fonts/tfm",
+        "/usr/share/texlive/texmf-dist/fonts/tfm",
+    ]
+    .iter()
+    .any(|path| Path::new(path).is_dir())
+}
+
+#[test]
+fn plain_build_and_hello_match_reference_dvi() {
+    if !tfm_available() {
+        eprintln!("skipping plain differential test: Computer Modern TFM files not installed");
+        return;
+    }
+    let dir = stage_fixture("plain");
+    let reference = fixtures().join("cases").join("plain");
+
+    let build = run(&dir, &["-ini", "-interaction=nonstopmode", "tex.ini"], None, &[]);
+    assert_eq!(build.status(), 0, "plain build failed: {}", build.stdout());
+    assert!(dir.join("tex.fmt").is_file(), "tex.fmt was not written");
+    let build_log = read_text(&dir.join("tex.log"));
+    assert!(build_log.contains("14787 words of font info for 50 preloaded fonts"));
+    assert!(build_log.contains("14 hyphenation exceptions"));
+    assert!(build_log.contains("Hyphenation trie of length 6075 has 181 ops"));
+
+    let hello = run(
+        &dir,
+        &["-output-comment=FIXTURE-COMMENT", "hello"],
+        None,
+        &[],
+    );
+    assert_eq!(hello.status(), 0, "plain hello failed: {}", hello.stdout());
+    assert_eq!(
+        hello.stdout(),
+        read_text(&reference.join("plain-hello.stdout")),
+        "plain hello stdout differs from the reference"
+    );
+    assert_text_equal(
+        "plain hello.log",
+        &read_text(&dir.join("hello.log")),
+        &read_text(&reference.join("expected").join("hello.log")),
+    );
+    let actual_dvi = read(&dir.join("hello.dvi"));
+    let expected_dvi = read(&reference.join("expected").join("hello.dvi"));
+    assert_eq!(actual_dvi.len(), 216);
+    assert_eq!(
+        actual_dvi, expected_dvi,
+        "--output-comment DVI must be byte-identical to the TeX Live run"
+    );
+
+    // A message-only document produces the same stdout sequence apart from
+    // the document name and log basename.
+    let message = run(&dir, &["msg"], None, &[]);
+    assert_eq!(message.status(), 0, "plain msg failed: {}", message.stdout());
+    assert_eq!(
+        message.stdout(),
+        read_text(&reference.join("plain-message.stdout")),
+        "plain message stdout differs from the reference"
+    );
+    assert_text_equal(
+        "plain msg.log",
+        &read_text(&dir.join("msg.log")),
+        &read_text(&reference.join("expected").join("msg.log")),
+    );
+}
+
+#[test]
+fn trip_stage1_and_stage2_match_reference_behavior() {
+    let dir = stage_fixture("trip");
+    let reference = fixtures().join("cases").join("trip");
+    let expected = reference.join("expected");
+
+    // Stage 1: INITEX reads trip1.in (a blank line, then \input trip) from
+    // stdin, executes TRIP's intentional errors, and dumps trip.fmt.
+    let stage1 = run(
+        &dir,
+        &["--progname=initex", "--ini"],
+        Some(&reference.join("work").join("trip1.in")),
+        &[("TEXMFCNF", ".")],
+    );
+    assert_eq!(stage1.status(), 1, "TRIP stage 1 must exit with error status");
+    assert_eq!(stage1.stderr(), "");
+    assert!(dir.join("trip.fmt").is_file(), "trip.fmt was not dumped");
+    assert_text_equal(
+        "TRIP stage1 stdout",
+        &stage1.stdout(),
+        &read_text(&reference.join("trip-initex.stdout")),
+    );
+    assert_text_equal(
+        "TRIP stage1 trip.log",
+        &read_text(&dir.join("trip.log")),
+        &read_text(&expected.join("tripin.log")),
+    );
+    assert!(read_text(&dir.join("trip.log"))
+        .contains("Hyphenation trie of length 273 has 9 ops out of 35111"));
+
+    // Stage 2: load the just-built raw format via `&trip`, run trip.tex.
+    let stage2 = run(
+        &dir,
+        &["--progname=tex"],
+        Some(&reference.join("work").join("trip2.in")),
+        &[("TEXMFCNF", ".")],
+    );
+    assert_eq!(stage2.status(), 1, "TRIP stage 2 must exit with error status");
+    assert_eq!(stage2.stderr(), "");
+    assert_text_equal(
+        "TRIP stage2 stdout",
+        &stage2.stdout(),
+        &read_text(&reference.join("trip-run.stdout")),
+    );
+    assert_text_equal(
+        "TRIP stage2 trip.log",
+        &read_text(&dir.join("trip.log")),
+        &read_text(&expected.join("trip.log")),
+    );
+    assert_eq!(
+        normalize_dvi(read(&dir.join("trip.dvi"))),
+        normalize_dvi(read(&expected.join("trip.dvi"))),
+        "trip.dvi differs outside the DVI preamble timestamp"
+    );
+    assert_eq!(read(&dir.join("tripos.tex")), read(&expected.join("tripos.tex")));
+    assert_eq!(read(&dir.join("8terminal.tex")), read(&expected.join("8terminal.tex")));
+}
+
+fn stage_fixture(name: &str) -> PathBuf {
+    let dir = scratch(name);
+    copy_tree(&fixtures().join("cases").join(name).join("work"), &dir);
+    // No TEX.POOL is copied: TeX reads it through the runtime fallback to the
+    // pool bytes generated into `web2rust-runtime::tex_pool`.
+    dir
+}

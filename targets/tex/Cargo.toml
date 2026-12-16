@@ -1,0 +1,12 @@
+[package]
+name = "tex"
+version.workspace = true
+edition.workspace = true
+description = "Knuth's TeX compiled from WEB/Pascal to Rust by web2rust"
+
+[[bin]]
+name = "tex"
+path = "src/tex.rs"
+
+[dependencies]
+web2rust-runtime.workspace = true
