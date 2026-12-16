@@ -1,0 +1,5 @@
+[package]
+name = "web2rust-pascal"
+version.workspace = true
+edition.workspace = true
+description = "Hand-written lexer, recursive-descent parser, and AST for the Pascal emitted by Knuth's Tangle"
