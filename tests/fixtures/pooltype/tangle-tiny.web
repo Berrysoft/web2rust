@@ -1,0 +1,11 @@
+@* A tiny test program.
+
+@p program tiny;
+begin
+  writeln("hello, pool");
+  writeln("a""b");
+  writeln("quote "" inside");
+  writeln("@@literal");
+  writeln("trailing space ");
+  writeln("x");
+end.
