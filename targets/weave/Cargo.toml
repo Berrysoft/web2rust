@@ -1,0 +1,12 @@
+[package]
+name = "weave"
+version.workspace = true
+edition.workspace = true
+description = "Knuth's WEAVE compiled from WEB/Pascal to Rust by web2rust"
+
+[[bin]]
+name = "weave"
+path = "src/weave.rs"
+
+[dependencies]
+web2rust-runtime.workspace = true
