@@ -1,0 +1,3 @@
+# Raw reference bytes. Console captures (.stdout/.stderr) use CRLF; .tex and
+# the hand-written .web/.ch inputs use LF. Never normalize on checkout.
+* -text

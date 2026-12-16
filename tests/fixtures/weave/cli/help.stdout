@@ -1,0 +1,13 @@
+Usage: weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
+  Weave WEBFILE with CHANGEFILE into a TeX document.
+  Default CHANGEFILE is NUL;
+  TeX output goes to the basename of WEBFILE extended with `.tex',
+  unless otherwise specified by OUTFILE;
+  in this case, '-' specifies a null CHANGEFILE.
+
+-p          use alternative macros for PDF output
+-x          omit cross-reference information
+-help       display this help and exit
+-version    output version information and exit
+
+Email bug reports to tex-k@tug.org (https://lists.tug.org/tex-k).
