@@ -1,0 +1,22 @@
+Usage: tangle [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.p]]]
+  Tangle WEBFILE with CHANGEFILE into a Pascal program.
+  Default CHANGEFILE is NUL;
+  Pascal output goes to the basename of WEBFILE extended with `.p',
+  unless otherwise specified by OUTFILE,
+  and a string pool file, if necessary, to the same extended with `.pool';
+  in this case, '-' specifies a null CHANGEFILE.
+
+-length=NUMBER the first NUMBER characters of an identifier have to be
+                unique (default 32)
+-loose         honor the upper/lower/mixedcase and underline options when
+                comparing identifiers (default)
+-lowercase     make all identifiers lowercase
+-mixedcase     retain the case of identifiers unchanged (default)
+-strict        when comparing identifiers, remove underlines and
+                convert all identifiers to uppercase first
+-underline     do not remove underline characters from identifiers
+-uppercase     make all identifiers uppercase
+-help          display this help and exit
+-version       output version information and exit
+
+Email bug reports to tex-k@tug.org (https://lists.tug.org/tex-k).
