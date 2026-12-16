@@ -1,0 +1,8 @@
+This is WEAVE, Version 4.5 (TeX Live 2026)
+*1
+Writing the output file...*1
+! String constant didn't end. (l.6)
+  writeln("unterminated);
+                          
+Writing the index...Done.
+(Pardon me, but I think I spotted something wrong.)

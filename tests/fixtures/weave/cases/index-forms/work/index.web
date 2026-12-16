@@ -1,0 +1,13 @@
+@* Index forms. @
+
+@^Roman entry@> @.Typewriter entry@> @:wildcard entry@>
+
+@d val==1
+
+@* Program. @
+
+@p program idx;
+@!var x: integer;
+begin
+  x := val;
+end.

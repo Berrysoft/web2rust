@@ -1,0 +1,11 @@
+This is WEAVE, Version 4.5 (TeX Live 2026)
+*1*3
+Writing the output file...*1
+! Unknown control code. (l.3)
+@
+ (Some module name@) 
+! Unknown control code. (l.3)
+@(Some module name@
+                   ) *3
+Writing the index...Done.
+(Pardon me, but I think I spotted something wrong.)

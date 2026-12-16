@@ -1,0 +1,6 @@
+@* At paren. @
+
+@(Some module name@)
+
+@* Program. @
+@p program a; begin end.

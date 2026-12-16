@@ -1,0 +1,24 @@
+@* A woven sample.
+
+This paragraph has an index entry @^Knuth@> and another @.WEB@> one and a user @:wild@> entry.
+
+@d greeting == "Hello, world!"
+@d addone(#)==#+1
+@d size==10
+
+@* Main. @
+This module calls a helper.
+
+@ @<Main program@>=
+begin
+  @<Say hello@>;
+  writeln(addone(size));
+end.
+
+@ @<Say hello@>=
+begin
+  writeln(greeting);
+end.
+
+@ @<Helpers@>=
+@<Say hello@>

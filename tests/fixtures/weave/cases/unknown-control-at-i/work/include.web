@@ -1,0 +1,3 @@
+@* Include test. @
+@i other.web
+@p program inc; begin end.

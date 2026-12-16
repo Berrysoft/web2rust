@@ -1,0 +1,48 @@
+\input webmac
+
+\N1.  A woven sample.
+
+This paragraph has an index entry  and another  one and a user  entry.
+
+\Y\P\D \37$\\{greeting}\S\.{"Hello,\ world!"}$\par
+\P\D \37$\\{addone}(\#)\S\#+1$\par
+\P\D \37$\\{size}\S10$\par
+\fi
+
+\N2.  Main. \fi
+
+\M3.
+This module calls a helper.
+
+\fi
+
+\M4. \P$\X4:Main program\X\S$\6
+\&{begin} \37\X5:Say hello\X;\6
+$\\{writeln}(\\{addone}(\\{size}))$;\6
+\&{end}.\par
+\fi
+
+\M5. \P$\X5:Say hello\X\S$\6
+\&{begin} \37$\\{writeln}(\\{greeting})$;\6
+\&{end}.\par
+\Us4\ET6.\fi
+
+\M6. \P$\X6:Helpers\X\S$\6
+\X5:Say hello\X\par
+\fi
+
+
+\inx
+\:\\{addone}, \[1], 4.
+\:\\{greeting}, \[1], 5.
+\:{Knuth}, 1.
+\:\\{size}, \[1], 4.
+\:\.{WEB}, 1.
+\:\9{wild}, 1.
+\:\\{writeln}, 4, 5.
+\fin
+\:\X6:Helpers\X
+\:\X4:Main program\X
+\:\X5:Say hello\X
+\Us4\ET6.
+\con
