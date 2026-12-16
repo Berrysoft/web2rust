@@ -1,0 +1,12 @@
+[package]
+name = "pooltype"
+version.workspace = true
+edition.workspace = true
+description = "POOLtype compiled from Knuth's WEB source by web2rust"
+
+[[bin]]
+name = "pooltype"
+path = "src/pooltype.rs"
+
+[dependencies]
+web2rust-runtime.workspace = true
