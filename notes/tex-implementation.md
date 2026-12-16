@@ -1,0 +1,288 @@
+# TeX 里程碑：迁移记录与验证
+
+本文记录把 Knuth 的 raw `tex.web` 接入 web2rust 的实现、`changes/tex.ch` 的取舍，
+以及对照 TeX Live 2026 `tex.exe` 的验证结果。参考探测与 Pascal 子集分析见
+[`tex-reference.md`](tex-reference.md)、[`tex-pascal-subset.md`](tex-pascal-subset.md)。
+
+## 结果概览
+
+- raw `sources/tex.web`（1,031,999 B，SHA-256 `c62ab513…`）经 Rust TANGLE +
+  本仓库 `changes/tex.ch` 生成 `build/tex.p`（357,859 B）与 `build/tex.pool`
+  （25,910 B）。**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool`
+  与 Rust TANGLE 输出逐字节相同**。
+- `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
+  `targets/tex/src/tex.rs`（1,969,197 B），`cargo build -p tex` 得到纯 safe Rust
+  的 `tex.exe`（约 1.9 MB）。
+- 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
+  exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
+  `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
+  DVI 也与参考唯一差异是时间戳。
+- **TRIP** 两阶段都跑通：stage 1 `--progname=initex --ini`（stdin `trip1.in`）
+  退出码 1 并写出格式；stage 2 `--progname=tex`（stdin `trip2.in`）退出码 1，
+  输出 `trip.dvi` 2920 B、`trip.log` 7306 行、`tripos.tex` 59 B、
+  `8terminal.tex` 0 B。`trip.dvi` 除 10 个 preamble 时间戳字节外与参考逐字节相同；
+  `tripos.tex`、`8terminal.tex` 逐字节相同；日志/stdout 除内存与字符串统计行外全部相同。
+- `cargo test --workspace`：**69 个测试通过**（原 66 + TeX 3 个差异测试）；
+  `cargo check --workspace --all-targets` 无警告。
+
+## 编译链路
+
+```
+sources/tex.web + changes/tex.ch
+        │  Rust TANGLE（或 TeX Live tangle.exe，产物逐字节相同）
+        ▼
+build/tex.p ──web2rust parse──▶ build/tex.ast（紧凑 AST 快照）
+        │  web2rust compile --program-name tex --target tex
+        ▼
+targets/tex/src/tex.rs + web2rust-runtime ──▶ target/debug/tex.exe
+```
+
+一键重建：
+
+```powershell
+pwsh -File scripts/regenerate-tex.ps1
+# 可选：用 TeX Live 的 tangle.exe 作为 bootstrap driver
+pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle.exe
+```
+
+`build/tex.p`/`build/tex.pool`/`build/tex.ast` 是 ignored 的中间文件；重建脚本同时
+生成保留的 `crates/web2rust-runtime/src/tex_pool.rs`（`TEX.POOL` 字节表），供无工作
+目录 pool 的 CLI 启动内嵌兜底。改 change file 后要重跑脚本并 `cargo build -p tex`。
+
+## 编译器扩展
+
+为了覆盖 raw `tex.web`，Pascal 前端、语义分析、代码生成和 runtime 做了以下扩展
+（都保持原有 Tangle/Weave/POOLtype 目标回归通过）：
+
+### 前端与 AST
+
+- `real` 类型与浮点字面量（`TokenKind::Real`、`ExprKind::Real`、`Type::Real`，
+  Rust 侧 `f64`）；支持混合算术、`/`、比较、一元负号、`abs`/`round`/`odd`。
+- **variant record**（`case [tag:] tag_type of ...`）：parser/AST/dump 支持固定字段
+  与变体字段重叠布局；codegen 生成 `struct Rec { bytes: Cell<[u8; N]> }` 与
+  `get_*/set_*`、`from_bytes/to_bytes` 访问器，支持 `hh.lh`、`qqqq.b0` 这类
+  展平字段访问。因使用 `Cell` 内部可变性，variant record 是 `Clone` 但不是 `Copy`。
+- 普通 `record` 也生成按字段宽度小端布局的 `to_bytes/from_bytes`，可嵌入 variant
+  record 或数组。
+- 任意元素类型的文件（`file of record`、`file of 0..255` 等）与文件数组、无绑定
+  的文件全局变量（`--target tex` 专用）。
+
+### 生成器与运行时
+
+- 文件：`reset/rewrite` 支持 1 参数旧语义与 3 参数 `(file, name, mode)`；
+  `get/eof/put` 处理宽元素；`close`、`erstat`、`breakin`、`put`；typed file
+  的 `f^` 缓冲读写；byte file 的 `write` 生成二进制 `write_char`；文件名可为
+  char 数组、字符串或常量字符串（用于 `name_of_file`/`a_make_name_string`）。
+- `TextFile` 新增 `Closed`、`Stdout`（TTY 输出，Windows 自动 CRLF）、动态打开
+  `open_input/open_output`、元素宽度读写、`peek_buffer_*`/`set_buffer_*`、
+  `write_char`、`erstat`、逐行输入/输出缓冲等。文件记录新增 8 字节输出缓冲。
+- 文件名：`clean_dynamic_name` 去尾部空格/NUL、剥离 `TeXformats:` 等 area 前缀；
+  输入搜索依次为当前目录、`TEXINPUTS/TEXFONTS/TEXFORMATS/WEB2RUST_TEXMF/TEXMFDIST`、
+  `.tex` 自动补全；对 `.tfm` 在已知 TeX Live 字体目录（或 `WEB2RUST_TEXMF_TFM`）
+  做一次递归索引。`TEX.POOL`/`plain.fmt` 有运行时兜底/默认格式映射。
+- TeX 专用的宿主接口（`web2rust-runtime`）：
+  - `Session::from_tex_env` 解析 TeX CLI；`TexOptions` 保存 interaction、halt、
+    output-comment、output-directory、jobname、fmt/progname 等；
+  - `tex_write_banner` 按 `--ini`/`-fmt`/`--progname` 输出 `TeX`/`TeXk` banner
+    与 `restricted \write18 enabled.` 行；`tex_output_comment_byte` 供 DVI preamble
+    使用；
+  - `host_option_bool/int` 扩展键：`tex_ini`、`tex_interaction`、
+    `tex_interaction_override`、`tex_halt_on_error`、`tex_texk`、
+    `tex_output_comment_len`；
+  - 命令行位置参数被合成一条首行注入 TTY 输入（`init_terminal` 读取）：
+    ini 模式直接给文件/命令；非 ini 模式由运行时把默认 `plain.fmt` 映射到
+    `-fmt`/`--progname` 指定的格式，故日志正常回显 `**doc`；`&fmt` 显式形式原样传递；
+    命令行提供输入时不向 stdout 打印 `**` 提示（与 TL 一致），而日志仍回显 `**`。
+  - 工作目录没有 `TEX.POOL` 时使用内嵌的 `crates/web2rust-runtime/src/tex_pool.rs` 字节表（仅限 `TEX.POOL`
+    这个名字）；`-output-directory`/`-jobname` 在文件打开层做实际路径重映射
+    （日志中的显示串仍是原始 TeX 名字，见“已知差异”）。
+
+### `changes/tex.ch`（20 个 hunk，10,710 B）
+
+按源顺序：
+
+1. `[stats]`：`@d stat==@/`、`@d tats==@/`，启用统计与 tracing（TRIP 的
+   `tracingparagraphs`、内存报告依赖它）；
+2. `[error_line]` / `[half_error_line]` / `[max_print_line]`：固定为 TRIP 的 64/32/72
+   （TL 普通模式默认 79/50/79，见“已知差异”）；
+3. `[trie_op_size]`：500 → 35111；
+4. `[input_ln]`：去掉溢出路径的唯一非局部 goto；
+5. `[terminal EOF]`：EOF 提示行用 `write_ln`（TL 3.37）；
+6. `[banner]`：stdout banner 改由宿主 `host_tex_banner` 输出（INITEX/TeX/TeXk、
+   `preloaded format=`）；
+7. `[interaction]`：初始化时读取 `tex_interaction`；
+8. `[jump_out]`：非局部 goto 改为 `close_files_and_terminate` + 按 `history` 退出；
+9. `[halt on error]`：帮助信息输出后按 `-halt-on-error` 立即结束（TL H019 语义）；
+10. `[display glue set]`：采用 TL [12.186] 的直接 `abs(g)` 测试，避免 IEEE double
+    低 32 位导致的 `?.?`；
+11. `[a_make_name_string]`：相对输入名显示为 `./name`；
+12. `[log name]`：日志名不显示 `./` 前缀；
+13. `[log banner]`：日志中包含 `(TeX Live 2026)`，TeXk 时输出 TeXk banner 与
+    `restricted \write18 enabled.`、`%&-line parsing enabled.` 两行（TL 行为）；
+14. `[dvi comment]`：DVI preamble 注释尊重 `-output-comment`；
+15. `[format_ident]`：INITEX 时 `(INITEX)`，生产模式由格式文件决定；
+16. `[final_end]`：`history>1` 时退出码 1，否则 0；
+17. `[transcript newline]`：`Transcript written on ...` 后补换行（TL 51.1333）；
+18. `[main interaction]`：格式加载后，只有命令行显式给出 `-interaction` 才覆盖
+    格式中 dump 的 interaction（TL H302 语义；否则 TRIP 会退回 errorstop）。
+
+> 注：上面的编号按 `changes/tex.ch` 的 `@x` 顺序排列；其中 17/18 在文件末尾，
+> 源码位置分别在 `close_files_and_terminate` 与主程序。没有照搬 Web2C 的 C stdio、
+> kpathsea、动态数组或 C 格式 dump。
+
+## 运行方式
+
+```powershell
+cargo build -p tex
+# 1) 构建/使用 plain format（工作目录需有 plain.tex、hyphen.tex、TEX.POOL 等）
+target\debug\tex.exe -ini -interaction=nonstopmode tex.ini
+# 2) 加载本地 tex.fmt，生成 DVI
+target\debug\tex.exe -output-comment=FIXTURE-COMMENT hello
+# 3) 小型格式
+target\debug\tex.exe -ini -interaction=nonstopmode mini.tex
+target\debug\tex.exe -interaction=nonstopmode -fmt=mini doc
+target\debug\tex.exe -interaction=nonstopmode "&mini" doc
+target\debug\tex.exe -interaction=nonstopmode -fmt=mini "\hello\bye"
+# 4) TRIP
+tex.exe --progname=initex --ini < trip1.in
+tex.exe --progname=tex < trip2.in
+```
+
+字体搜索不要求设置 `TEXMF`：默认会查 `C:\texlive\2026\texmf-dist\fonts\tfm`
+（以及 2025/常见 Linux 路径）；也可用 `WEB2RUST_TEXMF_TFM` 指向自己的 TFM 根。
+
+## 验证
+
+### 自带差异测试（`cargo test -p tex`）
+
+`targets/tex/tests/differential.rs` 有 3 个测试：
+
+1. `mini_format_roundtrip_matches_reference_cli`：`-ini mini.tex` 构建格式；
+   `-fmt=mini doc`、`&mini doc`、`-fmt=mini "\hello\bye"` 的 stdout 与参考夹具
+   **逐字节相同**；`&mini` 的日志除日期/格式日期外逐行相同。
+2. `plain_build_and_hello_match_reference_dvi`：在装有 TeX Live TFM 的机器上
+   构建 plain format（否则跳过并提示）；hello 的 stdout 与参考逐字节相同；
+   `hello.log` 归一化日期后相同；`hello.dvi` 与参考逐字节相同（SHA-256
+   `08d78ea1…`）；`msg` 的 stdout/日志也对照。
+3. `trip_stage1_and_stage2_match_reference_behavior`：stage 1/2 的退出码、
+   stdout/日志（归一化 banner、日期、dump 大小、内存/字符串统计后）逐行相同；
+   `trip.dvi` 掩掉 preamble 注释后逐字节相同；`tripos.tex`、`8terminal.tex`
+   逐字节相同；另外断言 trie 统计为 `273 has 9 ops out of 35111`。
+
+归一化只掩盖：banner/日期、`strings of total length`、`out of` 统计、`still untouched`；
+其余文本和二进制严格比较。
+
+### 参考夹具回放（`tests/fixtures/tex/tools/check_fixtures.py`）
+
+当前结果：**29 行中 19 行 PASS、10 行 FAIL；5 个 INFO 观测均与参考有差异**
+（`--include-info`）。通过的行：
+
+- CLI 8/8：`help`、`-help`、`help+额外参数`、`version`、`-version`、无参数、
+  `--bogus`、`-bogus`（stdout/stderr/exit 原始字节全部一致）；
+- mini 4/5：`mini-load-fmt`、`mini-load-amp`、`mini-load-progname`、`mini-inline`
+  （stdout 逐字节一致，日志也通过日期归一化）；
+- plain 6/11：`plain-hello`、`plain-message`、`plain-message-batch`、
+  `error-undef-nonstop`、`error-undef-halt`、`error-undef-batch`；
+- trip 1/3：`trip-dvitype`（引擎产出的 DVI 通过 `dvitype` 与参考比对）。
+
+失败行及原因：
+
+| 行 | 原因 |
+| --- | --- |
+| `mini-build`、`plain-build` | 格式文件是 raw TeX 内存布局（mini：79,360 B vs TL 120,737 B；plain：329,128 B vs 303,162 B），dump 的字符串统计和格式日期/大小与 TL 不同；stdout/log 其余行为行相同。 |
+| `plain-hello-job-outdir` | 文件确实写到 `out/jn.*`，DVI 正确；但输出消息/日志仍显示 TeX 内部原名 `hello.dvi`、`hello.log`，未显示 `out/jn.*`。 |
+| `plain-error-undef-errorstop` | errorstop 交互提示/紧急停止时上下文行与 TL 的 Web2C 特化文案不同（其余错误信息相同）。 |
+| `plain-error-missing-file` | 找不到文件时 TL 显示 `nosuchfile`（不带 `.tex`）并使用 `(Press Enter to retry, ...)` 提示；raw 路径显示 `nosuchfile.tex` + `Please type another input file name`。 |
+| `plain-error-bad-outdir` | 输出目录不存在时 TL 的交互重试提示不同；错误核心信息相同。 |
+| `installed-hello`、`installed-message` | 只提供安装版 TL `tex.fmt`；raw TeX 的自定义格式布局不能加载 Web2C 格式（会用内嵌 `TEX.POOL` 启动，但工作目录找不到 `tex.fmt` 时退出），这是格式二进制兼容性限制。 |
+| `trip-initex`、`trip-run` | 行为/DVI/文本主体一致；仅内存与字符串统计、capacity、dump 日期/大小与 TL 动态配置不同（见下）。 |
+
+INFO 差异（`obs-bad-interaction`、`obs-missing-fmt`、`obs-amp-missing-fmt`、
+`obs-texformats-missing`、`obs-missing-file-default`）来自 TL `--progname`/kpathsea
+的额外诊断与提示文案；我们实现了 `--interaction` 参数白名单警告，但尚未复刻
+缺失格式/文件的全部 Web2C 交互提示。
+
+### 真实大输入：排版 TeX82 自己的文档
+
+在 fixture 之外，用本仓库完整工具链排版了 `tex.web` 本身织出的文档：
+
+1. Rust WEAVE 处理 raw `sources/tex.web` → `tex.tex`（1,621,316 B，SHA-256
+   `5022ea7013becc6fe8e5cbaf91c58be07044c80fcaf4e80f3fb94b5e631a5bd7`，
+   与参考 WEAVE 一致）；
+2. Rust TeX（plain format，`webmac.tex` 取自 TL）排版 `tex.tex`：退出码 0，
+   仅若干 `Overfull \hbox` 警告，debug 构建约 51 秒，得到 **536 页 /
+   2,833,704 B** 的 `tex.dvi`；
+3. TeX Live `dvipdfmx` 转成 2,206,843 B、536 页 A4 的 PDF
+   （ignored 的 [`out/tex-web/tex82.pdf`](../out/tex-web/tex82.pdf)）。
+
+同一 `tex.tex` 用 TL 2026 `tex.exe` 编译也是 536 页（DVI 2,832,168 B）。两份
+PDF 的 `pdftotext` 文本共 29,520 行逐行相同；抽查第 1/50/300/536 页渲染 PNG，
+像素哈希完全一致。两份 DVI 的长度差来自运动优化：raw TeX 的
+`dvi_buf_size=800`，TL `texmf.cnf` 默认 `dvi_buf_size=16384`；更大缓冲区让优化器
+可将部分 `down3` 改写为等价的 `z3`。这是合法的 DVI 等价表示，不影响任何页面。
+复现步骤见 [`examples/tex-web/README.md`](../examples/tex-web/README.md)。
+
+### Release profile 与耗时对比
+
+workspace 根 `Cargo.toml` 添加：
+
+```toml
+[profile.release]
+lto = true
+codegen-units = 1
+```
+
+`cargo build --release -p tex` 首次约 30 秒，`target/release/tex.exe` 1,065,984 B
+（debug 版 1,943,552 B）；release 版产出的 `tex.dvi` 与 debug 版逐字节相同
+（2,833,704 B，SHA-256 `6c72cc1d…`）。用
+[`scripts/benchmark-tex82.py`](../scripts/benchmark-tex82.py) 在同一个 `tex.tex`
+上对比 Rust release 与 TeX Live 2026 `tex.exe`：只计引擎运行（不含 format 构建、
+WEAVE、DVI→PDF），各 5 次、交替顺序、单独一次 warm-up 不计。两个系统较空闲的
+session 合并 10 次：**Rust release 中位数 28.468 s（均值 29.012 s，范围
+27.810–30.523 s），TeX Live 中位数 0.941 s（均值 0.952 s，范围 0.910–1.040 s），
+约慢 30.3×**；两个 session 的中位数分别为 29.728/0.942 s 和 28.466/0.921 s。
+较早一次测量恰逢后台负载较高，得到 57.306/1.298 s（44.15×），说明绝对 wall-clock
+受环境影响，但每次 Rust 都显著慢于 TL。所有运行 DVI 大小一致（Rust 2,833,704 B，
+TL 2,832,168 B）。原始数据在 ignored 的 `out/tex-web/benchmark-results*.json`。
+
+## 与 TeX Live 2026 的已知差异
+
+1. **固定内存与容量**：编译器仍用 raw WEB 的 `mem_max=30000`、固定数组等；
+   TL/Web2C 用 `texmf.cnf` 动态配置（TRIP 配置 `main_memory=3000`、`mem_bot=1`）。
+   因此 TRIP 日志中的 `still untouched`、内存 words、字符串/多字母控制序列容量等
+   统计值不同（如 `1613` vs `28614`；`3556 words of memory out of 30001` vs
+   `2825 out of 3000`）；所有算法、盒子/页输出、DVI/文本内容相同。
+2. **字符串统计**：编译期 change 引入了少量额外/缺少的池字符串，dump 时
+   `1307 strings ...` vs TL `1356`（mini）、`1325` vs `1374`（TRIP stage 1）、
+   stage 2 结束 `47 strings` vs `44`；不影响 TeX 行为或 DVI。
+3. **行宽固定为 TRIP 值** 64/32/72；TL 普通模式默认 79/50/79。因此 plain-build
+   的长行换行位置与参考有几行差异（hello/message/错误行不受影响）。
+4. **格式文件布局是 raw TeX 的 Pascal dump**，不是 Web2C `.fmt`：
+   不能在 TL 的 `tex.exe` 与 Rust `tex.exe` 之间互相加载格式；已安装的 TL
+   `tex.fmt` 无法直接使用。使用 Rust 版时需先用 `-ini` 构建自己的格式
+   （如 `tex.ini`/`mini.tex`）。`TEX.POOL` 已作为生成的 Rust 字节表内嵌在
+   `crates/web2rust-runtime/src/tex_pool.rs`（也可由工作目录提供）；不再需要
+   保留 ignored 的 `build/tex.pool`。
+5. **kpathsea 仅实现最小子集**：`TEXINPUTS/TEXFONTS/TEXFORMATS`、`TEXMFCNF`
+   文件本身未解析；不实现完整搜索路径/魔法配置/`-no-mktex` 的行为。TFM 用
+   目录索引兜底；普通 `.tex` 输入需在 cwd 或上述环境路径。
+6. **CLI 只覆盖参考夹具涉及的选项**：支持 help/version、`--ini/-ini`、
+   `-interaction=...`、`-fmt/--fmt`、`--progname`、`-output-comment`、
+   `-halt-on-error`、`-output-directory`（仅文件落盘映射）、`-jobname`（同上）、
+   `-no-mktex`/`-recorder`/`-shell-escape` 等静默接受；不支持 `-parse-first-line`
+   的 `%&` 解析、完整 `--help` 选项行为、shell escape、Web2C 的
+   `-file-line-error`/`-synctex` 等。未知选项按参考格式报错后继续（exit 由后续
+   TeX 运行决定）。
+7. **错误/交互细节**：errorstop 提示、缺文件/坏输出目录的 TL 特化提示与 Web2C
+   不完全一致；`-jobname`/`-output-directory` 只做实际文件重映射，不改变 TeX
+   内部 jobname/消息中的路径。
+8. **change file 最小化原则**：`changes/tex.ch` 是本仓库自写的 20 个 hunk，
+   不复制 TL 的 Web2C change file；因此不会得到 TL 的 C 实现细节、动态数组、
+   `write18`、源特殊文件、SyncTeX 等扩展。TeX 算法本体保持 Knuth 的 `tex.web`。
+9. **文件/换行**：`trip.tex` 的 `\write` 文本文件是 LF；DVI 二进制与参考一致；
+   TL 的 `.log` 换行是 LF、stdout 是 CRLF，这里保持一致。
+10. **DVI 等价表示**：raw `dvi_buf_size=800` 与 TL 配置的 `dvi_buf_size=16384`
+    会让 DVI 运动优化选择不同的等价命令（`down3` vs `z3`），从而完整大文档的
+    DVI 字节长度/内容与 TL 不同，但页面文本、布局与渲染结果相同；小文档（hello、
+    trip）已逐字节验证一致（时间戳除外）。`fix_date_and_time` 在 raw 源中固定为
+    1776.7.4 12:00，因此日志/PDF 元数据的日期与 TL 当前时间不同。
