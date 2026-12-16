@@ -1,0 +1,4 @@
+# Raw reference bytes: never normalize line endings or encoding on checkout.
+# Console captures (.stdout/.stderr) are CRLF; TeX .log and tripos.tex are LF;
+# DVI is binary; trip.typ (dvitype stdout) is CRLF.
+* -text
