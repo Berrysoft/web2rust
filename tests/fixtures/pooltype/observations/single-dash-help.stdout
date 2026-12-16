@@ -1,0 +1,7 @@
+Usage: pooltype [OPTION]... POOLFILE[.pool]
+  Display the string number of each string in POOLFILE.
+
+-help       display this help and exit
+-version    output version information and exit
+
+Email bug reports to tex-k@tug.org (https://lists.tug.org/tex-k).
