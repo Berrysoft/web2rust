@@ -170,6 +170,15 @@ options make getopt print to stderr and TeX still starts, prompts `**`, sees
 EOF on the terminal, and exits 1. See notes for the full help text and option
 list.
 
+**Candidate identity caveat:** these captures pin TeX Live 2026's own
+kpathsea help/version text. The web2rust port deliberately prints its own
+`web2rust` banner, help, and version (and no TeXk/`restricted \write18`
+notices); use `--web2rust-identity` when replaying the reference fixtures
+against that candidate. The flag normalizes TeX Live/TeXk banners to the
+web2rust wording, strips the TeX Live-only notice lines, and skips the
+byte-for-byte help/version text comparison (exit status and stderr are still
+checked; the candidate's own identity is covered by `cargo test -p tex`).
+
 ### `mini` — self-contained format build/load (5 rows, stage `init-format`)
 
 `mini.tex` sets the basic plain catcodes, defines `\hello` (a `\message`) and
@@ -326,6 +335,9 @@ python tests/fixtures/tex/tools/check_fixtures.py --tex C:\texlive\2026\bin\wind
 
 # include and strictly enforce the five info observations
 python tests/fixtures/tex/tools/check_fixtures.py --tex C:\texlive\2026\bin\windows\tex.exe --include-info --strict-info
+
+# replay the reference fixtures against the web2rust port (own identity text)
+python tests/fixtures/tex/tools/check_fixtures.py --tex target\debug\tex.exe --include-info --web2rust-identity
 
 # run only one case/row family
 python tests/fixtures/tex/tools/check_fixtures.py --tex ...\tex.exe --only trip

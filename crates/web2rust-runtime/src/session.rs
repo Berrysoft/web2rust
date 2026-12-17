@@ -544,7 +544,7 @@ impl Session {
         }
     }
 
-    fn from_tex_env(_spec: &CliSpec, _argv0: OsString, args: Vec<OsString>) -> Self {
+    fn from_tex_env(spec: &CliSpec, _argv0: OsString, args: Vec<OsString>) -> Self {
         fn option_value(
             inline: Option<&str>,
             index: &mut usize,
@@ -575,22 +575,8 @@ impl Session {
                     None => (arg.as_str(), None),
                 };
                 match name {
-                    "--help" | "-help" => {
-                        let mut stdout = io::stdout().lock();
-                        let _ = stdout.write_all(include_bytes!(
-                            "../../../tests/fixtures/tex/cli/help.stdout"
-                        ));
-                        let _ = stdout.flush();
-                        process::exit(0);
-                    }
-                    "--version" | "-version" => {
-                        let mut stdout = io::stdout().lock();
-                        let _ = stdout.write_all(include_bytes!(
-                            "../../../tests/fixtures/tex/cli/version.stdout"
-                        ));
-                        let _ = stdout.flush();
-                        process::exit(0);
-                    }
+                    "--help" | "-help" => print_tex_help_and_exit(spec),
+                    "--version" | "-version" => print_tex_version_and_exit(spec),
                     "--ini" | "-ini" => options.ini = true,
                     "--progname" | "-progname" => {
                         options.progname = option_value(inline, &mut index, &args);
@@ -711,7 +697,7 @@ impl Session {
                 .is_some_and(|name| name.eq_ignore_ascii_case("initex"));
         if ini {
             file.write_bytes(
-                b"This is TeX, Version 3.141592653 (TeX Live 2026) (INITEX)",
+                b"This is TeX, Version 3.141592653 (web2rust) (INITEX)",
             );
             file.write_newline();
             return;
@@ -727,16 +713,11 @@ impl Session {
                     .filter(|name| !name.eq_ignore_ascii_case("initex"))
             })
             .unwrap_or_else(|| "tex".to_owned());
-        let engine = if fmt == "tex" { "TeX" } else { "TeXk" };
         let line = format!(
-            "This is {engine}, Version 3.141592653 (TeX Live 2026) (preloaded format={fmt})"
+            "This is TeX, Version 3.141592653 (web2rust) (preloaded format={fmt})"
         );
         file.write_bytes(line.as_bytes());
         file.write_newline();
-        if fmt != "tex" {
-            file.write_bytes(b" restricted \\write18 enabled.");
-            file.write_newline();
-        }
     }
 
     /// Byte `index` of the `-output-comment` string, if one was supplied.
@@ -772,19 +753,6 @@ impl Session {
             "loose" => !self.tangle.strict_mode,
             "tex_ini" => self.tex.ini,
             "tex_halt_on_error" => self.tex.halt_on_error,
-            "tex_texk" => {
-                if self.tex.ini {
-                    false
-                } else {
-                    let fmt = self
-                        .tex
-                        .fmt
-                        .clone()
-                        .or_else(|| self.tex.progname.clone())
-                        .unwrap_or_else(|| "tex".to_owned());
-                    fmt != "tex" && fmt != "initex"
-                }
-            }
             _ => false,
         }
     }
@@ -1183,6 +1151,59 @@ fn print_version_and_exit(spec: &CliSpec) -> ! {
     let text = format!(
         "{program} {version} (web2rust)\n",
         program = spec.program,
+        version = spec.version
+    );
+    let mut stdout = io::stdout().lock();
+    let _ = stdout.write_all(native_newlines(&text).as_bytes());
+    let _ = stdout.flush();
+    process::exit(0);
+}
+
+fn print_tex_help_and_exit(spec: &CliSpec) -> ! {
+    let text = format!(
+        r#"Usage: {program} [OPTION]... [TEXNAME[.tex]] [COMMANDS]
+   or: {program} [OPTION]... \FIRST-LINE
+   or: {program} [OPTION]... &FMT ARGS
+
+Run TeX (web2rust, a Rust port of Knuth's TeX) on TEXNAME, usually
+creating TEXNAME.dvi.  Any remaining COMMANDS are processed as TeX
+input after TEXNAME is read.
+
+If no arguments or options are specified, prompt for input.
+
+Options:
+  -help, --help            display this help and exit
+  -version, --version      output version information and exit
+  -ini, --ini              be initex, for dumping formats
+  -fmt=FMTNAME             use FMTNAME instead of the default format
+  -progname=STRING         set the program (and default format) name
+  -interaction=STRING      batchmode, nonstopmode, scrollmode,
+                           or errorstopmode
+  -halt-on-error           stop processing at the first error
+  -output-comment=STRING   use STRING as the DVI output comment
+  -output-directory=DIR    write output files in DIR
+  -jobname=STRING          use STRING as the job name
+  -no-mktex=FMT            accepted for compatibility; no mktex run
+  -recorder                accepted for compatibility
+  -shell-escape            accepted for compatibility; not supported
+  -no-shell-escape         accepted for compatibility
+  -parse-first-line        accepted for compatibility; not supported
+  -no-parse-first-line     accepted for compatibility
+
+This is the web2rust implementation of TeX.
+"#,
+        program = spec.program
+    );
+    let mut stdout = io::stdout().lock();
+    let _ = stdout.write_all(native_newlines(&text).as_bytes());
+    let _ = stdout.flush();
+    process::exit(0);
+}
+
+fn print_tex_version_and_exit(spec: &CliSpec) -> ! {
+    let text = format!(
+        "TeX 3.141592653 (web2rust)\n\
+         web2rust {version}: Knuth's TeX compiled from WEB/Pascal to Rust\n",
         version = spec.version
     );
     let mut stdout = io::stdout().lock();

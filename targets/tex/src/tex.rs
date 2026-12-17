@@ -11067,11 +11067,7 @@ impl ProgramState {
         self.v_selector = (18i32);
         self.v_logopened = true;
         {
-            if host.option_bool("tex_texk") {
-                self.v_logfile.write_bytes(b"This is TeXk, Version 3.141592653 (TeX Live 2026)");
-            } else {
-                self.v_logfile.write_bytes(b"This is TeX, Version 3.141592653 (TeX Live 2026)");
-            }
+            self.v_logfile.write_bytes(b"This is TeX, Version 3.141592653 (web2rust)");
             { let __arg_1981: i32 = self.v_formatident; self.fn_slowprint(host, __arg_1981);  };
             { let __arg_1982: i32 = (799i32); self.fn_print(host, __arg_1982);  };
             { let __arg_1983: i32 = self.v_sysday; self.fn_printint(host, __arg_1983);  };
@@ -11095,13 +11091,6 @@ impl ProgramState {
             { let __arg_1990: i32 = ((self.v_systime) / ((60i32))); self.fn_printtwo(host, __arg_1990);  };
             { let __arg_1991: i32 = (58i32); self.fn_printchar(host, __arg_1991);  };
             { let __arg_1992: i32 = ((self.v_systime) % ((60i32))); self.fn_printtwo(host, __arg_1992);  };
-            if host.option_bool("tex_texk") {
-                self.fn_println(host);
-                self.v_logfile.write_bytes(b" restricted \\write18 enabled.");
-                self.v_logfile.write_newline();
-                self.v_logfile.write_bytes(b" %&-line parsing enabled.");
-                self.v_logfile.write_newline();
-            }
         }
         self.v_inputstack[(((self.v_inputptr) as i64) - (0i64)) as usize] = self.v_curinput;
         { let __arg_1993: i32 = (797i32); self.fn_printnl(host, __arg_1993);  };

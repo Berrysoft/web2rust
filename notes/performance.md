@@ -142,7 +142,8 @@ Rust 18.7/22.5/75.9 ms，TL 615.6/582.2/746.2 ms；输出 `.tex` 与 TL 逐字�
    状态以无条件的 `__pc = T;` 结尾时，把 T 的代码内联进当前状态并删除 T；
    不复制代码、不改变求值顺序。修正后生成的 Rust 体积约减 10%（`tangle.rs`
    231,908→199,283 B；`weave.rs` 455,541→397,402 B；`tex.rs`
-   1,969,197→1,755,019 B），并消掉大量每语句的 match 分派。TeX 1.189 → 0.795 s；
+   1,969,197→1,754,483 B，身份文案清理前为 1,755,019 B），并消掉大量每语句的
+   match 分派。TeX 1.189 → 0.795 s；
    Tangle/Weave 也进一步变快。
 3. 变体 record 访问器现在对 1/2/4 字节字段生成直接 little-endian load/store 并
    标 `#[inline(always)]`（安全、无循环），单独测得对 TeX 总时间无可分辨收益
@@ -157,11 +158,12 @@ Rust 18.7/22.5/75.9 ms，TL 615.6/582.2/746.2 ms；输出 `.tex` 与 TL 逐字�
 
 ## 4. 验证
 
-* `cargo test --workspace`：69 个测试全部通过（debug）；`cargo test --release -p
+* `cargo test --workspace`：70 个测试全部通过（debug）；`cargo test --release -p
   pooltype -p tangle -p weave -p tex` 也全部通过。
 * `cargo check --workspace --all-targets` 无警告。
-* TeX 参考夹具回放仍为 **19 PASS / 10 FAIL / 5 INFO-DIFF**（与优化前一致；
-  失败仍是格式布局/统计、TL 特化提示等已知行为差异，不是性能改动引入）。
+* TeX 参考夹具回放（`--web2rust-identity` 归一化 web2rust 身份文案）仍为
+  **19 PASS / 10 FAIL / 5 INFO-DIFF**（与优化前一致；失败仍是格式布局/统计、
+  TL 特化提示等已知行为差异，不是性能改动引入）。
 * 所有性能脚本都内置输出一致性校验；Tangle/Weave 的 `.p`/`.pool`/`.tex` 与 TL
   逐字节相同，POOLtype stdout 与 TL 逐字节相同。
 

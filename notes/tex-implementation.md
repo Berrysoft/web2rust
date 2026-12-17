@@ -7,12 +7,12 @@
 ## 结果概览
 
 - raw `sources/tex.web`（1,031,999 B，SHA-256 `c62ab513…`）经 Rust TANGLE +
-  本仓库 `changes/tex.ch` 生成 `build/tex.p`（357,859 B）与 `build/tex.pool`
+  本仓库 `changes/tex.ch` 生成 `build/tex.p`（357,598 B）与 `build/tex.pool`
   （25,910 B）。**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool`
   与 Rust TANGLE 输出逐字节相同**。
 - `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
-  `targets/tex/src/tex.rs`（1,755,019 B），`cargo build -p tex` 得到纯 safe Rust
-  的 `tex.exe`（release 1,049,600 B）。
+  `targets/tex/src/tex.rs`（1,754,483 B），`cargo build -p tex` 得到纯 safe Rust
+  的 `tex.exe`（release 1,046,016 B）。
 - 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
   exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
   `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
@@ -21,8 +21,9 @@
   退出码 1 并写出格式；stage 2 `--progname=tex`（stdin `trip2.in`）退出码 1，
   输出 `trip.dvi` 2920 B、`trip.log` 7306 行、`tripos.tex` 59 B、
   `8terminal.tex` 0 B。`trip.dvi` 除 10 个 preamble 时间戳字节外与参考逐字节相同；
-  `tripos.tex`、`8terminal.tex` 逐字节相同；日志/stdout 除内存与字符串统计行外全部相同。
-- `cargo test --workspace`：**69 个测试通过**（原 66 + TeX 3 个差异测试）；
+  `tripos.tex`、`8terminal.tex` 逐字节相同；日志/stdout 除 web2rust 身份 banner、
+  TeX Live 专属 TeXk 提示与内存/字符串统计行外全部相同。
+- `cargo test --workspace`：**70 个测试通过**（原 66 + TeX 4 个差异测试）；
   `cargo check --workspace --all-targets` 无警告。
 
 ## 编译链路
@@ -89,11 +90,13 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 - TeX 专用的宿主接口（`web2rust-runtime`）：
   - `Session::from_tex_env` 解析 TeX CLI；`TexOptions` 保存 interaction、halt、
     output-comment、output-directory、jobname、fmt/progname 等；
-  - `tex_write_banner` 按 `--ini`/`-fmt`/`--progname` 输出 `TeX`/`TeXk` banner
-    与 `restricted \write18 enabled.` 行；`tex_output_comment_byte` 供 DVI preamble
-    使用；
+  - `tex_write_banner` 按 `--ini`/`-fmt`/`--progname` 输出 web2rust 身份 banner
+    （`This is TeX, Version 3.141592653 (web2rust)`，INITEX 加 `(INITEX)`，生产模式
+    加 `(preloaded format=…)`）；不再模拟 TeXk/`restricted \write18 enabled.`；
+    `--help`/`--version` 也由本 runtime 输出 web2rust 自己的文案；
+    `tex_output_comment_byte` 供 DVI preamble 使用；
   - `host_option_bool/int` 扩展键：`tex_ini`、`tex_interaction`、
-    `tex_interaction_override`、`tex_halt_on_error`、`tex_texk`、
+    `tex_interaction_override`、`tex_halt_on_error`、
     `tex_output_comment_len`；
   - 命令行位置参数被合成一条首行注入 TTY 输入（`init_terminal` 读取）：
     ini 模式直接给文件/命令；非 ini 模式由运行时把默认 `plain.fmt` 映射到
@@ -103,7 +106,7 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
     这个名字）；`-output-directory`/`-jobname` 在文件打开层做实际路径重映射
     （日志中的显示串仍是原始 TeX 名字，见“已知差异”）。
 
-### `changes/tex.ch`（20 个 hunk，10,710 B）
+### `changes/tex.ch`（20 个 hunk，10,454 B）
 
 按源顺序：
 
@@ -114,8 +117,9 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 3. `[trie_op_size]`：500 → 35111；
 4. `[input_ln]`：去掉溢出路径的唯一非局部 goto；
 5. `[terminal EOF]`：EOF 提示行用 `write_ln`（TL 3.37）；
-6. `[banner]`：stdout banner 改由宿主 `host_tex_banner` 输出（INITEX/TeX/TeXk、
-   `preloaded format=`）；
+6. `[banner]`：stdout banner 改由宿主 `host_tex_banner` 输出
+   （`This is TeX, Version 3.141592653 (web2rust)`；INITEX 加 `(INITEX)`，生产模式
+   加 `preloaded format=`）；
 7. `[interaction]`：初始化时读取 `tex_interaction`；
 8. `[jump_out]`：非局部 goto 改为 `close_files_and_terminate` + 按 `history` 退出；
 9. `[halt on error]`：帮助信息输出后按 `-halt-on-error` 立即结束（TL H019 语义）；
@@ -123,8 +127,8 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
     低 32 位导致的 `?.?`；
 11. `[a_make_name_string]`：相对输入名显示为 `./name`；
 12. `[log name]`：日志名不显示 `./` 前缀；
-13. `[log banner]`：日志中包含 `(TeX Live 2026)`，TeXk 时输出 TeXk banner 与
-    `restricted \write18 enabled.`、`%&-line parsing enabled.` 两行（TL 行为）；
+13. `[log banner]`：日志 banner 与 stdout 一致使用 `(web2rust)` 身份，不输出
+    TeX Live 的 TeXk/`restricted \write18 enabled.`/`%&-line parsing enabled.` 提示；
 14. `[dvi comment]`：DVI preamble 注释尊重 `-output-comment`；
 15. `[format_ident]`：INITEX 时 `(INITEX)`，生产模式由格式文件决定；
 16. `[final_end]`：`history>1` 时退出码 1，否则 0；
@@ -161,32 +165,47 @@ tex.exe --progname=tex < trip2.in
 
 ### 自带差异测试（`cargo test -p tex`）
 
-`targets/tex/tests/differential.rs` 有 3 个测试：
+`targets/tex/tests/differential.rs` 有 4 个测试：
 
 1. `mini_format_roundtrip_matches_reference_cli`：`-ini mini.tex` 构建格式；
-   `-fmt=mini doc`、`&mini doc`、`-fmt=mini "\hello\bye"` 的 stdout 与参考夹具
-   **逐字节相同**；`&mini` 的日志除日期/格式日期外逐行相同。
+   `-fmt=mini doc`、`&mini doc`、`-fmt=mini "\hello\bye"` 的 stdout 归一化
+   web2rust/TeX Live 身份 banner 与 TL 专属 TeXk 提示后与参考夹具逐字节相同；
+   并显式断言实际 banner 为 `(web2rust)`、日志/输出不含 `TeX Live`/`TeXk`；
+   `&mini` 的日志除日期/格式日期外逐行相同。
 2. `plain_build_and_hello_match_reference_dvi`：在装有 TeX Live TFM 的机器上
-   构建 plain format（否则跳过并提示）；hello 的 stdout 与参考逐字节相同；
-   `hello.log` 归一化日期后相同；`hello.dvi` 与参考逐字节相同（SHA-256
+   构建 plain format（否则跳过并提示）；hello 的 stdout 归一化身份后与参考一致；
+   `hello.log` 归一化日期/身份后相同；`hello.dvi` 与参考逐字节相同（SHA-256
    `08d78ea1…`）；`msg` 的 stdout/日志也对照。
 3. `trip_stage1_and_stage2_match_reference_behavior`：stage 1/2 的退出码、
-   stdout/日志（归一化 banner、日期、dump 大小、内存/字符串统计后）逐行相同；
+   stdout/日志（归一化身份 banner、日期、dump 大小、内存/字符串统计后）逐行相同；
    `trip.dvi` 掩掉 preamble 注释后逐字节相同；`tripos.tex`、`8terminal.tex`
    逐字节相同；另外断言 trie 统计为 `273 has 9 ops out of 35111`。
+4. `cli_identity_is_web2rust`：`--version`/`--help` 必须包含 web2rust 自己的身份
+   （`TeX 3.141592653 (web2rust)`、`web2rust 0.1.0`），并断言不含
+   `TeX Live`/`kpathsea`/`TeXk`/`write18`。
 
-归一化只掩盖：banner/日期、`strings of total length`、`out of` 统计、`still untouched`；
-其余文本和二进制严格比较。
+归一化只掩盖：身份 banner（`This is TeX[,] ...`）、TeX Live 专属的
+`restricted \write18 enabled.`/`%&-line parsing enabled.` 行、日期、
+`strings of total length`、`out of` 统计、`still untouched`；其余文本和二进制严格比较。
 
 ### 参考夹具回放（`tests/fixtures/tex/tools/check_fixtures.py`）
 
+候选回放使用 `--web2rust-identity`（`--include-info`）：
+
+```powershell
+python tests/fixtures/tex/tools/check_fixtures.py --tex target\debug\tex.exe --include-info --web2rust-identity
+```
+
+该选项把参考的 TeX Live/TeXk banner 归一化为 web2rust 等价形式、去掉 TeX Live
+专属的 `restricted \write18`/`%&-line` 提示，并跳过 `--help`/`--version` 文本的
+逐字节比较（其内容由 `cli_identity_is_web2rust` 与自写帮助覆盖）；参考捕获不改写。
 当前结果：**29 行中 19 行 PASS、10 行 FAIL；5 个 INFO 观测均与参考有差异**
-（`--include-info`）。通过的行：
+（`--include-info --web2rust-identity`）。通过的行：
 
 - CLI 8/8：`help`、`-help`、`help+额外参数`、`version`、`-version`、无参数、
-  `--bogus`、`-bogus`（stdout/stderr/exit 原始字节全部一致）；
+  `--bogus`、`-bogus`（exit/stderr 一致；help/version 的文本属于实现自有的身份文案）；
 - mini 4/5：`mini-load-fmt`、`mini-load-amp`、`mini-load-progname`、`mini-inline`
-  （stdout 逐字节一致，日志也通过日期归一化）；
+  （stdout/日志归一化身份与日期后一致）；
 - plain 6/11：`plain-hello`、`plain-message`、`plain-message-batch`、
   `error-undef-nonstop`、`error-undef-halt`、`error-undef-batch`；
 - trip 1/3：`trip-dvitype`（引擎产出的 DVI 通过 `dvitype` 与参考比对）。
@@ -272,13 +291,15 @@ TANGLE/WEAVE/TeX）结果见 [`performance.md`](performance.md)。
 5. **kpathsea 仅实现最小子集**：`TEXINPUTS/TEXFONTS/TEXFORMATS`、`TEXMFCNF`
    文件本身未解析；不实现完整搜索路径/魔法配置/`-no-mktex` 的行为。TFM 用
    目录索引兜底；普通 `.tex` 输入需在 cwd 或上述环境路径。
-6. **CLI 只覆盖参考夹具涉及的选项**：支持 help/version、`--ini/-ini`、
+6. **CLI 只覆盖参考夹具涉及的选项**：支持 help/version（输出 web2rust 自己的
+   简洁帮助与 `TeX 3.141592653 (web2rust)` / `web2rust 0.1.0` 版本行，不复制
+   TeX Live/kpathsea 的帮助和版权块）、`--ini/-ini`、
    `-interaction=...`、`-fmt/--fmt`、`--progname`、`-output-comment`、
    `-halt-on-error`、`-output-directory`（仅文件落盘映射）、`-jobname`（同上）、
-   `-no-mktex`/`-recorder`/`-shell-escape` 等静默接受；不支持 `-parse-first-line`
-   的 `%&` 解析、完整 `--help` 选项行为、shell escape、Web2C 的
-   `-file-line-error`/`-synctex` 等。未知选项按参考格式报错后继续（exit 由后续
-   TeX 运行决定）。
+   `-no-mktex`/`-recorder`/`-shell-escape`/`-parse-first-line` 等仅解析接受、
+   不实现对应能力（不运行 mktex、不执行 shell escape、不解析首行 `%&`）；
+   Web2C 的 `-file-line-error`/`-synctex` 等未实现。未知选项按参考格式报错后继续
+   （exit 由后续 TeX 运行决定）。
 7. **错误/交互细节**：errorstop 提示、缺文件/坏输出目录的 TL 特化提示与 Web2C
    不完全一致；`-jobname`/`-output-directory` 只做实际文件重映射，不改变 TeX
    内部 jobname/消息中的路径。
@@ -292,3 +313,10 @@ TANGLE/WEAVE/TeX）结果见 [`performance.md`](performance.md)。
     DVI 字节长度/内容与 TL 不同，但页面文本、布局与渲染结果相同；小文档（hello、
     trip）已逐字节验证一致（时间戳除外）。`fix_date_and_time` 在 raw 源中固定为
     1776.7.4 12:00，因此日志/PDF 元数据的日期与 TL 当前时间不同。
+11. **身份文案**：stdout/日志 banner 为
+    `This is TeX, Version 3.141592653 (web2rust)`（INITEX 加 `(INITEX)`，生产模式
+    加 `(preloaded format=…)`），`--version` 为
+    `TeX 3.141592653 (web2rust)` + `web2rust 0.1.0`；不再冒充 TeX Live 2026，也不
+    输出 TeXk、`restricted \write18 enabled.`、`%&-line parsing enabled.` 或
+    kpathsea 版权块。参考夹具仍是 TeX Live 捕获；候选回放时用 checker 的
+    `--web2rust-identity` 归一化身份差异。

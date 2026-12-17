@@ -113,8 +113,8 @@ end;
     write_ln(term_out,'! End of file on the terminal... why?');
 @z
 
-% TL-style banner: the host runtime knows --ini, --progname and -fmt.
-@x [banner] Emit the TeX Live style banner from the host.
+% web2rust banner: the host runtime knows --ini, --progname and -fmt.
+@x [banner] Emit the web2rust banner from the host.
 @<Initialize the output...@>=
 wterm(banner);
 if format_ident=0 then wterm_ln(' (no format preloaded)')
@@ -201,8 +201,8 @@ log_name:=a_make_name_string(log_file);
 log_name:=make_name_string;
 @z
 
-% Add the TeX Live engine suffix to the log banner.
-@x [log banner] Identify the TeX Live engine in logs.
+% Add the web2rust identity to the log banner.
+@x [log banner] Identify the web2rust implementation in logs.
 begin wlog(banner);
 slow_print(format_ident); print("  ");
 print_int(sys_day); print_char(" ");
@@ -213,20 +213,13 @@ print_two(sys_time div 60); print_char(":"); print_two(sys_time mod 60);
 end
 @y
 begin
-if host_option_bool('tex_texk') then
-  wlog('This is TeXk, Version 3.141592653 (TeX Live 2026)')
-else wlog('This is TeX, Version 3.141592653 (TeX Live 2026)');
+wlog('This is TeX, Version 3.141592653 (web2rust)');
 slow_print(format_ident); print("  ");
 print_int(sys_day); print_char(" ");
 months:='JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC';
 for k:=3*sys_month-2 to 3*sys_month do wlog(months[k]);
 print_char(" "); print_int(sys_year); print_char(" ");
 print_two(sys_time div 60); print_char(":"); print_two(sys_time mod 60);
-if host_option_bool('tex_texk') then begin
-  print_ln;
-  wlog_ln(' restricted \write18 enabled.');
-  wlog_ln(' %&-line parsing enabled.');
-  end;
 end
 @z
 

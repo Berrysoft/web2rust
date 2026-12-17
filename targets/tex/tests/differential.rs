@@ -109,6 +109,15 @@ fn normalize_tex_text(text: &str) -> String {
     let mut out = String::new();
     for line in text.lines() {
         let mut line = line.to_owned();
+        // TeX Live's Web2C/TeXk banner and its kpathsea capability notices
+        // are reference-only identity text; web2rust deliberately prints its
+        // own banner and does not implement shell escape or %&-line parsing.
+        if matches!(
+            line.trim(),
+            "restricted \\write18 enabled." | "%&-line parsing enabled."
+        ) {
+            continue;
+        }
         if line.starts_with("This is TeX") {
             line = "This is TeX <BANNER>".to_owned();
         } else if line.trim_start().starts_with("(preloaded format=") && line.ends_with(')') {
@@ -184,27 +193,47 @@ fn mini_format_roundtrip_matches_reference_cli() {
     assert!(build_log.contains("Beginning to dump on file mini.fmt"));
     assert!(build_log.contains(" (preloaded format=mini "));
 
-    // `-fmt=mini doc`: stdout is byte-for-byte the reference (including TeXk
-    // banner and its restricted-write18 notice).
+    assert!(
+        build.stdout().starts_with("This is TeX, Version 3.141592653 (web2rust) (INITEX)"),
+        "unexpected INITEX banner: {}",
+        build.stdout()
+    );
+    assert!(!build.stdout().contains("TeX Live"));
+    assert!(!build_log.contains("TeX Live"));
+    assert!(!build_log.contains("TeXk"));
+
+    // `-fmt=mini doc`: stdout matches the reference apart from the web2rust
+    // identity banner (the reference uses its TeXk banner and TL notices).
     let load = run(&dir, &["-interaction=nonstopmode", "-fmt=mini", "doc"], None, &[]);
     assert_eq!(load.status(), 0, "mini load failed: {}", load.stdout());
-    assert_eq!(
-        load.stdout(),
-        read_text(&reference.join("mini-load-fmt.stdout")),
-        "-fmt=mini stdout differs from the reference"
+    assert!(
+        load.stdout()
+            .starts_with("This is TeX, Version 3.141592653 (web2rust) (preloaded format=mini)"),
+        "unexpected -fmt=mini banner: {}",
+        load.stdout()
+    );
+    assert!(!load.stdout().contains("TeX Live"));
+    assert!(!load.stdout().contains("TeXk"));
+    assert!(!load.stdout().contains("write18"));
+    assert_text_equal(
+        "mini -fmt=mini stdout",
+        &load.stdout(),
+        &read_text(&reference.join("mini-load-fmt.stdout")),
     );
     let log = read_text(&dir.join("doc.log"));
     assert!(log.contains("(./doc.tex Hello from mini format! )"));
     assert!(log.contains("No pages of output."));
     assert!(log.contains("**doc"), "log should echo the command-line filename");
+    assert!(!log.contains("TeX Live"));
+    assert!(!log.contains("TeXk"));
 
     // `&mini doc`: same format via the first-line ampersand form.
     let amp = run(&dir, &["-interaction=nonstopmode", "&mini", "doc"], None, &[]);
     assert_eq!(amp.status(), 0, "mini &fmt load failed: {}", amp.stdout());
-    assert_eq!(
-        amp.stdout(),
-        read_text(&reference.join("mini-load-amp.stdout")),
-        "&mini stdout differs from the reference"
+    assert_text_equal(
+        "mini &fmt stdout",
+        &amp.stdout(),
+        &read_text(&reference.join("mini-load-amp.stdout")),
     );
     assert_text_equal(
         "mini &fmt doc.log",
@@ -220,12 +249,37 @@ fn mini_format_roundtrip_matches_reference_cli() {
         &[],
     );
     assert_eq!(inline.status(), 0, "mini inline run failed: {}", inline.stdout());
-    assert_eq!(
-        inline.stdout(),
-        read_text(&reference.join("mini-inline.stdout")),
-        "inline mini stdout differs from the reference"
+    assert_text_equal(
+        "mini inline stdout",
+        &inline.stdout(),
+        &read_text(&reference.join("mini-inline.stdout")),
     );
     assert!(dir.join("texput.log").is_file());
+}
+
+#[test]
+fn cli_identity_is_web2rust() {
+    let dir = scratch("cli-identity");
+    let version = run(&dir, &["--version"], None, &[]);
+    assert_eq!(version.status(), 0);
+    let version_text = version.stdout();
+    assert!(
+        version_text.starts_with("TeX 3.141592653 (web2rust)\n"),
+        "unexpected version output: {version_text}"
+    );
+    assert!(version_text.contains("web2rust"));
+    assert!(!version_text.contains("TeX Live"));
+    assert!(!version_text.contains("kpathsea"));
+
+    let help = run(&dir, &["--help"], None, &[]);
+    assert_eq!(help.status(), 0);
+    let help_text = help.stdout();
+    assert!(help_text.contains("web2rust"));
+    assert!(help_text.contains("-fmt=FMTNAME"));
+    assert!(!help_text.contains("TeX Live"));
+    assert!(!help_text.contains("kpathsea"));
+    assert!(!help_text.contains("TeXk"));
+    assert!(!help_text.contains("write18"));
 }
 
 fn tfm_available() -> bool {
@@ -265,10 +319,10 @@ fn plain_build_and_hello_match_reference_dvi() {
         &[],
     );
     assert_eq!(hello.status(), 0, "plain hello failed: {}", hello.stdout());
-    assert_eq!(
-        hello.stdout(),
-        read_text(&reference.join("plain-hello.stdout")),
-        "plain hello stdout differs from the reference"
+    assert_text_equal(
+        "plain hello stdout",
+        &hello.stdout(),
+        &read_text(&reference.join("plain-hello.stdout")),
     );
     assert_text_equal(
         "plain hello.log",
@@ -287,10 +341,10 @@ fn plain_build_and_hello_match_reference_dvi() {
     // the document name and log basename.
     let message = run(&dir, &["msg"], None, &[]);
     assert_eq!(message.status(), 0, "plain msg failed: {}", message.stdout());
-    assert_eq!(
-        message.stdout(),
-        read_text(&reference.join("plain-message.stdout")),
-        "plain message stdout differs from the reference"
+    assert_text_equal(
+        "plain message stdout",
+        &message.stdout(),
+        &read_text(&reference.join("plain-message.stdout")),
     );
     assert_text_equal(
         "plain msg.log",

@@ -143,6 +143,30 @@ def normalize(data: bytes) -> bytes:
     return data
 
 
+# The web2rust port deliberately prints its own identity instead of TeX Live's
+# Web2C/TeXk banner and does not implement the TeXk-only notices.  With
+# `--web2rust-identity`, map both identities to one canonical banner so the
+# behavioral fixture comparisons stay meaningful; reference captures are not
+# modified.
+_RE_TEX_BANNER = re.compile(
+    rb"(?m)^(This is TeX(?:k)?, Version 3\.141592653 )"
+    rb"\((?:TeX Live 2026|web2rust)\)([^\r\n]*)"
+)
+_RE_TEX_LIVE_NOTICES = re.compile(
+    rb"(?m)^[ \t]*(?:restricted \\write18 enabled\.|%&-line parsing enabled\.)"
+    rb"[ \t]*\r?\n"
+)
+
+
+def normalize_identity(data: bytes) -> bytes:
+    """Map TeX Live and web2rust identity banners to the web2rust wording."""
+    data = _RE_TEX_BANNER.sub(
+        lambda m: b"This is TeX, Version 3.141592653 (web2rust)" + m.group(2),
+        data,
+    )
+    return _RE_TEX_LIVE_NOTICES.sub(b"", data)
+
+
 # --------------------------------------------------------------------------
 # Environment, tools, staging
 # --------------------------------------------------------------------------
@@ -310,7 +334,11 @@ def capture(rows: list[dict], tools: dict[str, str], timeout: float) -> int:
 # Check
 # --------------------------------------------------------------------------
 
-def compare_bytes(match: str, actual: bytes, expected: bytes) -> bool:
+def compare_bytes(match: str, actual: bytes, expected: bytes,
+                  web2rust_identity: bool = False) -> bool:
+    if web2rust_identity:
+        actual = normalize_identity(actual)
+        expected = normalize_identity(expected)
     if match == "normalized":
         return normalize(actual) == normalize(expected)
     return actual == expected
@@ -329,7 +357,8 @@ def first_difference(actual: bytes, expected: bytes, limit: int = 300) -> str:
 
 
 def check(rows: list[dict], tools: dict[str, str], timeout: float,
-          include_info: bool, strict_info: bool, only: str | None) -> int:
+          include_info: bool, strict_info: bool, only: str | None,
+          web2rust_identity: bool = False) -> int:
     if only:
         rows = [r for r in rows if only in r["id"]]
         if not rows:
@@ -381,7 +410,12 @@ def check(rows: list[dict], tools: dict[str, str], timeout: float,
                         continue
                     expected = expected_path.read_bytes()
                     mode = "exact" if is_info else row["match"]
-                    if not compare_bytes(mode, actual, expected):
+                    # --help/--version are implementation-owned text: a port
+                    # with a different identity legitimately prints its own.
+                    if (web2rust_identity and key == "stdout"
+                            and row["stdout"] in ("cli/help.stdout", "cli/version.stdout")):
+                        continue
+                    if not compare_bytes(mode, actual, expected, web2rust_identity):
                         errors.append("%s differs (%s)" % (key, first_difference(actual, expected)))
 
                 expected_exit = (FIXTURES / row["exit"]).read_bytes()
@@ -400,7 +434,7 @@ def check(rows: list[dict], tools: dict[str, str], timeout: float,
                             errors.append("missing expected file %s" % expected_rel)
                             continue
                         expected = expected_path.read_bytes()
-                        if not compare_bytes(row["match"], after[name], expected):
+                        if not compare_bytes(row["match"], after[name], expected, web2rust_identity):
                             errors.append("output %s differs (%s)"
                                           % (name, first_difference(after[name], expected)))
 
@@ -470,6 +504,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="also evaluate match=info observation rows")
     parser.add_argument("--strict-info", action="store_true",
                         help="treat info-row differences as failures")
+    parser.add_argument("--web2rust-identity", action="store_true",
+                        help="normalize TeX Live banner/TeXk notices to the web2rust identity "
+                             "and do not byte-compare cli help/version text")
     parser.add_argument("--only", default=None, help="only rows whose id contains this substring")
     parser.add_argument("--timeout", type=float, default=180.0,
                         help="per-process timeout in seconds (default 180)")
@@ -483,7 +520,8 @@ def main(argv: list[str] | None = None) -> int:
     rows = load_manifest()
     if args.capture:
         return capture(rows, tools, args.timeout)
-    return check(rows, tools, args.timeout, args.include_info, args.strict_info, args.only)
+    return check(rows, tools, args.timeout, args.include_info, args.strict_info,
+                 args.only, args.web2rust_identity)
 
 
 if __name__ == "__main__":
