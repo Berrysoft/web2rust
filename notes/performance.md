@@ -266,3 +266,10 @@ WSL `/tmp`（`df -T` 确认为 tmpfs，内存文件系统）重新运行 15 次�
 `5022ea70…`）逐字节一致。后续若针对 Linux 优化，应优先分析 Rust 生成的 TeX
 解释器/CFG 代码本身（例如 maincontrol/tokenizer/数组访问），而不是仅看 I/O 或
 Windows 进程启动开销。`/tmp` 的结果在 ignored 的 `out/linux-wsl-native/tex82-tmp.json`。
+
+另一次独立 15 次复跑把边界条件写死并验证：Rust `tex`/`weave` 先复制到 tmpfs
+（复制前后 SHA-256 一致：`tex` `c63b68f1…`、`weave` `ee48988f…`），TL 用
+`/usr/sbin/tex`（解析到 `/usr/bin/tex`，位于 `/dev/sdc` ext4 根文件系统，非
+virtiofs），工作目录和全部输入/输出均在 tmpfs。结果 Rust 0.942 s vs TL 0.269 s
+（3.50×），与上面的 3.45× 一致；JSON 为
+`out/linux-wsl-native/tex82-tmp-bin.json`。
