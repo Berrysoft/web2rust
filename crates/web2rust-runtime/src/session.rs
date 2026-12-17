@@ -12,12 +12,14 @@
 //! file operations themselves are implemented by [`TextFile`].
 
 use std::ffi::{OsStr, OsString};
-use std::io::{self, BufWriter, Write};
+use std::io::{self, BufWriter, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process;
+use std::sync::OnceLock;
 
 use crate::text_file::{
-    TextFile, set_default_format, set_jobname, set_output_directory, set_tty_prefix,
+    TextFile, flush_all_output_files, set_default_format, set_jobname, set_output_directory,
+    set_tty_prefix,
 };
 
 /// Description of one command-line input file parameter of a generated
@@ -839,12 +841,13 @@ impl Session {
     /// emit CRLF there; generated programs follow the host convention.
     pub fn write_newline(&mut self) {
         self.write_bytes(NATIVE_NEWLINE);
-        // Complete terminal lines are flushed immediately.  WEAVE prints
-        // its banner before opening the WEB/change files, and TeX Live's
-        // fatal path leaves that banner visible even when a later input is
-        // missing (exit() flushes C stdio).  Flushing here matches that
-        // observable ordering without giving up buffered writes overall.
-        self.flush_stdout();
+        // Match C stdio: an interactive terminal is line-buffered, while
+        // redirected stdout is block-buffered.  Explicit `break(output)`,
+        // fatal paths (`fail`), `exit` and normal `finish` still flush all
+        // buffered output, so diagnostics remain observable on errors.
+        if stdout_is_terminal() {
+            self.flush_stdout();
+        }
     }
 
     /// Flush buffered standard output (`break(output)` in Tangle).
@@ -885,6 +888,7 @@ impl Session {
     /// Flush buffered output at normal program end.
     pub fn finish(&mut self) {
         let _ = self.out.flush();
+        flush_all_output_files();
     }
 
     /// Flush and terminate immediately, used by the host `halt(code)`
@@ -892,12 +896,14 @@ impl Session {
     /// buffered flush.
     pub fn exit(&mut self, code: i32) -> ! {
         let _ = self.out.flush();
+        flush_all_output_files();
         process::exit(code);
     }
 
     /// Host primitive used by the minimal `pooltype.ch` error paths.
     pub fn fail(&mut self, message: &[u8]) -> ! {
         let _ = self.out.flush();
+        flush_all_output_files();
         let mut stderr = io::stderr().lock();
         let _ = stderr.write_all(message);
         let _ = stderr.write_all(NATIVE_NEWLINE);
@@ -910,6 +916,11 @@ impl Session {
 const NATIVE_NEWLINE: &[u8] = b"\r\n";
 #[cfg(not(windows))]
 const NATIVE_NEWLINE: &[u8] = b"\n";
+
+fn stdout_is_terminal() -> bool {
+    static TERMINAL: OnceLock<bool> = OnceLock::new();
+    *TERMINAL.get_or_init(|| io::stdout().is_terminal())
+}
 
 fn executable_name(argv0: &OsStr, fallback: &str) -> String {
     Path::new(argv0)

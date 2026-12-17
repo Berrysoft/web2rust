@@ -11,6 +11,8 @@
 3. **WEAVE**：`weave.web` → `weave.p` → Rust `weave`。**WEAVE 4.5 只写一个 `.tex` 输出**（索引、模块名列表和目录都嵌在 `.tex` 中；没有 `.idx`）。Rust WEAVE 对 raw `weave.web`、`weave.web + TL weave.ch`、`weave.web + 我们自己的 weave.ch`、`tangle.web`、完整 `tex.web` 生成的 `.tex` 都与参考 `weave.exe` **逐字节相同**；`-p`、`-x`、缺失输入、致命容量错误和输出打开失败等路径也已对齐。
 4. **TeX**：raw `tex.web` + 我们自写的 `changes/tex.ch` 经 Rust TANGLE 生成 `build/tex.p`/`build/tex.pool`（与 TeX Live 2026 `tangle.exe` 的产物逐字节相同），再编译为纯 safe Rust 的 `tex.exe`。它能构建/加载 **plain format** 和 **mini format**，并完整跑通 **TRIP** 两个阶段：`hello.dvi`（216 B）与参考逐字节相同；`trip.dvi`（2920 B）除 preamble 时间戳外相同，`tripos.tex`/`8terminal.tex` 逐字节相同；TRIP 日志/stdout 除内存与字符串统计行外与参考一致。详见下文与 [`notes/tex-implementation.md`](notes/tex-implementation.md)。
 
+**性能（2026-12 优化后）**：release profile 开启 `lto = true`、`codegen-units = 1`；修复了 runtime 的逐行 stdout 刷新、输出文件无缓冲、`TextFile` 按值 clone 复制整个输入（O(n²)）、TFM 全树索引，以及 CFG 逐语句分派等瓶颈。当前四个目标在各自基准上都比 TeX Live 2026 快（POOLtype 大输入 13.3×、TANGLE `tex.web` 17.8×、WEAVE `tex.web` 9.8×、TeX 536 页完整排版 0.795 s vs 0.832 s）；完整方法与数据见 [`notes/performance.md`](notes/performance.md)。
+
 ```
 sources/*.web + changes/*.ch
         │ Rust TANGLE
@@ -51,6 +53,7 @@ target/debug/{pooltype,tangle,weave,tex}.exe   ── ignored build output ─�
 | [`notes/weave-reference.md`](notes/weave-reference.md)、[`notes/weave-pascal-subset.md`](notes/weave-pascal-subset.md) | WEAVE 参考探测报告与 Pascal/致命路径/运行时分析。 |
 | [`notes/pooltype-reference.md`](notes/pooltype-reference.md) | 参考 `pooltype.exe` 的 `eof/eoln/readln`、错误路径、字节映射和 CLI 探测报告。 |
 | [`notes/tex-reference.md`](notes/tex-reference.md)、[`notes/tex-pascal-subset.md`](notes/tex-pascal-subset.md)、[`notes/tex-implementation.md`](notes/tex-implementation.md) | TeX Live 2026 CLI/输出参考探测、raw TeX 的 Pascal 子集与风险分析、以及本仓库 TeX 移植实现/验证/已知差异记录。 |
+| [`notes/performance.md`](notes/performance.md)、[`scripts/benchmark-pooltype.py`](scripts/benchmark-pooltype.py)、[`scripts/benchmark-tangle.py`](scripts/benchmark-tangle.py)、[`scripts/benchmark-weave.py`](scripts/benchmark-weave.py)、[`scripts/benchmark-tex82.py`](scripts/benchmark-tex82.py) | 四个目标的性能基线与优化记录；可复现的 release-vs-TeX-Live 基准脚本（含输出一致性校验）。 |
 | [`examples/tex-web/`](examples/tex-web/) | TeX82 文档（536 页）的复现说明；生成的 [`out/tex-web/tex82.pdf`](out/tex-web/tex82.pdf)、首页/目录 PNG 与 benchmark JSON 位于 ignored 的 `out/`。 |
 
 ## 目录结构与生成物
@@ -117,6 +120,17 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 pwsh -File scripts/regenerate-all.ps1             # 依次运行上面四个脚本
 ```
 
+性能基准（先 `cargo build --release -p pooltype -p tangle -p weave -p tex`）：
+
+```powershell
+python scripts/benchmark-pooltype.py --runs 5   # 1x..1000x build/tex.pool
+python scripts/benchmark-tangle.py   --runs 7   # tangle/weave/tex WEB + changes
+python scripts/benchmark-weave.py    --runs 7   # tangle/weave/tex WEB → .tex
+python scripts/benchmark-tex82.py    --runs 5   # 536 页 tex.tex → DVI（需 TL TFM/webmac）
+```
+
+结果写到 ignored 的 `out/`；当前基线、各阶段耗时和根因见 [`notes/performance.md`](notes/performance.md)。
+
 `*.p`、`*.pool`、`*.ast` 写入被 ignore 的 `build/`；`targets/*/src/*.rs` 与
 `crates/web2rust-runtime/src/tex_pool.rs` 是保留下来的生成 Rust 源；`out/` 存放被
 ignore 的 PDF/PNG/JSON 等输出。
@@ -136,7 +150,7 @@ ignore 的 PDF/PNG/JSON 等输出。
 * `changes/tangle.ch`：**本仓库自写**，不是 Web2c 的 `tangle.ch`。16,994 字节 / 460 行 / 45 个 hunk；TeX Live 原版约 30 KB / 911 行。SHA-256 `c71e421d57ab207ed4f9f5ae3779cc521507a51b47030f3d7ab31b643b8219ad`。
 * `build/tangle.p`（ignored 生成物）：由我们的 `tangle.ch` 处理 raw `tangle.web` 得到（bootstrap 时使用本机 TeX Live `tangle.exe`，之后由 Rust Tangle 自举验证同一字节）。48,189 字节 / 838 行；SHA-256 `7ccc17daad929767097050c33a713ff4ab2f7f2bcd1377df1e107557f2e4ea1b`。
 * `build/tangle.ast`（ignored 生成物）：`web2rust parse` 生成的紧凑 AST 快照。
-* `targets/tangle/src/tangle.rs`：`web2rust compile` 从 `build/tangle.p` 生成；231,908 字节 / 5,266 行，**不要手改**。
+* `targets/tangle/src/tangle.rs`：`web2rust compile` 从 `build/tangle.p` 生成；199,283 字节 / 3,997 行，**不要手改**。
 * 参考二进制：`C:\texlive\2026\bin\windows\tangle.exe`，`TANGLE 4.6 (TeX Live 2026)`。
 
 ### `changes/tangle.ch` 做了什么
@@ -179,7 +193,7 @@ ignore 的 PDF/PNG/JSON 等输出。
 * `changes/weave.ch`：**本仓库自写**（不是 Web2c 的 `weave.ch`）。11,994 字节 / 350 行 / 36 个 hunk；TeX Live 原版约 25.5 KB。SHA-256 `8beb0e36fc234bdb5fdba1afeaf5d6f0d8a80e241b886da6f6010a8af16f76bb`。
 * `build/weave.p`（ignored 生成物）：用 `sources/weave.web + changes/weave.ch` 经 Tangle（Rust Tangle 或 TeX Live Tangle 结果相同）生成。95,669 字节 / 1,608 行；SHA-256 `a2899efe4cbbbc6e71947a8cc9b97834f75c3ae69f2d7ca1f1cbf2f2a8752555`。
 * `build/weave.ast`（ignored 生成物）：`web2rust parse` 生成的紧凑 AST 快照；192,509 字节。
-* `targets/weave/src/weave.rs`：`web2rust compile --target weave` 生成；455,541 字节 / 9,266 行，**不要手改**。
+* `targets/weave/src/weave.rs`：`web2rust compile --target weave` 生成；397,402 字节 / 7,029 行，**不要手改**。
 * 参考二进制：`C:\texlive\2026\bin\windows\weave.exe`，`WEAVE 4.5 (TeX Live 2026)`。
 
 ### 重要事实：只有一个 `.tex` 输出
@@ -262,7 +276,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 * `changes/tex.ch`：**本仓库自写**，10,710 B / 20 个 hunk（TeX Live 自己的 `tex.ch` 约 100+ KB，包含 C stdio、kpathsea、动态数组和 C 格式 dump，不在此复制）。SHA-256 `9e36d5cc…`。
 * `build/tex.p` / `build/tex.pool`（ignored 生成物）：Rust TANGLE 处理 `tex.web + changes/tex.ch` 的产物，357,859 B / 25,910 B；**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool` 与 Rust TANGLE 的输出逐字节相同**。`tex.pool` 还以 Rust 字节表形式生成到保留的 `crates/web2rust-runtime/src/tex_pool.rs`，供 TeX 运行时内嵌兜底。
 * `build/tex.ast`（ignored 生成物）：`web2rust parse` 的紧凑 AST 快照（677,845 B）。
-* `targets/tex/src/tex.rs`：`web2rust compile --program-name tex --target tex` 的产物，1,969,197 B；**不要手改**。`cargo build -p tex` 得到纯 safe Rust 的 `tex.exe`（debug 约 1.9 MB）。
+* `targets/tex/src/tex.rs`：`web2rust compile --program-name tex --target tex` 的产物，1,755,019 B；**不要手改**。`cargo build -p tex` 得到纯 safe Rust 的 `tex.exe`（release 约 1.05 MB）。
 * 重建入口：`scripts/regenerate-tex.ps1`（支持 `-Tangle <path>` 用 TL `tangle.exe` bootstrap）；必须同时重建 `.p`、`.pool`、`.ast`、`.rs` 与运行时内嵌的 pool。
 
 ### `changes/tex.ch` 做了什么
@@ -295,8 +309,8 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
   python tests/fixtures/tex/tools/check_fixtures.py --tex target\debug\tex.exe --include-info
   ```
   当前 **29 行中 19 行 PASS、10 行 FAIL；5 个 INFO 观测有差异**。通过：CLI 8/8；mini `mini-load-fmt`、`mini-load-amp`、`mini-load-progname`、`mini-inline`（4/5）；plain `hello`、`message`、`message-batch`、`error-undef-{nonstop,halt,batch}`（6/11）；TRIP `trip-dvitype`（1/3，DVI 经 `dvitype` 与参考一致）。
-* **完整 `tex.web` 文档（真实大输入）**：用 Rust WEAVE 把 raw `tex.web` 织成 `tex.tex`（1,621,316 B，SHA-256 `5022ea70…`），再用 Rust TeX + plain format 排版，得到 **536 页、2,833,704 B 的 `tex.dvi`**（debug 构建约 51 秒，无错误）；最后由 TeX Live `dvipdfmx` 转成 [`out/tex-web/tex82.pdf`](out/tex-web/tex82.pdf)（2,206,843 B，ignored 生成物）。同一 `tex.tex` 用 TL `tex.exe` 也是 536 页：两份 PDF 的 `pdftotext` 共 29,520 行**完全相同**，抽查 4 页渲染像素哈希一致；DVI 原始字节长约差 1,536 B，来自 raw `dvi_buf_size=800` 与 TL `dvi_buf_size=16384` 的等价运动压缩选择（`down3` vs `z3`），不影响页面。详见 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
-* **Release 构建与性能**：workspace 根 `Cargo.toml` 设置 `[profile.release] lto = true`、`codegen-units = 1`；`cargo build --release -p tex` 生成 1,065,984 B 的 `target/release/tex.exe`（首次全量约 30 秒），其 DVI 与 debug 版逐字节相同。用 [`scripts/benchmark-tex82.py`](scripts/benchmark-tex82.py) 在同一 `tex.tex` 上计时（各 5 次，交替顺序，不含 format/WEAVE/PDF；两个干净 session 共 10 次）：**Rust release 中位数 28.468 s，TeX Live 2026 `tex.exe` 中位数 0.941 s，约 30.3×**；原始数据见 [`out/tex-web/benchmark-results.json`](out/tex-web/benchmark-results.json)，细节见 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
+* **完整 `tex.web` 文档（真实大输入）**：用 Rust WEAVE 把 raw `tex.web` 织成 `tex.tex`（1,621,316 B，SHA-256 `5022ea70…`），再用 Rust TeX + plain format 排版，得到 **536 页、2,833,704 B 的 `tex.dvi`**（无错误；优化前 debug 构建约 51 秒，当前 release 计时见下）；最后由 TeX Live `dvipdfmx` 转成 [`out/tex-web/tex82.pdf`](out/tex-web/tex82.pdf)（2,206,843 B，ignored 生成物）。同一 `tex.tex` 用 TL `tex.exe` 也是 536 页：两份 PDF 的 `pdftotext` 共 29,520 行**完全相同**，抽查 4 页渲染像素哈希一致；DVI 原始字节长约差 1,536 B，来自 raw `dvi_buf_size=800` 与 TL `dvi_buf_size=16384` 的等价运动压缩选择（`down3` vs `z3`），不影响页面。详见 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
+* **Release 构建与性能**：workspace 根 `Cargo.toml` 设置 `[profile.release] lto = true`、`codegen-units = 1`；`cargo build --release -p tex` 生成 1,049,600 B 的 `target/release/tex.exe`，其 DVI 与 debug 版逐字节相同。`scripts/benchmark-tex82.py` 在同一 `tex.tex` 上（各 5 次、交替顺序、不含 format/WEAVE/PDF）对比：**优化前基线 Rust 28.468 s vs TL 0.941 s（慢 30.3×）；优化后 Rust 0.795 s vs TL 0.832 s（快 4.5%）**。关键收益来自 stdout/输出缓冲、`Rc<[u8]>` 输入共享、TFM 快速查找（避免首次 4.15 s 全树扫描）与 CFG 单前驱链合并；全目标数据、阶段记录与原始结果见 [`notes/performance.md`](notes/performance.md) 与 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
 
 ### 和 TeX Live 2026 的已知差异（有意/限制）
 
@@ -304,7 +318,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 * **字符串计数**：raw+最小 change 的字符串池与 TL 不同：mini dump `1307` vs `1356`、TRIP stage 1 `1325` vs `1374`，stage 2 结束 `47` vs `44`。只影响 dump/统计，不影响行为。
 * **行宽固定为 TRIP 的 72**（error 64、half-error 32），而 TL 普通模式默认 79/50/79：plain-build 的少数长行换行位置与参考不同；普通错误/hello 不受影响。
 * **格式文件不兼容**：输出的是 raw TeX 的 Pascal dump，不是 Web2C `.fmt`（mini 79,360 B vs TL 120,737 B；plain 329,128 B vs TL 303,162 B）。因此不能加载 TL 已安装的 `tex.fmt`，Rust 版与 TL 版也不能互换格式；需要先用 `-ini` 构建自己的格式。字符串池已作为生成的 Rust 字节表内嵌在 `crates/web2rust-runtime/src/tex_pool.rs`（CLI 无 cwd `TEX.POOL` 时兜底），不再依赖被 ignore 的 `build/tex.pool`。
-* **未复刻的 TL/Web2C 细节**：kpathsea 完整配置/魔法搜索/`texmf.cnf` 解析（仅基础环境路径 + TFM 索引兜底）；`-jobname`/`-output-directory` 只重映射实际文件，日志消息仍用 TeX 内部原名；errorstop 提示、缺文件/坏输出目录的 TL 特化交互提示；`-parse-first-line`、shell escape、SyncTeX 等扩展。这些对应夹具中 `plain-hello-job-outdir`、`plain-error-undef-errorstop`、`plain-error-missing-file`、`plain-error-bad-outdir`、`installed-*` 与 5 个 INFO 观测的失败/差异。
+* **未复刻的 TL/Web2C 细节**：kpathsea 完整配置/魔法搜索/`texmf.cnf` 解析（仅基础环境路径 + 常见 TFM 目录快速查找 + 递归索引兜底）；`-jobname`/`-output-directory` 只重映射实际文件，日志消息仍用 TeX 内部原名；errorstop 提示、缺文件/坏输出目录的 TL 特化交互提示；`-parse-first-line`、shell escape、SyncTeX 等扩展。这些对应夹具中 `plain-hello-job-outdir`、`plain-error-undef-errorstop`、`plain-error-missing-file`、`plain-error-bad-outdir`、`installed-*` 与 5 个 INFO 观测的失败/差异。
 
 完整记录见 [`notes/tex-implementation.md`](notes/tex-implementation.md)；参考依据见 [`notes/tex-reference.md`](notes/tex-reference.md) 与 [`notes/tex-pascal-subset.md`](notes/tex-pascal-subset.md)。
 
@@ -360,6 +374,7 @@ TeX fixture 回放需要 TFM 字体（可设置 `WEB2RUST_TEXMF_TFM` 或使用�
 1. **TeX 后续**：在已跑通 plain/TRIP 的基础上，优先补齐动态内存/容量配置或至少可配置的统计口径、max_print_line/error_line 行宽、Web2C `.fmt` 兼容（或明确的格式转换策略），以及 `-jobname`/`-output-directory` 的内部名字/路径语义。
 2. 补齐 TeX Live 特化交互与错误提示（errorstop、缺文件/坏输出目录重试文案）、kpathsea 配置/搜索、更多 CLI 选项与 INFO 观测；保持 change file 最小，不盲目移植 Web2C 的 C 实现。
 3. 扩展真实文档差分（更多 plain 文档、TRIP 变体、字体/输入搜索、批量文档）并把 fixture 回放纳入持续回归；保持 Rust Tangle 与 TL Tangle 的 `.p`/`.pool` 逐字节一致性检查。
+4. **性能持续跟踪**：四个目标的 release-vs-TL 基准脚本与结果已入库说明（`notes/performance.md`）；后续改动应重跑基准，并可探索更系统的 CFG 多前驱小状态内联、tokenizer/maincontrol 状态机简化及动态容量布局（不使用 unsafe 索引）。
 
 ## 复现哈希
 
@@ -376,17 +391,17 @@ TeX fixture 回放需要 TFM 字体（可设置 `WEB2RUST_TEXMF_TFM` 或使用�
 | `sources/tangle.web` | `60bb22ffeec81e10682ca903c2ccc5ba5c94eb9fe42387a01afc3173e681bf57` |
 | `changes/tangle.ch` | `c71e421d57ab207ed4f9f5ae3779cc521507a51b47030f3d7ab31b643b8219ad` |
 | `build/tangle.p` | `7ccc17daad929767097050c33a713ff4ab2f7f2bcd1377df1e107557f2e4ea1b` |
-| `targets/tangle/src/tangle.rs` | `d05d117220fd0f3aa21e8a04f2b9caa334544e5883d3dbbb634747839df66a35` |
+| `targets/tangle/src/tangle.rs` | `339e1a17cb98b98659720262cba5ac66cba8e3b964f8ab71bde7770695e0d67b` |
 | `sources/weave.web` | `cfc60754a531e242407e184860ea3063f27f37f4e804e2ae0b27b50e29a8d352` |
 | `changes/weave.ch` | `8beb0e36fc234bdb5fdba1afeaf5d6f0d8a80e241b886da6f6010a8af16f76bb` |
 | `build/weave.p` | `a2899efe4cbbbc6e71947a8cc9b97834f75c3ae69f2d7ca1f1cbf2f2a8752555` |
-| `targets/weave/src/weave.rs` | `cbc396058b22da442f34c24627473313b38b369bff14e8a22d52cc045e37a020` |
+| `targets/weave/src/weave.rs` | `21f9c02c71ec795e1df316038ec5f8e3804a8f6ad5463ae9a0aeb44fd1a266e1` |
 | `sources/tex.web` | `c62ab513ef167e93f71a23bd34f311e243210afd7c7a0f9b779614b71e398324` |
 | `changes/tex.ch` | `9e36d5ccb67b04733d17daaf1b2635e9ffaff37b86c555d8204d2c333771c049` |
 | `build/tex.p` | `17528871f259fafe0d2e67d60cf1cd9bf0af9f08e6fb78a563a30f1bd49f7c8b`（357,859 B） |
 | `build/tex.pool` | `66f3dd8ae780cace8673c3fbdc6d1799de573370844a843823725d2a83056fd5`（25,910 B） |
 | `build/tex.ast` | `0f2731ad21c9f491f4156778989869341dd905f03dfd98561c34be3bed83071e` |
-| `targets/tex/src/tex.rs` | `4ecc1767b271f37fe30231c86ab2bb39a9f870867cc123c2781619d8071b8d54` |
+| `targets/tex/src/tex.rs` | `62ccce3f857ead066ca3d040b52a67ea47e6280d5f1fbf2dbd09d8285416e336` |
 | `crates/web2rust-runtime/src/tex_pool.rs` | `e3512b2d9a856ec55b5265b2216519adf964f064188a125dd4c530749460d1e250` |
 | `out/tex-web/tex82.pdf` | `eedd0794097a8c33563c581de897fbb55a0cd3304b5faf4c3819ec2c0d447195`（2,206,843 B） |
 | `tex.p`（Tangle 生成，完整参考运行） | `179172acbfb56a06b0b078d6637aefc405d40b1767427f9c9d4d1d20054821f2`（356,839 B） |

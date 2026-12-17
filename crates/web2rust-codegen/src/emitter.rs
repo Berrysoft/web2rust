@@ -409,14 +409,17 @@ impl<'a, 'p> Emitter<'a, 'p> {
             );
             self.line(0, "}");
             self.line(0, &format!("impl {name} {{"));
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn from_bytes(__bytes: &[u8]) -> Self {");
             self.line(2, &format!("let mut __b = [0u8; {size}];"));
             self.line(2, &format!("__b.copy_from_slice(&__bytes[..{size}]);"));
             self.line(2, "Self { bytes: std::cell::Cell::new(__b) }");
             self.line(1, "}");
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn to_bytes(&self) -> Vec<u8> {");
             self.line(2, "self.bytes.get().to_vec()");
             self.line(1, "}");
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn __read_u(&self, off: usize, width: usize) -> u64 {");
             self.line(2, "let __all = self.bytes.get();");
             self.line(2, "let mut __v = 0u64;");
@@ -427,6 +430,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             self.line(2, "}");
             self.line(2, "__v");
             self.line(1, "}");
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn __read_i(&self, off: usize, width: usize) -> i64 {");
             self.line(2, "let __u = self.__read_u(off, width);");
             self.line(2, "if width < 8 && (__u & (1u64 << (width * 8 - 1))) != 0 {");
@@ -435,6 +439,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             self.line(3, "__u as i64");
             self.line(2, "}");
             self.line(1, "}");
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn __write_u(&self, off: usize, width: usize, value: i64) {");
             self.line(2, "let mut __all = self.bytes.get();");
             self.line(2, "let mut __i = 0usize;");
@@ -444,10 +449,12 @@ impl<'a, 'p> Emitter<'a, 'p> {
             self.line(2, "}");
             self.line(2, "self.bytes.set(__all);");
             self.line(1, "}");
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn __read_f64(&self, off: usize) -> f64 {");
             self.line(2, "let __all = self.bytes.get();");
             self.line(2, "f64::from_le_bytes(__all[off..off + 8].try_into().unwrap())");
             self.line(1, "}");
+            self.line(1, "#[inline(always)]");
             self.line(1, "fn __write_f64(&self, off: usize, value: f64) {");
             self.line(2, "let mut __all = self.bytes.get();");
             self.line(2, "__all[off..off + 8].copy_from_slice(&value.to_le_bytes());");
@@ -458,18 +465,15 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 let off = member.offset;
                 let width = member.width;
                 let rust_ty = self.rust_type(&member.ty, Span::default())?;
+                self.line(1, "#[inline(always)]");
                 self.line(1, &format!("fn get_{suffix}(&self) -> {rust_ty} {{"));
                 let get = match &member.ty {
-                    Type::Integer => format!("self.__read_i({off}, {width}) as i32"),
+                    Type::Integer => variant_read_int(off, width, true),
                     Type::Real => format!("self.__read_f64({off})"),
                     Type::Char => format!("self.bytes.get()[{off}]"),
                     Type::Boolean => format!("self.bytes.get()[{off}] != 0"),
                     Type::IntegerRange { lo, .. } => {
-                        if *lo < 0 {
-                            format!("self.__read_i({off}, {width}) as i32")
-                        } else {
-                            format!("self.__read_u({off}, {width}) as i32")
-                        }
+                        variant_read_int(off, width, *lo < 0)
                     }
                     Type::Record { name: child, .. }
                     | Type::VariantRecord { name: child } => {
@@ -486,13 +490,16 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 };
                 self.line(2, &get);
                 self.line(1, "}");
+                self.line(1, "#[inline(always)]");
                 self.line(
                     1,
                     &format!("fn set_{suffix}(&self, value: {rust_ty}) {{"),
                 );
                 match &member.ty {
                     Type::Integer => {
-                        self.line(2, &format!("self.__write_u({off}, {width}, value as i64);"));
+                        for line in variant_write_int(off, width) {
+                            self.line(2, &line);
+                        }
                     }
                     Type::Real => {
                         self.line(2, &format!("self.__write_f64({off}, value);"));
@@ -508,7 +515,9 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         self.line(2, "self.bytes.set(__all);");
                     }
                     Type::IntegerRange { .. } => {
-                        self.line(2, &format!("self.__write_u({off}, {width}, value as i64);"));
+                        for line in variant_write_int(off, width) {
+                            self.line(2, &line);
+                        }
                     }
                     Type::Record { .. } | Type::VariantRecord { .. } => {
                         self.line(2, "let __b = value.to_bytes();");
@@ -1098,6 +1107,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 cfg.fill(id, format!("__pc = {end};"));
             }
         }
+        coalesce_cfg_chains(&mut cfg, entry);
         for declaration in &cfg.prelude {
             self.line(depth, declaration);
         }
@@ -1105,9 +1115,9 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.line(depth, "loop {");
         self.line(depth + 1, "match __pc {");
         for (id, state) in cfg.states.iter().enumerate() {
-            let code = state
-                .as_ref()
-                .unwrap_or_else(|| unreachable!("CFG state {id} was not filled"));
+            let Some(code) = state else {
+                continue;
+            };
             self.line(depth + 2, &format!("{id} => {{"));
             if code.trim().is_empty() {
                 self.line(depth + 3, "break;");
@@ -2707,6 +2717,13 @@ impl<'a, 'p> Emitter<'a, 'p> {
             ));
         };
         if call.args.len() == 1 {
+            if !output {
+                // Flush progress written before an input `reset` can fail in
+                // the runtime's deferred-open path (WEAVE prints its banner
+                // before resetting the WEB file).  `write_newline` only
+                // flushes automatically on an interactive terminal.
+                self.line(depth, "host.flush_stdout();");
+            }
             let call_text = if output {
                 format!("{path}.rewrite();")
             } else {
@@ -3087,4 +3104,178 @@ fn rust_byte_string(bytes: &[u8]) -> String {
     }
     out.push('"');
     out
+}
+
+/// Direct little-endian integer load for a variant-record accessor.  Common
+/// widths avoid the generic byte loop (and its bounds checks) in TeX's hot
+/// `memory_word` accesses while preserving the previous zero/sign extension.
+fn variant_read_int(off: usize, width: usize, signed: bool) -> String {
+    match (width, signed) {
+        (1, true) => format!("self.bytes.get()[{off}] as i8 as i32"),
+        (1, false) => format!("self.bytes.get()[{off}] as i32"),
+        (2, signed) => {
+            let ty = if signed { "i16" } else { "u16" };
+            format!(
+                "{{ let __all = self.bytes.get(); {ty}::from_le_bytes([__all[{off}], __all[{}]]) as i32 }}",
+                off + 1
+            )
+        }
+        (4, signed) => {
+            let ty = if signed { "i32" } else { "u32" };
+            format!(
+                "{{ let __all = self.bytes.get(); {ty}::from_le_bytes([__all[{off}], __all[{}], __all[{}], __all[{}]]) as i32 }}",
+                off + 1,
+                off + 2,
+                off + 3
+            )
+        }
+        _ if signed => format!("self.__read_i({off}, {width}) as i32"),
+        _ => format!("self.__read_u({off}, {width}) as i32"),
+    }
+}
+
+fn variant_write_int(off: usize, width: usize) -> Vec<String> {
+    match width {
+        1 => vec![
+            "let mut __all = self.bytes.get();".to_owned(),
+            format!("__all[{off}] = value as u8;"),
+            "self.bytes.set(__all);".to_owned(),
+        ],
+        2 => vec![
+            "let mut __all = self.bytes.get();".to_owned(),
+            format!("__all[{off}..{}].copy_from_slice(&(value as u16).to_le_bytes());", off + 2),
+            "self.bytes.set(__all);".to_owned(),
+        ],
+        4 => vec![
+            "let mut __all = self.bytes.get();".to_owned(),
+            format!("__all[{off}..{}].copy_from_slice(&(value as u32).to_le_bytes());", off + 4),
+            "self.bytes.set(__all);".to_owned(),
+        ],
+        _ => vec![format!("self.__write_u({off}, {width}, value as i64);")],
+    }
+}
+
+/// Find a state's unconditional trailing `__pc = N;`.  Returns `(N, line_start)`.
+fn trailing_pc_jump(code: &str) -> Option<(usize, usize)> {
+    let trimmed_end = code.trim_end();
+    let rest = trimmed_end.strip_suffix(';')?;
+    let bytes = rest.as_bytes();
+    let mut digits_start = bytes.len();
+    while digits_start > 0 && bytes[digits_start - 1].is_ascii_digit() {
+        digits_start -= 1;
+    }
+    if digits_start == bytes.len() {
+        return None;
+    }
+    let key = "__pc = ";
+    if digits_start < key.len() || &rest[digits_start - key.len()..digits_start] != key {
+        return None;
+    }
+    let jump_start = digits_start - key.len();
+    // The pseudo-Pascal assignments in a state are separated by whitespace or
+    // a semicolon, so the `__pc` token must start a trailing statement.
+    if jump_start > 0 {
+        let before = bytes[jump_start - 1];
+        if !before.is_ascii_whitespace() && before != b';' && before != b'{' {
+            return None;
+        }
+    }
+    Some((rest[digits_start..].parse().ok()?, jump_start))
+}
+
+/// Conservatively collect bare decimal integers in generated state code.
+///
+/// State ids are emitted bare (`__pc = 42;` and in `__pc = if ... { 42 }`);
+/// Pascal constants always carry a Rust suffix such as `42i32`/`42u8`, so
+/// they are not counted.  Over-counting an id is harmless (it only prevents
+/// a merge), while missing a real reference would be unsound.
+fn cfg_bare_ids(code: &str) -> Vec<usize> {
+    let bytes = code.as_bytes();
+    let mut ids = Vec::new();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if !bytes[index].is_ascii_digit() {
+            index += 1;
+            continue;
+        }
+        let start = index;
+        while index < bytes.len() && bytes[index].is_ascii_digit() {
+            index += 1;
+        }
+        let before_is_word =
+            start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
+        let after_is_word = index < bytes.len()
+            && (bytes[index].is_ascii_alphanumeric() || bytes[index] == b'_');
+        if !before_is_word && !after_is_word {
+            if let Ok(id) = code[start..index].parse::<usize>() {
+                ids.push(id);
+            }
+        }
+    }
+    ids
+}
+
+/// Merge single-predecessor CFG chains into their predecessor state.
+///
+/// The goto lowering assigns every simple Pascal statement its own match arm
+/// (`__pc = next`).  Inlining a target when it is referenced exactly once is
+/// semantics-preserving and removes a large fraction of match dispatches,
+/// especially in tokenizer/scanner state machines, without duplicating code.
+fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
+    let count = cfg.states.len();
+    let mut codes: Vec<Option<String>> = cfg.states.clone();
+    let mut active = vec![true; count];
+    let mut references = vec![0usize; count];
+    if entry < count {
+        references[entry] += 1;
+    }
+    for state in &codes {
+        if let Some(code) = state {
+            for id in cfg_bare_ids(code) {
+                if id < count {
+                    references[id] += 1;
+                }
+            }
+        }
+    }
+    for index in 0..count {
+        if codes[index].is_none() {
+            active[index] = false;
+        }
+    }
+    for source in 0..count {
+        if !active[source] {
+            continue;
+        }
+        loop {
+            let Some(code) = codes[source].clone() else {
+                break;
+            };
+            let Some((target, jump_start)) = trailing_pc_jump(&code) else {
+                break;
+            };
+            if target >= count
+                || target == source
+                || target == entry
+                || !active[target]
+                || references[target] != 1
+            {
+                break;
+            }
+            let Some(target_code) = codes[target].take() else {
+                break;
+            };
+            let prefix = code[..jump_start].trim_end();
+            let mut merged = String::with_capacity(prefix.len() + 1 + target_code.len());
+            if !prefix.is_empty() {
+                merged.push_str(prefix);
+                merged.push('\n');
+            }
+            merged.push_str(&target_code);
+            codes[source] = Some(merged);
+            active[target] = false;
+            references[target] = 0;
+        }
+    }
+    cfg.states = codes.into_iter().map(|code| code).collect();
 }

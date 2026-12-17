@@ -77,8 +77,8 @@ Pop-Location
 - Rust WEAVE 生成的 `tex.tex` 为 1,621,316 B，SHA-256
   `5022ea7013becc6fe8e5cbaf91c58be07044c80fcaf4e80f3fb94b5e631a5bd7`，
   与参考 WEAVE 输出一致。
-- Rust TeX 运行退出码 0（只有若干 `Overfull \hbox` 警告，没有错误），约 51 秒
-  （debug 构建）写出 `tex.dvi`：**536 页，2,833,704 B**，日志末尾为
+- Rust TeX 运行退出码 0（只有若干 `Overfull \hbox` 警告，没有错误），
+  （优化前的 debug 构建）约 51 秒写出 `tex.dvi`：**536 页，2,833,704 B**，日志末尾为
   `Output written on tex.dvi (536 pages, 2833704 bytes).`。
 - `dvipdfmx` 退出码 0，写出 **2,206,843 B / 536 页 A4** 的 PDF
   （SHA-256 `eedd0794097a8c33563c581de897fbb55a0cd3304b5faf4c3819ec2c0d447195`）。
@@ -104,7 +104,7 @@ codegen-units = 1
 ```
 
 `cargo build --release -p tex`（首次全量 LTO 构建约 30 秒）生成
-`target/release/tex.exe`：1,065,984 B（debug 版 1,943,552 B）。
+`target/release/tex.exe`：1,049,600 B。
 release 版在同一 `tex.tex` 上生成的 `tex.dvi` 与 debug 版**逐字节相同**
 （2,833,704 B，SHA-256
 `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`）。
@@ -116,24 +116,29 @@ Rust→TL / TL→Rust 交替顺序各跑 5 次。机器为 Intel Core i7-10875H�
 / 32 GB RAM / Windows，单进程运行、未绑核。
 
 ```powershell
-python scripts/benchmark-tex82.py --runs 5 --json out/tex-web/benchmark-results.json
+python scripts/benchmark-tex82.py --runs 5 --json out/tex-web/benchmark-results-after-cfg2.json
 ```
 
-两次在系统较空闲时的 5 轮结果（单位：秒）：
+### 优化后结果（当前）
 
-| 轮次 | Rust release 中位数 | Rust 均值（范围） | TeX Live 中位数 | TL 均值（范围） | 倍数 |
-| --- | ---: | --- | ---: | --- | ---: |
-| 第 1 次 | 29.728 | 29.459（28.239–30.523） | 0.942 | 0.968（0.917–1.040） | 31.57× |
-| 第 2 次 | 28.466 | 28.564（27.810–29.685） | 0.921 | 0.937（0.910–0.985） | 30.89× |
+5 轮中位数（单位：秒）：
 
-把两个干净 session 的 10 次运行合并：**Rust release 中位数 28.468 s（均值
-29.012 s，27.810–30.523 s），TeX Live 中位数 0.941 s（均值 0.952 s，
-0.910–1.040 s），约慢 30.3×**。所有运行的 Rust DVI 都是 2,833,704 B，TL DVI 都是
-2,832,168 B（1,536 B 差异见上文，来自 `dvi_buf_size` 的等价运动压缩）。
+| 引擎 | 5 次运行（秒） | 中位数 | 均值 |
+| --- | --- | ---: | ---: |
+| Rust release | 0.795, 0.794, 0.795, 0.797, 0.792 | **0.795** | 0.795 |
+| TeX Live 2026 `tex.exe` | 0.832, 0.837, 0.810, 0.822, 0.837 | **0.832** | 0.828 |
 
-说明：本次机器后台有其它常驻程序，wall-clock 对负载敏感；我们另一次较早的测量
-恰好落在负载较高时，得到 Rust 中位数 57.306 s / TL 1.298 s（44.15×），
-因此不能只看单次结果。上面的“干净 session”是同一时段内第二次/第三次重复测量，
-数值稳定。原始数据见 [`benchmark-results.json`](../out/tex-web/benchmark-results.json) 与
-[`benchmark-results-run3.json`](../out/tex-web/benchmark-results-run3.json)
-（均在 ignored 的 `out/tex-web/` 下）。
+即 Rust release 现在比 TeX Live 快约 **4.5%**（0.955× 时间），DVI 大小仍为
+Rust 2,833,704 B / TL 2,832,168 B（1,536 B 差异见上文，来自 `dvi_buf_size`
+的等价运动压缩）。原始数据在
+[`benchmark-results-after-cfg2.json`](../out/tex-web/benchmark-results-after-cfg2.json)
+（ignored 的 `out/tex-web/` 下）。
+
+### 优化前基线（供对比）
+
+本轮开始前同一脚本测得 Rust release 中位数 **28.468 s**、TeX Live 0.941 s
+（Rust 约慢 30.3×）。主要瓶颈依次是：每行 flush stdout、输出文件无缓冲、
+`TextFile` 按值 clone 复制整个输入缓冲、首次 TFM 查询扫描整个 TeX Live 字体树
+（约 4.15 s）、以及为每个简单语句单独分派的 CFG 状态机。修复后逐阶段降到
+5.285 s → 1.189 s → 0.795 s；完整的全目标（POOLtype/TANGLE/WEAVE/TeX）对比、
+根因和基准方法见 [`notes/performance.md`](../../notes/performance.md)。

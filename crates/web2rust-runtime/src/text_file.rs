@@ -4,12 +4,12 @@
 //!
 //! * **input** files hold the raw bytes read from disk and a cursor.  Tangle
 //!   and POOLtype treat files as byte streams, not Unicode text.
-//! * **output** files buffer nothing: writes go straight to the OS file.  A
-//!   file is created/truncated by Pascal `rewrite`, or lazily on first write.
-//!   This is what avoids creating an empty `.pool` file when Tangle has no
-//!   strings to write, without needing a special deferred-open hack in the
-//!   Pascal source.  Output files always use LF for `writeln` (Tangle opens
-//!   Pascal and pool files in binary mode on Windows).
+//! * **output** files are block-buffered in user space until `flush`/`close`/
+//!   process exit.  A file is created/truncated by Pascal `rewrite`, or
+//!   lazily on first write.  This avoids creating an empty `.pool` file when
+//!   Tangle has no strings to write and avoids one OS write per character.
+//!   Output files always use LF for `writeln` (Tangle opens Pascal and pool
+//!   files in binary mode on Windows).
 //!
 //! Input semantics follow TeX Live's runtime for the programs ported here:
 //!
@@ -27,7 +27,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -37,6 +37,15 @@ static JOBNAME: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 static DEFAULT_FORMAT: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 static TFM_INDEX: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
 static SUPPRESS_TEX_HISTORY_PROMPT: AtomicBool = AtomicBool::new(false);
+
+const OUTPUT_BUFFER_CAPACITY: usize = 64 * 1024;
+
+thread_local! {
+    // Weak handles to output files, so fatal host exit paths can flush
+    // buffered files before `process::exit` skips their destructors.
+    static OPEN_OUTPUT_FILES: RefCell<Vec<Weak<RefCell<OutputFile>>>> =
+        const { RefCell::new(Vec::new()) };
+}
 
 /// Install the synthetic first terminal line derived from TeX's command line.
 pub fn set_tty_prefix(bytes: Vec<u8>) {
@@ -66,7 +75,9 @@ pub fn set_default_format(name: Option<String>) {
 #[derive(Debug, Clone)]
 pub enum TextFile {
     Input {
-        bytes: Vec<u8>,
+        // Shared immutable bytes so cloning a `TextFile` for a Pascal
+        // `var` file parameter is O(1) instead of copying the whole input.
+        bytes: Rc<[u8]>,
         pos: usize,
     },
     /// An input named by the command line whose bytes are read on the first
@@ -101,12 +112,84 @@ pub struct OutputFile {
     program: Option<String>,
     /// Current file-buffer word for typed output files.
     buffer: [u8; 8],
+    /// User-space write buffer; flushed on capacity, explicit flush/close,
+    /// normal drop, or through `flush_all_output_files()` on fatal exits.
+    pending: Vec<u8>,
+}
+
+impl OutputFile {
+    fn new(path: PathBuf, file: Option<File>, program: Option<String>) -> Self {
+        Self {
+            path,
+            file,
+            program,
+            buffer: [0u8; 8],
+            pending: Vec::with_capacity(OUTPUT_BUFFER_CAPACITY),
+        }
+    }
+
+    fn write_buffered(&mut self, bytes: &[u8]) -> io::Result<()> {
+        if self.pending.len() + bytes.len() > OUTPUT_BUFFER_CAPACITY {
+            self.flush_buffered()?;
+        }
+        if bytes.len() >= OUTPUT_BUFFER_CAPACITY {
+            if let Some(file) = self.file.as_mut() {
+                file.write_all(bytes)?;
+            }
+        } else {
+            self.pending.extend_from_slice(bytes);
+        }
+        Ok(())
+    }
+
+    fn flush_buffered(&mut self) -> io::Result<()> {
+        if !self.pending.is_empty() {
+            if let Some(file) = self.file.as_mut() {
+                file.write_all(&self.pending)?;
+            }
+            self.pending.clear();
+        }
+        if let Some(file) = self.file.as_mut() {
+            file.flush()?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for OutputFile {
+    fn drop(&mut self) {
+        let _ = self.flush_buffered();
+    }
+}
+
+fn register_output(handle: &Rc<RefCell<OutputFile>>) {
+    OPEN_OUTPUT_FILES.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        registry.retain(|weak| weak.strong_count() > 0);
+        registry.push(Rc::downgrade(handle));
+    });
+}
+
+/// Flush every live output file before a host exit path that skips drops.
+pub fn flush_all_output_files() {
+    OPEN_OUTPUT_FILES.with(|registry| {
+        for weak in registry.borrow().iter() {
+            if let Some(handle) = weak.upgrade() {
+                if let Ok(mut output) = handle.try_borrow_mut() {
+                    let _ = output.flush_buffered();
+                }
+            }
+        }
+    });
 }
 
 impl TextFile {
     /// Construct an input file from bytes already read by the host.
     pub fn from_bytes(bytes: Vec<u8>) -> Self {
-        TextFile::Input { bytes, pos: 0 }
+        TextFile::Input {
+            bytes: Rc::from(bytes),
+            pos: 0,
+        }
     }
 
     /// Construct a file variable that is not open yet.
@@ -132,23 +215,21 @@ impl TextFile {
     /// Construct a deferred output file.  Nothing is created on disk until
     /// Pascal `rewrite` or the first write.
     pub fn output(path: impl Into<PathBuf>) -> Self {
-        TextFile::Output(Rc::new(RefCell::new(OutputFile {
-            path: path.into(),
-            file: None,
-            program: None,
-            buffer: [0u8; 8],
-        })))
+        let handle = Rc::new(RefCell::new(OutputFile::new(path.into(), None, None)));
+        register_output(&handle);
+        TextFile::Output(handle)
     }
 
     /// Like [`TextFile::output`], but open/write failures are reported in
     /// the host program's TeX Live style (`path: reason` then `program: `).
     pub fn output_for_program(path: impl Into<PathBuf>, program: impl Into<String>) -> Self {
-        TextFile::Output(Rc::new(RefCell::new(OutputFile {
-            path: path.into(),
-            file: None,
-            program: Some(program.into()),
-            buffer: [0u8; 8],
-        })))
+        let handle = Rc::new(RefCell::new(OutputFile::new(
+            path.into(),
+            None,
+            Some(program.into()),
+        )));
+        register_output(&handle);
+        TextFile::Output(handle)
     }
 
     pub fn is_output(&self) -> bool {
@@ -168,7 +249,10 @@ impl TextFile {
                 for candidate in &deferred.candidates {
                     match std::fs::read(candidate) {
                         Ok(bytes) => {
-                            *self = TextFile::Input { bytes, pos: 0 };
+                            *self = TextFile::Input {
+                                bytes: Rc::from(bytes),
+                                pos: 0,
+                            };
                             return;
                         }
                         Err(error) => last_error = Some(error),
@@ -181,6 +265,7 @@ impl TextFile {
                 // stdout is line-buffered by Rust, so flush the banner
                 // written before the first `reset`; stderr is text mode too.
                 let _ = io::stdout().flush();
+                flush_all_output_files();
                 let mut stderr = io::stderr().lock();
                 let newline: &[u8] = if cfg!(windows) { b"\r\n" } else { b"\n" };
                 let _ = stderr.write_all(deferred.executable_name.as_bytes());
@@ -289,6 +374,7 @@ impl TextFile {
     pub fn rewrite(&mut self) {
         if let TextFile::Output(handle) = self {
             let mut out = handle.borrow_mut();
+            out.pending.clear();
             let path = out.path.clone();
             match OpenOptions::new()
                 .write(true)
@@ -332,11 +418,9 @@ impl TextFile {
                 Err(error) => report_output_error(&path, out.program.as_deref(), &error),
             }
         }
-        if let Some(file) = out.file.as_mut() {
-            if let Err(error) = file.write_all(bytes) {
-                eprintln!("web2rust runtime: write error: {error}");
-                process::exit(1);
-            }
+        if let Err(error) = out.write_buffered(bytes) {
+            eprintln!("web2rust runtime: write error: {error}");
+            process::exit(1);
         }
     }
 
@@ -379,9 +463,7 @@ impl TextFile {
                 let _ = io::stdout().flush();
             }
             TextFile::Output(handle) => {
-                if let Some(file) = handle.borrow_mut().file.as_mut() {
-                    let _ = file.flush();
-                }
+                let _ = handle.borrow_mut().flush_buffered();
             }
             _ => {}
         }
@@ -408,13 +490,19 @@ impl TextFile {
                 *self = TextFile::Closed;
                 return false;
             }
-            *self = TextFile::Input { bytes, pos: 0 };
+            *self = TextFile::Input {
+                bytes: Rc::from(bytes),
+                pos: 0,
+            };
             let _ = width;
             return true;
         }
         if let Some(path) = resolve_dynamic_input(&cleaned) {
             if let Ok(bytes) = std::fs::read(&path) {
-                *self = TextFile::Input { bytes, pos: 0 };
+                *self = TextFile::Input {
+                    bytes: Rc::from(bytes),
+                    pos: 0,
+                };
                 return true;
             }
         }
@@ -425,7 +513,7 @@ impl TextFile {
         // directory without the ignored `build/` tree.
         if cleaned.eq_ignore_ascii_case("TEX.POOL") {
             *self = TextFile::Input {
-                bytes: crate::tex_pool::TEX_POOL.to_vec(),
+                bytes: Rc::from(crate::tex_pool::TEX_POOL),
                 pos: 0,
             };
             return true;
@@ -452,12 +540,9 @@ impl TextFile {
             .open(&path)
         {
             Ok(file) => {
-                *self = TextFile::Output(Rc::new(RefCell::new(OutputFile {
-                    path,
-                    file: Some(file),
-                    program: None,
-                    buffer: [0u8; 8],
-                })));
+                let handle = Rc::new(RefCell::new(OutputFile::new(path, Some(file), None)));
+                register_output(&handle);
+                *self = TextFile::Output(handle);
                 true
             }
             Err(_) => {
@@ -709,23 +794,51 @@ fn collect_tfms(root: &Path, map: &mut HashMap<String, PathBuf>) {
     }
 }
 
-fn lookup_tfm(name: &str) -> Option<PathBuf> {
-    let slot = TFM_INDEX.get_or_init(|| {
-        let mut map = HashMap::new();
-        let mut roots: Vec<PathBuf> = Vec::new();
-        if let Ok(value) = std::env::var("WEB2RUST_TEXMF_TFM") {
-            roots.push(PathBuf::from(value));
+fn tfm_roots() -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Ok(value) = std::env::var("WEB2RUST_TEXMF_TFM") {
+        roots.push(PathBuf::from(value));
+    }
+    for root in [
+        Path::new("C:/texlive/2026/texmf-dist/fonts/tfm"),
+        Path::new("C:/texlive/2025/texmf-dist/fonts/tfm"),
+        Path::new("/usr/share/texlive/texmf-dist/fonts/tfm"),
+    ] {
+        if root.is_dir() {
+            roots.push(root.to_path_buf());
         }
-        for root in [
-            Path::new("C:/texlive/2026/texmf-dist/fonts/tfm"),
-            Path::new("C:/texlive/2025/texmf-dist/fonts/tfm"),
-            Path::new("/usr/share/texlive/texmf-dist/fonts/tfm"),
+    }
+    roots
+}
+
+fn lookup_tfm(name: &str) -> Option<PathBuf> {
+    let roots = tfm_roots();
+    // Fast path: most formats (including plain) use Computer Modern fonts in
+    // `public/cm`.  Trying a handful of common TeX Live TFM directories
+    // avoids recursively indexing the whole font tree just to find cmr10.
+    for root in &roots {
+        for subdir in [
+            "public/cm",
+            "public/knuth-lib",
+            "public/amsfonts/cm",
+            "public/amsfonts",
+            "public/lm",
+            "public/ec",
+            "public/latex-fonts",
+            "public",
+            "",
         ] {
-            if root.is_dir() {
-                roots.push(root.to_path_buf());
+            let candidate = root.join(subdir).join(name);
+            if candidate.is_file() {
+                return Some(candidate);
             }
         }
-        for root in roots {
+    }
+    // Fallback for less common font locations: build the recursive index
+    // once, lazily, only when the common directories did not contain it.
+    let slot = TFM_INDEX.get_or_init(|| {
+        let mut map = HashMap::new();
+        for root in tfm_roots() {
             collect_tfms(&root, &mut map);
         }
         Mutex::new(map)
@@ -734,6 +847,7 @@ fn lookup_tfm(name: &str) -> Option<PathBuf> {
 }
 
 fn report_output_error(path: &std::path::Path, program: Option<&str>, error: &io::Error) -> ! {
+    flush_all_output_files();
     let detail = match error.kind() {
         io::ErrorKind::NotFound => "No such file or directory".to_owned(),
         io::ErrorKind::PermissionDenied => "Permission denied".to_owned(),
@@ -895,7 +1009,6 @@ mod tests {
         let mut file = TextFile::output(&path);
         assert!(!path.exists());
         file.write_bytes(b"hello");
-        assert_eq!(std::fs::read(&path).unwrap(), b"hello");
         file.write_newline();
         file.write_int(42, Some(3));
         file.flush();

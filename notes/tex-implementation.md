@@ -11,8 +11,8 @@
   （25,910 B）。**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool`
   与 Rust TANGLE 输出逐字节相同**。
 - `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
-  `targets/tex/src/tex.rs`（1,969,197 B），`cargo build -p tex` 得到纯 safe Rust
-  的 `tex.exe`（约 1.9 MB）。
+  `targets/tex/src/tex.rs`（1,755,019 B），`cargo build -p tex` 得到纯 safe Rust
+  的 `tex.exe`（release 1,049,600 B）。
 - 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
   exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
   `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
@@ -76,10 +76,16 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 - `TextFile` 新增 `Closed`、`Stdout`（TTY 输出，Windows 自动 CRLF）、动态打开
   `open_input/open_output`、元素宽度读写、`peek_buffer_*`/`set_buffer_*`、
   `write_char`、`erstat`、逐行输入/输出缓冲等。文件记录新增 8 字节输出缓冲。
+  性能相关：输入字节由 `Rc<[u8]>` 共享（`TextFile::clone` O(1)，修复 `var`
+  文件参数按行复制整个输入的 O(n²)）；输出文件有 64 KiB 缓冲并在 `flush`/
+  `close`/`Drop`/宿主退出前刷新；`Session` 的 stdout 仅在交互终端逐行刷新
+  （重定向时与 C stdio 一样块缓冲）。
 - 文件名：`clean_dynamic_name` 去尾部空格/NUL、剥离 `TeXformats:` 等 area 前缀；
   输入搜索依次为当前目录、`TEXINPUTS/TEXFONTS/TEXFORMATS/WEB2RUST_TEXMF/TEXMFDIST`、
-  `.tex` 自动补全；对 `.tfm` 在已知 TeX Live 字体目录（或 `WEB2RUST_TEXMF_TFM`）
-  做一次递归索引。`TEX.POOL`/`plain.fmt` 有运行时兜底/默认格式映射。
+  `.tex` 自动补全；`.tfm` 优先在已知 TeX Live 常见子目录（`public/cm`、
+  `public/knuth-lib`、`public/amsfonts*`、`public/lm` 等）直接查找，全部落空才
+  惰性递归索引（避免为 `manfnt` 扫描整个 TFM 树）。`TEX.POOL`/`plain.fmt` 有
+  运行时兜底/默认格式映射。
 - TeX 专用的宿主接口（`web2rust-runtime`）：
   - `Session::from_tex_env` 解析 TeX CLI；`TexOptions` 保存 interaction、halt、
     output-comment、output-directory、jobname、fmt/progname 等；
@@ -210,7 +216,7 @@ INFO 差异（`obs-bad-interaction`、`obs-missing-fmt`、`obs-amp-missing-fmt`�
    `5022ea7013becc6fe8e5cbaf91c58be07044c80fcaf4e80f3fb94b5e631a5bd7`，
    与参考 WEAVE 一致）；
 2. Rust TeX（plain format，`webmac.tex` 取自 TL）排版 `tex.tex`：退出码 0，
-   仅若干 `Overfull \hbox` 警告，debug 构建约 51 秒，得到 **536 页 /
+   仅若干 `Overfull \hbox` 警告，优化前 debug 构建约 51 秒，得到 **536 页 /
    2,833,704 B** 的 `tex.dvi`；
 3. TeX Live `dvipdfmx` 转成 2,206,843 B、536 页 A4 的 PDF
    （ignored 的 [`out/tex-web/tex82.pdf`](../out/tex-web/tex82.pdf)）。
@@ -232,18 +238,18 @@ lto = true
 codegen-units = 1
 ```
 
-`cargo build --release -p tex` 首次约 30 秒，`target/release/tex.exe` 1,065,984 B
-（debug 版 1,943,552 B）；release 版产出的 `tex.dvi` 与 debug 版逐字节相同
-（2,833,704 B，SHA-256 `6c72cc1d…`）。用
-[`scripts/benchmark-tex82.py`](../scripts/benchmark-tex82.py) 在同一个 `tex.tex`
-上对比 Rust release 与 TeX Live 2026 `tex.exe`：只计引擎运行（不含 format 构建、
-WEAVE、DVI→PDF），各 5 次、交替顺序、单独一次 warm-up 不计。两个系统较空闲的
-session 合并 10 次：**Rust release 中位数 28.468 s（均值 29.012 s，范围
-27.810–30.523 s），TeX Live 中位数 0.941 s（均值 0.952 s，范围 0.910–1.040 s），
-约慢 30.3×**；两个 session 的中位数分别为 29.728/0.942 s 和 28.466/0.921 s。
-较早一次测量恰逢后台负载较高，得到 57.306/1.298 s（44.15×），说明绝对 wall-clock
-受环境影响，但每次 Rust 都显著慢于 TL。所有运行 DVI 大小一致（Rust 2,833,704 B，
-TL 2,832,168 B）。原始数据在 ignored 的 `out/tex-web/benchmark-results*.json`。
+初始基线：用 [`scripts/benchmark-tex82.py`](../scripts/benchmark-tex82.py) 在同一个
+`tex.tex` 上对比 Rust release 与 TeX Live 2026 `tex.exe`（只计引擎运行，不含
+format 构建、WEAVE、DVI→PDF；各 5 次、交替顺序、warm-up 不计），**Rust 中位数
+28.468 s，TL 0.941 s（慢 30.3×）**。
+
+随后的一轮 runtime/codegen 性能优化（`Rc<[u8]>` 输入、输出与 stdout 缓冲、
+TFM 常见目录快速查找、CFG 单前驱链合并；详见
+[`performance.md`](performance.md)）把同一基准降到 **Rust 0.795 s，TL 0.832 s
+（Rust 快 4.5%）**。release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；
+TL DVI 2,832,168 B。最终原始数据在 ignored 的
+`out/tex-web/benchmark-results-after-cfg2.json`，阶段记录与全目标（POOLtype/
+TANGLE/WEAVE/TeX）结果见 [`performance.md`](performance.md)。
 
 ## 与 TeX Live 2026 的已知差异
 

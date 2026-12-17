@@ -4,6 +4,12 @@ This note audits the Pascal program TANGLE emits for `weave.web` and what a
 Rust WEAVE target needs.  It is written for the `web2rust` front end, code
 generator and runtime, and is independent of the Web2c C adaptation.
 
+> **后记（性能优化）**：文中的生成 Rust 大小/行数（如 `weave.rs` 455,541 B /
+> 9,266 行）与“`write_newline` 每行刷新 stdout”记录的是优化前状态。随后 runtime
+> 改为仅在交互终端逐行刷新、输入 `Rc<[u8]>` 共享、输出文件 64 KiB 缓冲，emitter
+> 增加了 CFG 单前驱链合并；当前大小/哈希见 README，性能数据见
+> [`performance.md`](performance.md)。WEAVE 行为与参考逐字节输出保持不变。
+
 **Inputs and snapshot.**  Raw `weave.p` was generated in a temp directory with
 our Tangle (`target\debug\tangle.exe weave.web - raw-weave.p`): 93,570 bytes,
 1,586 lines.  The TeX Live-C-adapted program was generated the same way with

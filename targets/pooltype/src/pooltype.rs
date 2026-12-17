@@ -225,6 +225,7 @@ impl ProgramState {
             self.v_k = (self.v_k).wrapping_add(1);
         }
         self.v_s = (256i32);
+        host.flush_stdout();
         self.v_poolfile.reset();
         self.v_xsum = false;
         if self.v_poolfile.eof() {
