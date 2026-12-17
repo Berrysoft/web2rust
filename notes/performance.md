@@ -273,3 +273,128 @@ Windows 进程启动开销。`/tmp` 的结果在 ignored 的 `out/linux-wsl-nati
 virtiofs），工作目录和全部输入/输出均在 tmpfs。结果 Rust 0.942 s vs TL 0.269 s
 （3.50×），与上面的 3.45× 一致；JSON 为
 `out/linux-wsl-native/tex82-tmp-bin.json`。
+
+## 7. WSL/Linux 性能剖析（为什么完整 TeX 慢）
+
+### 采样方法
+
+WSL 内核的 `perf_event_paranoid=2` 且无免密 sudo，`cargo flamegraph` 默认的
+`perf record --call-graph dwarf` 会尝试打开硬件 `cpu/cycles/Pu` 事件而失败
+（`Access to performance monitoring ... limited`）。没有修改发行版 sysctl；
+改用允许的 **用户态软件事件 + 仅用户态调用链**：
+
+```bash
+# 带调试信息/帧指针的 release 构建（仅用于剖析，写入 ignored target）
+CARGO_TARGET_DIR=$PWD/target/linux-wsl-profile \
+CARGO_PROFILE_RELEASE_DEBUG=true RUSTFLAGS="-C force-frame-pointers=yes" \
+cargo build --release -p tex --bin tex
+
+# stage 输入/格式都在 /tmp，Rust tex 二进制也复制到 /tmp
+perf record -e cpu-clock -F 997 --all-user --user-callchains -g \
+  --call-graph dwarf,32768 -o perf.data -- /tmp/.../tex -interaction=nonstopmode tex
+perf script -i perf.data --no-inline -F ip,sym,srcline > perf-script-lines.txt
+/usr/sbin/flamegraph --perfdata perf.data -o flamegraph-tex.svg
+```
+
+536 页 `tex.tex`（SHA-256 `5022ea70…`）在 WSL tmpfs 上采集到 **854 个样本**
+（997 Hz，0 lost），`perf script` 同时给出调用栈与内联后的源码行；按最内层
+样本归因，函数百分比含其内联代码。产物在 ignored 的
+`out/linux-wsl-native/`：`flamegraph-tex.svg`、`perf-tex.data`、
+`perf-script-lines.txt`、`perf-tex-report.txt`。
+
+### 结论：不是 I/O，慢在生成代码本身
+
+样本分布：`targets/tex/src/tex.rs` 生成代码占 **77.06%**（普通行 44.50%、
+无行号指令 16.63%、`match __pc` 行 15.93%）；Rust core/alloc 内联辅助函数
+**20.26%**（`mod.rs` 8.55%、`int_macros.rs` 4.92%、`cell.rs` 3.40%、
+`index.rs` 3.40%）；runtime `text_file.rs` 仅 **1.87%**，libc/memmove 等
+<1%。`write_bytes_output`（含内联）1.41%，I/O 不是瓶颈（与 `/tmp` 实测一致）。
+
+热函数（外函数包含内联辅助代码，前 10 个共 **75.66%**）：
+
+| 函数 | 样本占比 | 作用 |
+|---|---:|---|
+| `<tex::ProgramState>::fn_maincontrol` | 15.93% | TeX 主控制循环 |
+| `<tex::ProgramState>::fn_getnext` | 15.11% | 输入 tokenizer |
+| `<tex::ProgramState>::fn_trybreak` | 11.48% | 断行可行性搜索 |
+| `<tex::ProgramState>::fn_getnode` | 6.91% | 节点分配/归还链表 |
+| `<tex::ProgramState>::fn_linebreak` | 6.44% | 段落断行 |
+| `<tex::ProgramState>::fn_hpack` | 4.92% | hbox 打包 |
+| `<tex::ProgramState>::fn_scandimen` | 4.10% | 尺寸扫描 |
+| `<tex::ProgramState>::fn_macrocall` | 3.98% | 宏展开 |
+| `<tex::ProgramState>::fn_hlistout` | 3.75% | hlist 输出 |
+| `<tex::ProgramState>::fn_mlisttohlist` | 3.04% | math list 转换 |
+
+#### 主因 1：CFG 扁平化成 `__pc` 状态机，每个 basic block 都过间接跳转表
+
+生成代码中每个热点函数都是 `loop { match __pc { ... } }`；每个状态块结束时
+把下一个状态写入 `%r12b`/`%r13b/%r13d` 再跳回统一分发头（例如 `fn_getnext`：
+`movzbl %r12b,%eax; dec; cmp $0xf0; ja; movslq table; add; jmp *%rax`）。
+按机器码地址严格归因：
+
+- 落在 `match __pc {` 行：**136/854 = 15.93%**；
+- 落在分发核心（含表装载/间接跳转）、跳回分发头的 `jmp`、写入新状态的
+  `mov $imm,%r12b/%r13d`：合计 **185/854 = 21.66%**；
+- 另有 16.63%（142/854）样本落在 `tex.rs:0`（无行号），抽查多为状态/寄存器
+  搬运 `mov`、分发 `lea` 等，未全部计入上面的 21.66%。
+
+TL 的 Web2C C 代码由直接 `goto`/switch 控制流执行，而这里每个基本块转移都
+要：写状态 → 跳回分发头 → 范围检查 → 跳转表加载 → 间接跳转。这能解释
+`fn_maincontrol`/`fn_getnext`/`fn_trybreak`/`fn_getnode` 等函数自身的巨大
+self 时间；也说明为什么问题分散在所有热点函数，而不是某一两个 runtime API。
+
+#### 主因 2：`Vec` 索引/边界检查和 `Rec_memoryword` 的 `Cell<[u8;8]>` 访问开销
+
+`v_mem`/`v_eqtb` 等是 `Vec<Rec_memoryword>`，每次 `mem[i]` 都经过
+`Vec::index` → `as_slice` → slice bounds check；`Rec_memoryword` 是
+`Cell<[u8;8]>` 的字节数组，getter/setter（如 `get_int`/`set_hh_lh`）每次
+`Cell::get`/`copy_from_slice`/`set`（`set` 走 `mem::replace` + 拷贝）。按
+`perf script` 源码行归因的最低可辨认占比：
+
+| 辅助路径（内联帧） | 样本占比 |
+|---|---:|
+| `Vec::as_slice`（`alloc/src/vec/mod.rs:1784`） | 3.75% |
+| `RawVecInner::non_null`（`alloc/src/raw_vec/mod.rs:635`） | 1.76% |
+| slice 索引/边界检查（`core/src/slice/index.rs`，含无行号样本） | 3.40% |
+| **Vec 索引路径小计** | **8.90%** |
+| `Cell<[u8;8]>::get`（`core/src/cell.rs:560`）+ `cell.rs` 无行号样本 | 3.40% |
+| `core::mem::replace<[u8;8]>`（`core/src/mem/mod.rs:978`） | 1.17% |
+| `copy_nonoverlapping<u8>`（`core/src/ptr/mod.rs:565`） | 1.17% |
+| **Cell memoryword 访问小计** | **5.74%** |
+| `i32::wrapping_add/sub` 等（`core/src/num/int_macros.rs`） | 4.92% |
+
+`wrapping_add/sub` 本身是单条整数加法（TL C 也有对应算术），不一定是额外
+开销；但它说明热点里大量算术/访问是以内联 helper 形式出现。真正对应 C
+直接 union/数组访问、而 Rust 侧额外付出的，主要是 Vec 索引/边界检查与
+`Cell<[u8;8]>` 的整字读改写路径（约 **14.6%** 样本）。例如 `fn_getnode` 的
+`v_mem[((l_q as i64)-0) as usize].get_hh_rh()` 等表达式反复生成边界检查，
+并且每个 2 字节 halfword 字段都要经由 8 字节 `Cell` 数组读取/更新。
+
+#### 次因/代码形状：生成函数和分支链膨胀
+
+- `fn_maincontrol` 机器码 **59,831 B**；`fn_prefixedcommand` 31,826 B；
+  `fn_mlisttohlist` 30,293 B；`fn_linebreak` 28,585 B；`fn_trybreak`
+  18,540 B；整个 `.text` 约 1.14 MB（TL `/usr/bin/tex` 整个文件仅 405 KB，
+  但包含的功能/链接方式不同，不能直接等同）。大函数会增大 L1i/分支预测压力。
+- 生成源码中有 104 处 `let __case_...`，Pascal `case` 被展开成线性
+  `if (__case == ...) || ...` 链，最长一行在 `fn_maincontrol` 的
+  `tex.rs:28207` 达 **10,608 字符**（只这一行直接命中 6 个样本；所有长
+  `__case_` 行合计 18/854 = 2.11%）。因此“巨大 if 链”确实是生成的代码
+  质量问题，但按当前 profile 它不是最大头，优先度低于状态机分发和
+  Vec/Cell 访问。
+
+### 下一步优化优先级（基于 profile）
+
+1. **去掉全函数级 `__pc` 分发**：让 codegen 尽量直接生成结构化 `loop`/
+   `if`/`break`/`continue`，只在真正的 Pascal `goto` 目标处做状态转移，
+   或至少减少分发次数、避免每个 basic block 都回统一跳转表。
+2. **降低 memoryword/数组访问开销而不引入 unsafe**：减少重复
+   `Vec` 索引（局部变量/切片引用）、把 `Rec_memoryword` 的 getter/setter
+   从整字 `[u8;8]` 拷贝改成更窄的字段操作（或 `Cell<u64>`/按布局直接字段），
+   优先验证 `fn_getnode`/`fn_trybreak`/`fn_getnext`/`fn_maincontrol`。
+3. **缩小生成代码**：优化 Pascal `case` 的线性 if 链为 `match`/跳转表或
+   其他紧凑形式、谨慎控制内联与函数体积；用 profile 验证 icache/分支收益。
+
+当前 TL 为 0.305 s（约 Rust 0.942–1.053 s 的 1/3.0–1/3.5）；上面 1+2 两项
+合计直接覆盖约 **36%** 样本（21.7% 状态机 + 14.6% Vec/Cell），是比继续优化
+I/O 更值得投入的方向。
