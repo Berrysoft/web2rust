@@ -158,7 +158,7 @@ Rust 18.7/22.5/75.9 ms，TL 615.6/582.2/746.2 ms；输出 `.tex` 与 TL 逐字�
 
 ## 4. 验证
 
-* `cargo test --workspace`：70 个测试全部通过（debug）；`cargo test --release -p
+* `cargo test --workspace`：71 个测试全部通过（debug）；`cargo test --release -p
   pooltype -p tangle -p weave -p tex` 也全部通过。
 * `cargo check --workspace --all-targets` 无警告。
 * TeX 参考夹具回放（`--web2rust-identity` 归一化 web2rust 身份文案）仍为

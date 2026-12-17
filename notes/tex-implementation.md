@@ -23,7 +23,7 @@
   `8terminal.tex` 0 B。`trip.dvi` 除 10 个 preamble 时间戳字节外与参考逐字节相同；
   `tripos.tex`、`8terminal.tex` 逐字节相同；日志/stdout 除 web2rust 身份 banner、
   TeX Live 专属 TeXk 提示与内存/字符串统计行外全部相同。
-- `cargo test --workspace`：**70 个测试通过**（原 66 + TeX 4 个差异测试）；
+- `cargo test --workspace`：**71 个测试通过**（原 66 + TeX 5 个差异测试）；
   `cargo check --workspace --all-targets` 无警告。
 
 ## 编译链路
@@ -77,6 +77,8 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 - `TextFile` 新增 `Closed`、`Stdout`（TTY 输出，Windows 自动 CRLF）、动态打开
   `open_input/open_output`、元素宽度读写、`peek_buffer_*`/`set_buffer_*`、
   `write_char`、`erstat`、逐行输入/输出缓冲等。文件记录新增 8 字节输出缓冲。
+  `TTY:` 输入按行惰性读取 stdin：先消费命令行注入的前缀，只有 TeX 真正需要
+  终端输入时才读下一行（不再在启动时 `read_to_end` 等 stdin EOF 而卡住交互终端）。
   性能相关：输入字节由 `Rc<[u8]>` 共享（`TextFile::clone` O(1)，修复 `var`
   文件参数按行复制整个输入的 O(n²)）；输出文件有 64 KiB 缓冲并在 `flush`/
   `close`/`Drop`/宿主退出前刷新；`Session` 的 stdout 仅在交互终端逐行刷新
@@ -165,7 +167,7 @@ tex.exe --progname=tex < trip2.in
 
 ### 自带差异测试（`cargo test -p tex`）
 
-`targets/tex/tests/differential.rs` 有 4 个测试：
+`targets/tex/tests/differential.rs` 有 5 个测试：
 
 1. `mini_format_roundtrip_matches_reference_cli`：`-ini mini.tex` 构建格式；
    `-fmt=mini doc`、`&mini doc`、`-fmt=mini "\hello\bye"` 的 stdout 归一化
@@ -183,6 +185,9 @@ tex.exe --progname=tex < trip2.in
 4. `cli_identity_is_web2rust`：`--version`/`--help` 必须包含 web2rust 自己的身份
    （`TeX 3.141592653 (web2rust)`、`web2rust 0.1.0`），并断言不含
    `TeX Live`/`kpathsea`/`TeXk`/`write18`。
+5. `command_line_input_does_not_wait_for_open_stdin`：保持 stdin 管道打开时运行
+   `-ini mini.tex`，进程必须在超时内完成；回归验证“交互终端启动/收尾挂起”问题
+   （`TTY:` 不再一次性读到 EOF）。
 
 归一化只掩盖：身份 banner（`This is TeX[,] ...`）、TeX Live 专属的
 `restricted \write18 enabled.`/`%&-line parsing enabled.` 行、日期、

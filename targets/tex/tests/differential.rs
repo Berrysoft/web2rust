@@ -11,6 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 const BIN: &str = env!("CARGO_BIN_EXE_tex");
 static NEXT_SCRATCH: AtomicUsize = AtomicUsize::new(0);
@@ -280,6 +281,39 @@ fn cli_identity_is_web2rust() {
     assert!(!help_text.contains("kpathsea"));
     assert!(!help_text.contains("TeXk"));
     assert!(!help_text.contains("write18"));
+}
+
+#[test]
+fn command_line_input_does_not_wait_for_open_stdin() {
+    let dir = stage_fixture("mini");
+    let mut child = Command::new(BIN)
+        .args(["-ini", "-interaction=nonstopmode", "mini.tex"])
+        .current_dir(&dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn tex");
+    // Keep the stdin pipe open (do not write or close it): a terminal user
+    // has exactly this situation.  Command-line input must not depend on EOF.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let status = loop {
+        match child.try_wait().expect("wait for tex") {
+            Some(status) => break status,
+            None if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let output = child.wait_with_output().expect("collect timed-out tex");
+                panic!(
+                    "tex waited for terminal input despite command-line input file: stdout={} stderr={}",
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+            }
+            None => std::thread::sleep(Duration::from_millis(20)),
+        }
+    };
+    assert!(status.success(), "mini build failed: {status:?}");
+    assert!(dir.join("mini.fmt").is_file(), "mini.fmt was not written");
 }
 
 fn tfm_available() -> bool {

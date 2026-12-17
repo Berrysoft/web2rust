@@ -295,15 +295,16 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 ### 编译器与 runtime 扩展
 
 * **Pascal 前端/codegen**：`real`（`f64`）与浮点字面量、variant record（`Cell<[u8; N]>` + `get_*/set_*`/`from_bytes`/`to_bytes`，支持 `hh.lh`、`qqqq.b0` 这类重叠字段和嵌套记录）、普通 record 的小端序列化、任意元素类型的文件/文件数组/无绑定文件全局变量；typed file `f^`、宽元素 `get/eof/put`、二进制 byte file `write`、`close`/`erstat`/`breakin`、字符串或字符数组形式文件名。
-* **runtime `TextFile`**：`Closed`/`Stdout`（TTY，Windows CRLF）、动态 `open_input/open_output`、宽元素缓冲读写、`write_char`/`erstat`；去 area 前缀、补 `.tex`、`TEXINPUTS/TEXFONTS/TEXFORMATS/TEXMF*` 路径搜索和 TFM 目录索引兜底；`TEX.POOL` 缺失时使用内嵌 pool（只需 CLI 启动时）。
+* **runtime `TextFile`**：`Closed`/`Stdout`（TTY，Windows CRLF）、动态 `open_input/open_output`、宽元素缓冲读写、`write_char`/`erstat`；去 area 前缀、补 `.tex`、`TEXINPUTS/TEXFONTS/TEXFORMATS/TEXMF*` 路径搜索和 TFM 目录索引兜底；`TEX.POOL` 缺失时使用内嵌 pool（只需 CLI 启动时）；`TTY:` 输入按行惰性读 stdin（优先服务命令行前缀，不再启动时 `read_to_end` 等 EOF）。
 * **TeX CLI/runtime**：支持 `--help/-help`、`--version/-version`（输出 web2rust 自己的帮助/版本文案：`TeX 3.141592653 (web2rust)`、`web2rust 0.1.0`，不再复制 TeX Live/kpathsea 的 help 与版权块）、`--ini/-ini`、`-interaction=…`、`-fmt/-fmt=…`、`--progname=…`、`-output-comment=…`、`-halt-on-error`、`-output-directory`/`-jobname`（仅实际输出文件落盘重映射）、`-no-mktex`/`-recorder`/`-shell-escape` 等静默接受（后几项不实现对应能力）；未知选项按 `tex: unrecognized option \`…'` 写 stderr 后继续。命令行位置参数合成首行注入 TTY 输入：ini 模式直接给文件/命令，非 ini 模式把默认 `plain.fmt` 映射为 `-fmt`/`--progname` 指定的格式（日志仍回显 `**doc`），`&fmt` 显式形式原样传递；有命令行输入时不向 stdout 打印 `**` 提示。
 
 ### 验证结果
 
-* **自带差异测试** `cargo test -p tex`（4 个，含 `cli_identity_is_web2rust`）：
+* **自带差异测试** `cargo test -p tex`（5 个，含 `cli_identity_is_web2rust` 与 `command_line_input_does_not_wait_for_open_stdin`）：
   - **mini**：`-ini mini.tex` 构建格式；`-fmt=mini doc`、`&mini doc`、inline `\hello\bye` 的 stdout 在归一化 web2rust/TeX Live 身份 banner 与 TL 专属 TeXk 提示后与参考夹具逐字节相同；显式断言确认 banner 为 `(web2rust)`，且日志/输出不含 `TeX Live`/`TeXk`；`&mini` 的日志归一化日期后相同。
   - **plain**：需要本机有 Computer Modern TFM（没有则测试自动跳过并提示）。构建出 50 个字体的 `tex.fmt`；`hello` 的 stdout 归一化身份后与参考一致，日志除日期外相同，**`hello.dvi` 与参考逐字节相同**（216 B，SHA-256 `08d78ea1…`）；`msg` 同理。
   - **TRIP**：stage 1/2 的退出码（均为 1）与参考一致；`trip.log` 7306 行；归一化身份/日期/dump 大小/内存与字符串统计后 stdout/日志逐行相同，`trip.dvi` 掩掉 preamble 时间戳后与参考**逐字节相同**（2920 B），`tripos.tex`（59 B）与 `8terminal.tex`（0 B）逐字节相同；trie 统计为 `273 has 9 ops out of 35111`。
+  - **交互终端不阻塞**：保持 stdin 管道打开时，`-ini mini.tex` 仍应立即完成（命令行输入不依赖 stdin EOF）；`no-args` 时才等待终端输入。对应 `command_line_input_does_not_wait_for_open_stdin`。
 * **参考夹具回放**（测试参考夹具，身份归一化）：
   ```powershell
   python tests/fixtures/tex/tools/check_fixtures.py --tex target\debug\tex.exe --include-info --web2rust-identity
@@ -344,7 +345,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 
 ## 测试与目录速查
 
-`cargo test --workspace` 当前 **70 个测试全部通过**（原 66 个 + TeX 差异测试 4 个），`cargo check --workspace --all-targets` 无警告。测试需要 `build/` 里的 generated `.p`/`.ast`；全新 checkout 先运行 `pwsh -File scripts/regenerate-all.ps1`（`pascal`/`codegen`/`cli`/`tangle` 测试会读取 `build/`；`tex` 的自包含差异测试只用保留的生成 Rust 源与 fixtures）。
+`cargo test --workspace` 当前 **71 个测试全部通过**（原 66 个 + TeX 差异测试 5 个），`cargo check --workspace --all-targets` 无警告。测试需要 `build/` 里的 generated `.p`/`.ast`；全新 checkout 先运行 `pwsh -File scripts/regenerate-all.ps1`（`pascal`/`codegen`/`cli`/`tangle` 测试会读取 `build/`；`tex` 的自包含差异测试只用保留的生成 Rust 源与 fixtures）。
 
 ```powershell
 cargo test --workspace                    # 全部测试

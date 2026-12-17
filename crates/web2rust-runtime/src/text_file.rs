@@ -24,7 +24,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::rc::{Rc, Weak};
@@ -80,6 +80,11 @@ pub enum TextFile {
         bytes: Rc<[u8]>,
         pos: usize,
     },
+    /// TeX's `TTY:` input.  Command-line text is served first; further input
+    /// is read from stdin one line at a time, only when TeX actually asks for
+    /// it.  Reading stdin to EOF here would block every interactive run
+    /// before TeX even starts on the command-line input file.
+    Terminal(TerminalInput),
     /// An input named by the command line whose bytes are read on the first
     /// Pascal `reset(f)`.  WEAVE prints its banner and opens its TeX output
     /// before it resets the WEB/change files, so opening must be deferred
@@ -101,6 +106,124 @@ pub struct DeferredInput {
     display: PathBuf,
     /// Host executable basename used as the kpathsea fatal prefix.
     executable_name: String,
+}
+
+/// Shared streaming input state behind TeX's `TTY:` file handle.
+///
+/// `TextFile::clone` is used for Pascal `var` file parameters and must keep
+/// the same terminal stream; the inner `Rc` provides that sharing.  The
+/// `RefCell` lets `eof`/`eoln`/`peek` fill the next line lazily even though
+/// their public methods take `&self`.
+#[derive(Debug, Clone)]
+pub struct TerminalInput(Rc<RefCell<TerminalInputState>>);
+
+#[derive(Debug)]
+struct TerminalInputState {
+    buffer: Vec<u8>,
+    pos: usize,
+    stdin_eof: bool,
+}
+
+impl TerminalInput {
+    fn new(prefix: &[u8]) -> Self {
+        // TeX's init_terminal calls input_ln(..., true), which skips one
+        // leading byte.  The synthetic newline preserves that behavior;
+        // command-line input follows on the first line.
+        let mut buffer = Vec::with_capacity(prefix.len() + 1);
+        buffer.push(b'\n');
+        buffer.extend_from_slice(prefix);
+        Self(Rc::new(RefCell::new(TerminalInputState {
+            buffer,
+            pos: 0,
+            stdin_eof: false,
+        })))
+    }
+
+    fn state(&self) -> std::cell::RefMut<'_, TerminalInputState> {
+        self.0.borrow_mut()
+    }
+}
+
+impl TerminalInputState {
+    /// Read one more stdin line when the current buffer is exhausted.
+    fn refill(&mut self) {
+        if self.pos < self.buffer.len() || self.stdin_eof {
+            return;
+        }
+        let mut line = Vec::new();
+        match io::stdin().lock().read_until(b'\n', &mut line) {
+            Ok(0) => {
+                self.stdin_eof = true;
+                self.buffer.clear();
+                self.pos = 0;
+            }
+            Ok(_) => {
+                // A Windows console delivers CRLF; C stdio reads the console
+                // in text mode, so TeX sees a single LF line terminator.
+                if line.ends_with(b"\r\n") {
+                    let n = line.len();
+                    line.truncate(n - 2);
+                    line.push(b'\n');
+                }
+                self.buffer = line;
+                self.pos = 0;
+            }
+            Err(_) => {
+                self.stdin_eof = true;
+                self.buffer.clear();
+                self.pos = 0;
+            }
+        }
+    }
+
+    fn eof(&mut self) -> bool {
+        self.refill();
+        self.pos >= self.buffer.len()
+    }
+
+    fn eoln(&mut self) -> bool {
+        self.refill();
+        matches!(self.buffer.get(self.pos), None | Some(b'\r') | Some(b'\n'))
+    }
+
+    fn peek(&mut self) -> u8 {
+        self.refill();
+        self.buffer.get(self.pos).copied().unwrap_or(0xff)
+    }
+
+    fn get(&mut self) {
+        self.refill();
+        if self.pos < self.buffer.len() {
+            self.pos += 1;
+        }
+    }
+
+    fn read_char(&mut self) -> u8 {
+        self.refill();
+        match self.buffer.get(self.pos).copied() {
+            Some(byte) => {
+                self.pos += 1;
+                byte
+            }
+            None => 0xff,
+        }
+    }
+
+    fn read_ln(&mut self) {
+        self.refill();
+        while self.pos < self.buffer.len()
+            && !matches!(self.buffer[self.pos], b'\r' | b'\n')
+        {
+            self.pos += 1;
+        }
+        if self.pos < self.buffer.len() {
+            if self.buffer[self.pos] == b'\r' && self.buffer.get(self.pos + 1) == Some(&b'\n') {
+                self.pos += 2;
+            } else {
+                self.pos += 1;
+            }
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -244,6 +367,7 @@ impl TextFile {
     pub fn reset(&mut self) {
         match self {
             TextFile::Input { pos, .. } => *pos = 0,
+            TextFile::Terminal(_) => {}
             TextFile::DeferredInput(deferred) => {
                 let mut last_error = None;
                 for candidate in &deferred.candidates {
@@ -286,6 +410,7 @@ impl TextFile {
     pub fn eof(&self) -> bool {
         match self {
             TextFile::Input { bytes, pos } => *pos >= bytes.len(),
+            TextFile::Terminal(terminal) => terminal.state().eof(),
             TextFile::DeferredInput(_) => true,
             TextFile::Output(_) => false,
             TextFile::Closed => true,
@@ -301,6 +426,7 @@ impl TextFile {
                 Some(b'\r' | b'\n') => true,
                 Some(_) => false,
             },
+            TextFile::Terminal(terminal) => terminal.state().eoln(),
             TextFile::DeferredInput(_) => true,
             TextFile::Output(_) => false,
             TextFile::Closed => true,
@@ -312,6 +438,7 @@ impl TextFile {
     pub fn peek(&self) -> u8 {
         match self {
             TextFile::Input { bytes, pos } => bytes.get(*pos).copied().unwrap_or(0xff),
+            TextFile::Terminal(terminal) => terminal.state().peek(),
             TextFile::DeferredInput(_) => 0xff,
             TextFile::Output(_) => 0xff,
             TextFile::Closed => 0xff,
@@ -321,10 +448,14 @@ impl TextFile {
 
     /// Pascal `get(f)`: advance the file buffer by one byte.
     pub fn get(&mut self) {
-        if let TextFile::Input { bytes, pos } = self {
-            if *pos < bytes.len() {
-                *pos += 1;
+        match self {
+            TextFile::Input { bytes, pos } => {
+                if *pos < bytes.len() {
+                    *pos += 1;
+                }
             }
+            TextFile::Terminal(terminal) => terminal.state().get(),
+            _ => {}
         }
     }
 
@@ -342,6 +473,7 @@ impl TextFile {
                 }
                 None => 0xff,
             },
+            TextFile::Terminal(terminal) => terminal.state().read_char(),
             TextFile::DeferredInput(_) => 0xff,
             TextFile::Output(_) => 0xff,
             TextFile::Closed => 0xff,
@@ -352,17 +484,21 @@ impl TextFile {
     /// Pascal `readln(f)`: starting at the current cursor, consume through
     /// the next CR, LF, or EOF; a CRLF pair is one terminator.
     pub fn read_ln(&mut self) {
-        if let TextFile::Input { bytes, pos } = self {
-            while *pos < bytes.len() && !matches!(bytes[*pos], b'\r' | b'\n') {
-                *pos += 1;
-            }
-            if *pos < bytes.len() {
-                if bytes[*pos] == b'\r' && bytes.get(*pos + 1) == Some(&b'\n') {
-                    *pos += 2;
-                } else {
+        match self {
+            TextFile::Input { bytes, pos } => {
+                while *pos < bytes.len() && !matches!(bytes[*pos], b'\r' | b'\n') {
                     *pos += 1;
                 }
+                if *pos < bytes.len() {
+                    if bytes[*pos] == b'\r' && bytes.get(*pos + 1) == Some(&b'\n') {
+                        *pos += 2;
+                    } else {
+                        *pos += 1;
+                    }
+                }
             }
+            TextFile::Terminal(terminal) => terminal.state().read_ln(),
+            _ => {}
         }
     }
 
@@ -482,18 +618,11 @@ impl TextFile {
             return false;
         };
         if cleaned.eq_ignore_ascii_case("TTY:") {
-            let mut bytes = vec![b'\n'];
-            if let Some(prefix) = TTY_PREFIX.get() {
-                bytes.extend_from_slice(&prefix.lock().unwrap());
-            }
-            if io::stdin().read_to_end(&mut bytes).is_err() {
-                *self = TextFile::Closed;
-                return false;
-            }
-            *self = TextFile::Input {
-                bytes: Rc::from(bytes),
-                pos: 0,
-            };
+            let prefix = TTY_PREFIX
+                .get()
+                .map(|slot| slot.lock().unwrap().clone())
+                .unwrap_or_default();
+            *self = TextFile::Terminal(TerminalInput::new(&prefix));
             let _ = width;
             return true;
         }
@@ -561,7 +690,10 @@ impl TextFile {
     /// Pascal `erstat(f)`: 0 for an open file, nonzero otherwise.
     pub fn erstat(&self) -> i32 {
         match self {
-            TextFile::Input { .. } | TextFile::Output(_) | TextFile::Stdout => 0,
+            TextFile::Input { .. }
+            | TextFile::Terminal(_)
+            | TextFile::Output(_)
+            | TextFile::Stdout => 0,
             TextFile::DeferredInput(_) | TextFile::Closed => 1,
         }
     }
@@ -577,6 +709,7 @@ impl TextFile {
     pub fn eof_element(&self, width: usize) -> bool {
         match self {
             TextFile::Input { bytes, pos } => *pos + width > bytes.len(),
+            TextFile::Terminal(terminal) => terminal.state().eof(),
             TextFile::Output(_) => false,
             TextFile::Stdout => false,
             TextFile::DeferredInput(_) | TextFile::Closed => true,
