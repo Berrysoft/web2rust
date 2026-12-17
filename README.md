@@ -403,7 +403,7 @@ TeX fixture 回放需要 TFM 字体（可设置 `WEB2RUST_TEXMF_TFM` 或使用�
 | `build/tex.ast` | `0f2731ad21c9f491f4156778989869341dd905f03dfd98561c34be3bed83071e` |
 | `targets/tex/src/tex.rs` | `62ccce3f857ead066ca3d040b52a67ea47e6280d5f1fbf2dbd09d8285416e336` |
 | `crates/web2rust-runtime/src/tex_pool.rs` | `e3512b2d9a856ec55b5265b2216519adf964f064188a125dd4c530749460d1e250` |
-| `out/tex-web/tex82.pdf` | `eedd0794097a8c33563c581de897fbb55a0cd3304b5faf4c3819ec2c0d447195`（2,206,843 B） |
+| `out/tex-web/tex82.pdf` | 2,206,843 B / 536 页；PDF 的 `CreationDate` 取当前时间，SHA-256 随运行时间变化（一次运行：`eedd0794…`） |
 | `tex.p`（Tangle 生成，完整参考运行） | `179172acbfb56a06b0b078d6637aefc405d40b1767427f9c9d4d1d20054821f2`（356,839 B） |
 | `tex.pool`（同上） | `28a9b5fd6cc9543222b91a1e97b93cadfee64d8dc0f1288f9fdedde4e3a36d2d`（25,916 B） |
 | `tex.tex`（WEAVE，raw tex.web） | `5022ea7013becc6fe8e5cbaf91c58be07044c80fcaf4e80f3fb94b5e631a5bd7`（1,621,316 B） |

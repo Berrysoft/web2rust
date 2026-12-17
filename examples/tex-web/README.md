@@ -25,13 +25,13 @@ Computer Modern TFM 指标（供 Rust TeX 加载）以及最后一步的 `dvipdf
 
 ## 复现
 
-在仓库根目录（PowerShell；需要已构建 `tex`、`weave`，并安装有 TeX Live 2026 的
-CM TFM、`webmac.tex` 与 `dvipdfmx`）。下面排版步骤不依赖 ignored 的 `build/`
+在仓库根目录（PowerShell；需要安装有 TeX Live 2026 的 CM TFM、`webmac.tex` 与
+`dvipdfmx`）。下面全程使用 **release** 构建；排版步骤不依赖 ignored 的 `build/`
 （`TEX.POOL` 已内嵌）；只有最后的 benchmark 脚本需要 `build/tex.pool`，可先运行
 `pwsh -File scripts/regenerate-all.ps1` 生成：
 
 ```powershell
-cargo build -p tex -p weave
+cargo build --release -p tex -p weave
 
 $root = (Get-Location).Path
 $work = Join-Path $env:TEMP 'tex82-build'
@@ -44,13 +44,13 @@ Copy-Item "$root\tests\fixtures\tex\cases\plain\work\*" $work
 Copy-Item 'C:\texlive\2026\texmf-dist\tex\plain\knuth-lib\webmac.tex' $work
 
 Push-Location $work
-# 1) 构建 plain format（第一次运行需要几秒）
-& "$root\target\debug\tex.exe" -ini -interaction=nonstopmode tex.ini
+# 1) 构建 plain format（release 约 0.3 秒）
+& "$root\target\release\tex.exe" -ini -interaction=nonstopmode tex.ini
 # 2) Rust WEAVE 把 raw tex.web 织成 tex.tex
-& "$root\target\debug\weave.exe" "$root\sources\tex.web"
-# 3) Rust TeX 排版 tex.tex（debug 构建约 51 秒），得到 536 页 tex.dvi
-& "$root\target\debug\tex.exe" -interaction=nonstopmode tex
-# 4) TeX Live 的 dvipdfmx 转 PDF（约 2.6 秒），输出到 ignored 的 out/tex-web/
+& "$root\target\release\weave.exe" "$root\sources\tex.web"
+# 3) Rust TeX 排版 tex.tex（release 约 0.8–0.9 秒），得到 536 页 tex.dvi
+& "$root\target\release\tex.exe" -interaction=nonstopmode tex
+# 4) TeX Live 的 dvipdfmx 转 PDF（约 2 秒），输出到 ignored 的 out/tex-web/
 New-Item -ItemType Directory -Force "$root\out\tex-web" | Out-Null
 dvipdfmx -o "$root\out\tex-web\tex82.pdf" tex.dvi
 # 可选：渲染预览页
