@@ -4,7 +4,8 @@
 Web2Rust 与 TeX Live 2026 谁快，再定位慢在 runtime 还是代码生成，并复测。
 **Windows 原生**结论：四个目标现在都已快于或接近 TeX Live；Tex 从上一轮 30× 慢
 降到略快于 TL 的 536 页完整排版。**WSL/Arch Linux 原生**复测结论见第 6 节：
-POOLtype/TANGLE/WEAVE 与 mini format 仍快于 Arch TL，但 536 页完整 TeX 慢 1.36×。
+POOLtype/TANGLE/WEAVE 与 mini format 仍快于 Arch TL，但 536 页完整 TeX 慢于
+Arch TL（`/tmp` tmpfs 避开 virtiofs 后慢 3.45×）。
 
 ## 最终结果（Windows 原生，同一工作负载，release 构建）
 
@@ -237,19 +238,31 @@ mini format（`bench_tex_mini.py`，构建 7 次/加载输出 15 次，使用 fi
 | `-ini mini.tex` 构建格式 | 11.32 ms | 22.52 ms | 0.50× |
 | `-fmt=mini doc` 加载并输出 | 11.06 ms | 17.54 ms | 0.63× |
 
-完整 536 页文档（`scripts/benchmark-tex82.py`，9 次交替；Rust 用 fixture plain
-源构建自己的 raw `tex.fmt`，TL 用 `texlive-basic` 安装格式；两边使用
-`/usr/share/texmf-dist` 的 TFM 与 `webmac.tex`，不借用 Windows 数据）：
+完整 536 页文档（`scripts/benchmark-tex82.py`；Rust 用 fixture plain 源构建自己的
+raw `tex.fmt`，TL 用 `texlive-basic` 安装格式；两边使用 `/usr/share/texmf-dist`
+的 TFM 与 `webmac.tex`，不借用 Windows 数据）。先在工作区 `/mnt/d`（virtiofs）
+上跑 9 次交替：
 
 | 引擎 | 中位数 | 均值 | DVI |
 |---|---:|---:|---:|
 | Rust release | 1.096 s | 1.094 s | 2,833,704 B（SHA-256 `6c72cc1d…`） |
 | Arch TL `/usr/sbin/tex` | 0.807 s | 0.808 s | 2,832,168 B |
 
-即 Linux/WSL 上 **Rust 慢 1.36×**（与 Windows 原生 Rust 0.795 s vs TL 0.832 s
-相反）。两边均输出 536 页，DVI 的 1,536 B 长度差仍是已知 `dvi_buf_size` 差异；
-`tex.tex`（1,621,316 B，SHA-256 `5022ea70…`）逐字节一致。WSL 的 virtiofs I/O 和
-虚拟化会抬高绝对耗时，Windows 本机数字不能与本节直接比较；但同在 WSL 同一目录
-测得的相对结果稳定：Arch TL 的 Linux 启动/kpathsea 开销远小于 Windows TL，
-因此完整 TeX 的核心计算差距在 Linux 上暴露出来。后续若针对 Linux 优化，应优先
-分析 Rust 生成的 TeX 解释器/CFG 代码本身，而不是仅看 Windows 进程启动开销。
+为排除 virtiofs I/O 的干扰，把 Rust/weave 二进制、输入、输出和临时文件全部放到
+WSL `/tmp`（`df -T` 确认为 tmpfs，内存文件系统）重新运行 15 次交替：
+
+| 引擎 | 中位数 | 均值 | 最小–最大 | DVI |
+|---|---:|---:|---:|---:|
+| Rust release（`/tmp`） | 1.053 s | 1.053 s | 0.972–1.150 s | 2,833,704 B |
+| Arch TL `/usr/sbin/tex`（`/tmp`） | 0.305 s | 0.303 s | 0.277–0.349 s | 2,832,168 B |
+
+即避开 virtiofs 后，**Rust 慢 3.45×**（9 次 `tmpfs` 预跑同样是 0.985 s vs 0.271 s，
+即 3.63×，量级一致；15 次为最终值）。这验证了 I/O 确实压低了 TL 在 `/mnt/d`
+上的表现（TL 从 0.807 s 降到 0.305 s，而 Rust 从 1.096 s 到 1.053 s 变化很小），
+但**不是**导致 Linux 上 Rust/TL 关系反转的原因：在纯内存 I/O 下 Arch TL 的核心
+计算仍明显快于当前 Rust 生成的 TeX。与 Windows 原生 Rust 0.795 s vs TL 0.832 s
+相反；Windows 本机数字不能与 WSL 直接比较。两边均输出 536 页，DVI 的 1,536 B
+长度差仍是已知 `dvi_buf_size` 差异；`tex.tex`（1,621,316 B，SHA-256
+`5022ea70…`）逐字节一致。后续若针对 Linux 优化，应优先分析 Rust 生成的 TeX
+解释器/CFG 代码本身（例如 maincontrol/tokenizer/数组访问），而不是仅看 I/O 或
+Windows 进程启动开销。`/tmp` 的结果在 ignored 的 `out/linux-wsl-native/tex82-tmp.json`。
