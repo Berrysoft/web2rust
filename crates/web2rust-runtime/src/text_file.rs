@@ -936,6 +936,8 @@ fn tfm_roots() -> Vec<PathBuf> {
         Path::new("C:/texlive/2026/texmf-dist/fonts/tfm"),
         Path::new("C:/texlive/2025/texmf-dist/fonts/tfm"),
         Path::new("/usr/share/texlive/texmf-dist/fonts/tfm"),
+        Path::new("/usr/share/texmf-dist/fonts/tfm"),
+        Path::new("/usr/share/texmf/fonts/tfm"),
     ] {
         if root.is_dir() {
             roots.push(root.to_path_buf());

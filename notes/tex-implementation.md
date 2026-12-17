@@ -87,8 +87,10 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
   输入搜索依次为当前目录、`TEXINPUTS/TEXFONTS/TEXFORMATS/WEB2RUST_TEXMF/TEXMFDIST`、
   `.tex` 自动补全；`.tfm` 优先在已知 TeX Live 常见子目录（`public/cm`、
   `public/knuth-lib`、`public/amsfonts*`、`public/lm` 等）直接查找，全部落空才
-  惰性递归索引（避免为 `manfnt` 扫描整个 TFM 树）。`TEX.POOL`/`plain.fmt` 有
-  运行时兜底/默认格式映射。
+  惰性递归索引（避免为 `manfnt` 扫描整个 TFM 树）。默认 TFM 根包含 Windows TL
+  2026/2025、`/usr/share/texlive/texmf-dist/fonts/tfm`，以及 Arch Linux 的
+  `/usr/share/texmf-dist/fonts/tfm` 与 `/usr/share/texmf/fonts/tfm`（可用
+  `WEB2RUST_TEXMF_TFM` 覆盖）。`TEX.POOL`/`plain.fmt` 有运行时兜底/默认格式映射。
 - TeX 专用的宿主接口（`web2rust-runtime`）：
   - `Session::from_tex_env` 解析 TeX CLI；`TexOptions` 保存 interaction、halt、
     output-comment、output-directory、jobname、fmt/progname 等；
@@ -176,7 +178,10 @@ tex.exe --progname=tex < trip2.in
 ```
 
 字体搜索不要求设置 `TEXMF`：默认会查 `C:\texlive\2026\texmf-dist\fonts\tfm`
-（以及 2025/常见 Linux 路径）；也可用 `WEB2RUST_TEXMF_TFM` 指向自己的 TFM 根。
+（以及 2025 / 常见 Linux 路径，含 Arch 的 `/usr/share/texmf-dist/fonts/tfm`）；
+也可用 `WEB2RUST_TEXMF_TFM` 指向自己的 TFM 根。Linux/Arch 需安装
+`texlive-basic`（提供 plain/hyphen/webmac、CM TFM 与 `texmf.cnf`）才能原生运行
+plain/full；WSL 上已用该包实际跑通。
 
 ## 验证
 
@@ -192,7 +197,8 @@ tex.exe --progname=tex < trip2.in
 2. `plain_build_and_hello_match_reference_dvi`：在装有 TeX Live TFM 的机器上
    构建 plain format（否则跳过并提示）；hello 的 stdout 归一化身份后与参考一致；
    `hello.log` 归一化日期/身份后相同；`hello.dvi` 与参考逐字节相同（SHA-256
-   `08d78ea1…`）；`msg` 的 stdout/日志也对照。
+   `08d78ea1…`）；`msg` 的 stdout/日志也对照。WSL/Arch 安装 `texlive-basic` 后
+   该测试实际运行并通过（不再跳过）。
 3. `trip_stage1_and_stage2_match_reference_behavior`：stage 1/2 的退出码、
    stdout/日志（归一化身份 banner、日期、dump 大小、内存/字符串统计后）逐行相同；
    `trip.dvi` 掩掉 preamble 注释后逐字节相同；`tripos.tex`、`8terminal.tex`

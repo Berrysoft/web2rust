@@ -2,10 +2,11 @@
 
 本轮从最便宜的 **POOLtype** 开始逐级测到 **TANGLE → WEAVE → TeX**，先确认
 Web2Rust 与 TeX Live 2026 谁快，再定位慢在 runtime 还是代码生成，并复测。
-结论：**四个目标现在都已快于或接近 TeX Live**；Tex 从上一轮 30× 慢降到略快于
-TL 的 536 页完整排版。
+**Windows 原生**结论：四个目标现在都已快于或接近 TeX Live；Tex 从上一轮 30× 慢
+降到略快于 TL 的 536 页完整排版。**WSL/Arch Linux 原生**复测结论见第 6 节：
+POOLtype/TANGLE/WEAVE 与 mini format 仍快于 Arch TL，但 536 页完整 TeX 慢 1.36×。
 
-## 最终结果（同一工作负载，release 构建）
+## 最终结果（Windows 原生，同一工作负载，release 构建）
 
 环境：Intel Core i7-10875H（8C/16T，2.30 GHz），32 GB RAM，Windows；
 Rust 1.102.0-nightly，`[profile.release] lto = true, codegen-units = 1`；
@@ -114,7 +115,7 @@ WEAVE `tex.web`：优化前约 210 ms（Rust 已快于 TL 783 ms），CFG 合并
 Rust 18.7/22.5/75.9 ms，TL 615.6/582.2/746.2 ms；输出 `.tex` 与 TL 逐字节一致。
 因此无进一步必要优化；收益来自上面的通用 runtime 与 CFG 改进。
 
-## 3. TeX：从 30× 慢到比 TL 快
+## 3. TeX：从 30× 慢到 Windows 上比 TL 快
 
 `scripts/benchmark-tex82.py` 计时同一个 `tex.tex`（536 页文档）：
 
@@ -183,5 +184,72 @@ python scripts/benchmark-tex82.py    --runs 5 --json out/tex-web/benchmark-resul
 
 后续若继续追求 TeX 绝对速度，可研究：更系统的 CFG 多前驱小状态内联/尾复制、
 安全范围内的数组边界消除、把 `maincontrol`/tokenizer 状态机改为更直接的循环结构，
-以及把动态内存/容量改成接近 Web2C 的布局；但当前四个目标的相对性能目标已达成，
-且所有生成代码保持 safe Rust。
+以及把动态内存/容量改成接近 Web2C 的布局；Windows 原生平台上四个目标的相对性能
+目标已达成，WSL/Arch Linux 上完整 TeX 仍慢于 Arch TL（见下节），且所有生成代码
+保持 safe Rust。
+
+## 6. WSL/Arch Linux 原生复测
+
+环境：Arch Linux WSL2（`7.3.4.1-microsoft-standard-WSL2`），cargo/rustc
+`1.102.0-nightly`；`texlive-bin 2026.0-4` + `texlive-basic 2026.1-1`（提供
+plain/hyphen/webmac、CM/knuth-lib TFM、`texmf.cnf` 与安装格式）；工作区位于
+`/mnt/d` virtiofs。Rust release 二进制构建在 ignored 的 `target/linux-wsl/release`，
+TL 参考为 `/usr/sbin/{pooltype,tangle,weave,tex}`（TeX Live 2026/Arch Linux）。
+两边都使用该工作区/Arch TL 的原生数据，不再借用 Windows TL 文件。
+
+**测试**：`cargo build --release -p pooltype -p tangle -p weave -p tex` 成功（~17 s）；
+`cargo test --workspace` **72 个测试全部通过**，包括此前因缺 TFM 被跳过的
+`plain_build_and_hello_match_reference_dvi`（`hello.dvi` 与参考逐字节一致）。
+`cargo test -p tex --test differential -- --nocapture` 不再输出 skipping。
+
+所有脚本内置输出一致性校验通过：POOLtype stdout 与 TL 逐字节相同，TANGLE 的
+`.p`/`.pool` 与 WEAVE 的 `.tex` 逐字节相同。下表为 release 构建、交替顺序多轮、
+进程 wall-clock 中位数；脚本结果在 ignored 的 `out/linux-wsl-native/`。
+
+### POOLtype（`scripts/benchmark-pooltype.py`，5 次）
+
+| copies | 输入 | Rust release | Arch TL | Rust / TL |
+|---:|---:|---:|---:|---:|
+| 1 | 25.9 KB | 6.3 ms | 14.8 ms | 0.43× |
+| 10 | 259 KB | 14.7 ms | 118.6 ms | 0.12× |
+| 100 | 2.59 MB | 98.7 ms | 1,188.0 ms | 0.083× |
+| 400 | 10.36 MB | 386.1 ms | 4,724.2 ms | 0.082× |
+| 1000 | 25.90 MB | 971.6 ms | 11,914.7 ms | 0.082×（快 12.3×） |
+
+### TANGLE / WEAVE（各 7 次）
+
+| 工具 | 用例 | Rust release | Arch TL | Rust / TL |
+|---|---|---:|---:|---:|
+| TANGLE | `tangle.web + tangle.ch` | 12.7 ms | 46.1 ms | 0.28× |
+| TANGLE | `weave.web + weave.ch` | 15.1 ms | 65.7 ms | 0.23× |
+| TANGLE | `tex.web + tex.ch` | 43.6 ms | 300.3 ms | 0.15×（快 6.9×） |
+| WEAVE | `tangle.web` | 19.0 ms | 99.4 ms | 0.19× |
+| WEAVE | `weave.web` | 24.7 ms | 143.3 ms | 0.17× |
+| WEAVE | `tex.web` | 101.5 ms | 769.7 ms | 0.13×（快 7.6×） |
+
+### TeX
+
+mini format（`bench_tex_mini.py`，构建 7 次/加载输出 15 次，使用 fixture
+`mini.tex`/`doc.tex`，归一化身份后 stdout 完全一致）：
+
+| 操作 | Rust release | Arch TL | Rust / TL |
+|---|---:|---:|---:|
+| `-ini mini.tex` 构建格式 | 11.32 ms | 22.52 ms | 0.50× |
+| `-fmt=mini doc` 加载并输出 | 11.06 ms | 17.54 ms | 0.63× |
+
+完整 536 页文档（`scripts/benchmark-tex82.py`，9 次交替；Rust 用 fixture plain
+源构建自己的 raw `tex.fmt`，TL 用 `texlive-basic` 安装格式；两边使用
+`/usr/share/texmf-dist` 的 TFM 与 `webmac.tex`，不借用 Windows 数据）：
+
+| 引擎 | 中位数 | 均值 | DVI |
+|---|---:|---:|---:|
+| Rust release | 1.096 s | 1.094 s | 2,833,704 B（SHA-256 `6c72cc1d…`） |
+| Arch TL `/usr/sbin/tex` | 0.807 s | 0.808 s | 2,832,168 B |
+
+即 Linux/WSL 上 **Rust 慢 1.36×**（与 Windows 原生 Rust 0.795 s vs TL 0.832 s
+相反）。两边均输出 536 页，DVI 的 1,536 B 长度差仍是已知 `dvi_buf_size` 差异；
+`tex.tex`（1,621,316 B，SHA-256 `5022ea70…`）逐字节一致。WSL 的 virtiofs I/O 和
+虚拟化会抬高绝对耗时，Windows 本机数字不能与本节直接比较；但同在 WSL 同一目录
+测得的相对结果稳定：Arch TL 的 Linux 启动/kpathsea 开销远小于 Windows TL，
+因此完整 TeX 的核心计算差距在 Linux 上暴露出来。后续若针对 Linux 优化，应优先
+分析 Rust 生成的 TeX 解释器/CFG 代码本身，而不是仅看 Windows 进程启动开销。

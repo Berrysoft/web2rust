@@ -31,10 +31,24 @@ def default_tl_tex() -> str:
     return shutil.which("tex") or "tex"
 
 
+def default_rust_tex() -> str:
+    suffix = ".exe" if os.name == "nt" else ""
+    return str(REPO / "target" / "release" / f"tex{suffix}")
+
+
+def default_weave() -> Path:
+    suffix = ".exe" if os.name == "nt" else ""
+    release = REPO / "target" / "release" / f"weave{suffix}"
+    debug = REPO / "target" / "debug" / f"weave{suffix}"
+    return release if release.is_file() else debug
+
+
 def default_webmac() -> str:
     candidates = [
         Path(r"C:\texlive\2026\texmf-dist\tex\plain\knuth-lib\webmac.tex"),
         Path("/usr/share/texlive/texmf-dist/tex/plain/knuth-lib/webmac.tex"),
+        Path("/usr/share/texmf-dist/tex/plain/knuth-lib/webmac.tex"),
+        Path("/usr/share/texmf/tex/plain/knuth-lib/webmac.tex"),
     ]
     for candidate in candidates:
         if candidate.is_file():
@@ -80,12 +94,12 @@ def copy_files(source: Path, destination: Path, names: tuple[str, ...]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--rust-tex", default=str(REPO / "target" / "release" / "tex.exe")
+        "--rust-tex", default=default_rust_tex()
     )
     parser.add_argument(
         "--weave",
         default=None,
-        help="WEAVE binary; default release/weave.exe then debug/weave.exe",
+        help="WEAVE binary; default release weave then debug weave",
     )
     parser.add_argument("--tl-tex", default=default_tl_tex())
     parser.add_argument("--webmac", default=None)
@@ -103,9 +117,7 @@ def main() -> int:
     if args.weave:
         weave = Path(args.weave).resolve()
     else:
-        release_weave = REPO / "target" / "release" / "weave.exe"
-        debug_weave = REPO / "target" / "debug" / "weave.exe"
-        weave = release_weave if release_weave.is_file() else debug_weave
+        weave = default_weave()
     if not weave.is_file():
         raise SystemExit(f"missing weave executable: {weave}")
     webmac = Path(args.webmac or default_webmac()).resolve()

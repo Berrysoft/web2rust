@@ -35,6 +35,11 @@ def default_tl() -> str:
     return shutil.which("pooltype") or "pooltype"
 
 
+def default_rust_pooltype() -> str:
+    suffix = ".exe" if os.name == "nt" else ""
+    return str(REPO / "target" / "release" / f"pooltype{suffix}")
+
+
 def make_pool(base: bytes, copies: int) -> bytes:
     """Repeat the string body of a valid pool; checksum digits are ignored."""
     lines = base.splitlines(keepends=True)
@@ -61,7 +66,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--rust-pooltype",
-        default=str(REPO / "target" / "release" / "pooltype.exe"),
+        default=default_rust_pooltype(),
     )
     parser.add_argument("--tl-pooltype", default=default_tl())
     parser.add_argument("--base-pool", default=str(REPO / "build" / "tex.pool"))

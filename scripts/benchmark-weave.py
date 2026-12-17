@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import statistics
 import subprocess
@@ -26,6 +27,11 @@ def default_tl() -> str:
     if candidate.is_file():
         return str(candidate)
     return shutil.which("weave") or "weave"
+
+
+def default_rust_weave() -> str:
+    suffix = ".exe" if os.name == "nt" else ""
+    return str(REPO / "target" / "release" / f"weave{suffix}")
 
 
 CASES = [
@@ -54,7 +60,7 @@ def run_once(exe: str, web: str, out_name: str, cwd: Path) -> tuple[float, int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rust-weave", default=str(REPO / "target/release/weave.exe"))
+    parser.add_argument("--rust-weave", default=default_rust_weave())
     parser.add_argument("--tl-weave", default=default_tl())
     parser.add_argument("--runs", type=int, default=7)
     parser.add_argument("--json", default=None)

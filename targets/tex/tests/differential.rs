@@ -388,6 +388,8 @@ fn tfm_available() -> bool {
         "C:/texlive/2026/texmf-dist/fonts/tfm",
         "C:/texlive/2025/texmf-dist/fonts/tfm",
         "/usr/share/texlive/texmf-dist/fonts/tfm",
+        "/usr/share/texmf-dist/fonts/tfm",
+        "/usr/share/texmf/fonts/tfm",
     ]
     .iter()
     .any(|path| Path::new(path).is_dir())

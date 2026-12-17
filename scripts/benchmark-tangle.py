@@ -29,6 +29,11 @@ def default_tl() -> str:
     return shutil.which("tangle") or "tangle"
 
 
+def default_rust_tangle() -> str:
+    suffix = ".exe" if os.name == "nt" else ""
+    return str(REPO / "target" / "release" / f"tangle{suffix}")
+
+
 CASES = [
     ("tangle", "sources/tangle.web", "changes/tangle.ch"),
     ("weave", "sources/weave.web", "changes/weave.ch"),
@@ -56,7 +61,7 @@ def run_once(exe: str, web: str, change: str, out_base: str, cwd: Path) -> tuple
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rust-tangle", default=str(REPO / "target/release/tangle.exe"))
+    parser.add_argument("--rust-tangle", default=default_rust_tangle())
     parser.add_argument("--tl-tangle", default=default_tl())
     parser.add_argument("--runs", type=int, default=7)
     parser.add_argument("--json", default=None)
