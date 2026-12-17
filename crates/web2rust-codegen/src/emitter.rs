@@ -2342,6 +2342,16 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     Type::Integer,
                 )))
             }
+            "host_terminal_width" | "hostterminalwidth" => {
+                value_args(args)?;
+                if !args.is_empty() {
+                    return Err(self.type_error(
+                        span,
+                        "`host_terminal_width` expects no arguments",
+                    ));
+                }
+                Ok(Some(("host.terminal_width()".to_owned(), Type::Integer)))
+            }
             _ if builtin_function_names().contains(&callee) => Err(self.type_error(
                 span,
                 format!("`{}` cannot be used as a value here", name.spelling),

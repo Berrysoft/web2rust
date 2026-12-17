@@ -113,6 +113,98 @@ end;
     write_ln(term_out,'! End of file on the terminal... why?');
 @z
 
+% Runtime terminal width: TeX's compile-time max_print_line is only a
+% fallback.  The host queries the visible console window (or an explicit
+% WEB2RUST_TERMINAL_WIDTH override) and TeX uses that width for wrapping.
+@x [print offsets] Allow terminal width to exceed the compile-time fallback.
+@!term_offset : 0..max_print_line;
+  {the number of characters on the current terminal line}
+@!file_offset : 0..max_print_line;
+  {the number of characters on the current file line}
+@y
+@!term_offset : integer;
+  {the number of characters on the current terminal line}
+@!file_offset : integer;
+  {the number of characters on the current file line}
+@!web2rust_term_width : integer; {columns available on the real terminal}
+@!web2rust_error_line : integer; {runtime width for error context lines}
+@!web2rust_half_error_line : integer; {runtime width for the first context line}
+@z
+
+@x [trick buffer] Reserve up to 255 columns for runtime error context.
+@!trick_buf:array[0..error_line] of ASCII_code; {circular buffer for
+  pseudoprinting}
+@y
+@!trick_buf:array[0..255] of ASCII_code; {circular buffer for
+  pseudoprinting}
+@z
+
+@x [print width init] Initialize the runtime print width from the host.
+@ @<Initialize the output routines@>=
+selector:=term_only; tally:=0; term_offset:=0; file_offset:=0;
+@y
+@ @<Initialize the output routines@>=
+selector:=term_only; tally:=0; term_offset:=0; file_offset:=0;
+web2rust_term_width:=host_terminal_width();
+if web2rust_term_width=0 then
+  begin
+  web2rust_term_width:=max_print_line;
+  web2rust_error_line:=error_line;
+  web2rust_half_error_line:=half_error_line;
+  end
+else
+  begin
+  if web2rust_term_width<20 then web2rust_term_width:=20;
+  if web2rust_term_width<=255 then web2rust_error_line:=web2rust_term_width
+  else web2rust_error_line:=255;
+  if web2rust_error_line<48 then web2rust_error_line:=48;
+  web2rust_half_error_line:=web2rust_error_line*5 div 8;
+  if web2rust_half_error_line<30 then web2rust_half_error_line:=30;
+  if web2rust_half_error_line>web2rust_error_line-15 then
+    web2rust_half_error_line:=web2rust_error_line-15;
+  end;
+@z
+
+@x [print width] Wrap print_char at the runtime terminal width.
+term_and_log: begin wterm(xchr[s]); wlog(xchr[s]);
+  incr(term_offset); incr(file_offset);
+  if term_offset=max_print_line then
+    begin wterm_cr; term_offset:=0;
+    end;
+  if file_offset=max_print_line then
+    begin wlog_cr; file_offset:=0;
+    end;
+  end;
+log_only: begin wlog(xchr[s]); incr(file_offset);
+  if file_offset=max_print_line then print_ln;
+  end;
+term_only: begin wterm(xchr[s]); incr(term_offset);
+  if term_offset=max_print_line then print_ln;
+  end;
+@y
+term_and_log: begin wterm(xchr[s]); wlog(xchr[s]);
+  incr(term_offset); incr(file_offset);
+  if term_offset=web2rust_term_width then
+    begin wterm_cr; term_offset:=0;
+    end;
+  if file_offset=web2rust_term_width then
+    begin wlog_cr; file_offset:=0;
+    end;
+  end;
+log_only: begin wlog(xchr[s]); incr(file_offset);
+  if file_offset=web2rust_term_width then print_ln;
+  end;
+term_only: begin wterm(xchr[s]); incr(term_offset);
+  if term_offset=web2rust_term_width then print_ln;
+  end;
+@z
+
+@x [print width pseudo] Size the pseudoprint ring at the runtime error width.
+pseudo: if tally<trick_count then trick_buf[tally mod error_line]:=s;
+@y
+pseudo: if tally<trick_count then trick_buf[tally mod web2rust_error_line]:=s;
+@z
+
 % web2rust banner: the host runtime knows --ini, --progname and -fmt.
 @x [banner] Emit the web2rust banner from the host.
 @<Initialize the output...@>=
@@ -162,6 +254,12 @@ if host_option_bool('tex_halt_on_error') then begin
   end
 @z
 
+@x [print width hook] Keep box-dump token lines within the runtime width.
+else show_token_list(link(p),null,max_print_line-10);
+@y
+else show_token_list(link(p),null,web2rust_term_width-10);
+@z
+
 % TL [12.186]: drop Knuth's overlay-int sanity test for glue-set reals.
 % With IEEE doubles the low 32 bits of a small ratio are frequently tiny,
 % which made valid glue ratios print as `?.?'.
@@ -170,6 +268,59 @@ if host_option_bool('tex_halt_on_error') then begin
   else if abs(g)>float_constant(20000) then
 @y
   if abs(g)>float_constant(20000) then
+@z
+
+@x [error width token] Truncated token dumps use the runtime error width.
+  print_char("?");print_ln; show_token_list(link(p),null,error_line-10);
+@y
+  print_char("?");print_ln; show_token_list(link(p),null,web2rust_error_line-10);
+@z
+
+@x [error width types] Runtime error context widths can exceed the fallback.
+@!l:0..half_error_line; {length of descriptive information on line 1}
+@!m:integer; {context information gathered for line 2}
+@!n:0..error_line; {length of line 1}
+@y
+@!l:integer; {length of descriptive information on line 1}
+@!m:integer; {context information gathered for line 2}
+@!n:integer; {length of line 1}
+@z
+
+@x [error width trick count] Size pseudoprint windows at runtime widths.
+  trick_count:=tally+1+error_line-half_error_line;
+  if trick_count<error_line then trick_count:=error_line;
+@y
+  trick_count:=tally+1+web2rust_error_line-web2rust_half_error_line;
+  if trick_count<web2rust_error_line then trick_count:=web2rust_error_line;
+@z
+
+@x [error width context] Print error context lines at runtime widths.
+if l+first_count<=half_error_line then
+  begin p:=0; n:=l+first_count;
+  end
+else  begin print("..."); p:=l+first_count-half_error_line+3;
+  n:=half_error_line;
+  end;
+for q:=p to first_count-1 do print_char(trick_buf[q mod error_line]);
+print_ln;
+for q:=1 to n do print_char(" "); {print |n| spaces to begin line~2}
+if m+n<=error_line then p:=first_count+m else p:=first_count+(error_line-n-3);
+for q:=first_count to p-1 do print_char(trick_buf[q mod error_line]);
+if m+n>error_line then print("...")
+@y
+if l+first_count<=web2rust_half_error_line then
+  begin p:=0; n:=l+first_count;
+  end
+else  begin print("..."); p:=l+first_count-web2rust_half_error_line+3;
+  n:=web2rust_half_error_line;
+  end;
+for q:=p to first_count-1 do print_char(trick_buf[q mod web2rust_error_line]);
+print_ln;
+for q:=1 to n do print_char(" "); {print |n| spaces to begin line~2}
+if m+n<=web2rust_error_line then p:=first_count+m
+else p:=first_count+(web2rust_error_line-n-3);
+for q:=first_count to p-1 do print_char(trick_buf[q mod web2rust_error_line]);
+if m+n>web2rust_error_line then print("...")
 @z
 
 % TL filename display: input files in the current directory are shown as
@@ -223,6 +374,16 @@ print_two(sys_time div 60); print_char(":"); print_two(sys_time mod 60);
 end
 @z
 
+@x [print width filename] Wrap file-opening notices at the runtime width.
+if term_offset+length(name)>max_print_line-2 then print_ln
+else if (term_offset>0)or(file_offset>0) then print_char(" ");
+print_char("("); incr(open_parens); slow_print(name); update_terminal;
+@y
+if term_offset+length(name)>web2rust_term_width-2 then print_ln
+else if (term_offset>0)or(file_offset>0) then print_char(" ");
+print_char("("); incr(open_parens); slow_print(name); update_terminal;
+@z
+
 % TL [32.617] / H179-H180: honor -output-comment in the DVI preamble.
 @x [dvi comment] Optional user output comment.
   old_setting:=selector; selector:=new_string;
@@ -249,6 +410,26 @@ end
   for s:=str_start[str_ptr] to pool_ptr-1 do dvi_out(so(str_pool[s]));
   pool_ptr:=str_start[str_ptr]; {flush the current string}
   end
+@z
+
+@x [print width box] Wrap completed-box notices at the runtime width.
+if term_offset>max_print_line-9 then print_ln
+else if (term_offset>0)or(file_offset>0) then print_char(" ");
+print_char("["); j:=9;
+@y
+if term_offset>web2rust_term_width-9 then print_ln
+else if (term_offset>0)or(file_offset>0) then print_char(" ");
+print_char("["); j:=9;
+@z
+
+@x [print width string] Wrap terminal message strings at the runtime width.
+begin if term_offset+length(s)>max_print_line-2 then print_ln
+else if (term_offset>0)or(file_offset>0) then print_char(" ");
+slow_print(s); update_terminal;
+@y
+begin if term_offset+length(s)>web2rust_term_width-2 then print_ln
+else if (term_offset>0)or(file_offset>0) then print_char(" ");
+slow_print(s); update_terminal;
 @z
 
 % TL dual-mode initialize: only INITEX marks the format identity as INITEX.

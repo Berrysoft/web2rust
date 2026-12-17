@@ -7,12 +7,12 @@
 ## 结果概览
 
 - raw `sources/tex.web`（1,031,999 B，SHA-256 `c62ab513…`）经 Rust TANGLE +
-  本仓库 `changes/tex.ch` 生成 `build/tex.p`（357,598 B）与 `build/tex.pool`
+  本仓库 `changes/tex.ch` 生成 `build/tex.p`（358,466 B）与 `build/tex.pool`
   （25,910 B）。**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool`
   与 Rust TANGLE 输出逐字节相同**。
 - `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
-  `targets/tex/src/tex.rs`（1,754,483 B），`cargo build -p tex` 得到纯 safe Rust
-  的 `tex.exe`（release 1,046,016 B）。
+  `targets/tex/src/tex.rs`（1,757,309 B），`cargo build -p tex` 得到纯 safe Rust
+  的 `tex.exe`（release 1,068,032 B）。
 - 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
   exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
   `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
@@ -23,7 +23,7 @@
   `8terminal.tex` 0 B。`trip.dvi` 除 10 个 preamble 时间戳字节外与参考逐字节相同；
   `tripos.tex`、`8terminal.tex` 逐字节相同；日志/stdout 除 web2rust 身份 banner、
   TeX Live 专属 TeXk 提示与内存/字符串统计行外全部相同。
-- `cargo test --workspace`：**71 个测试通过**（原 66 + TeX 5 个差异测试）；
+- `cargo test --workspace`：**72 个测试通过**（原 66 + TeX 6 个差异测试）；
   `cargo check --workspace --all-targets` 无警告。
 
 ## 编译链路
@@ -100,6 +100,11 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
   - `host_option_bool/int` 扩展键：`tex_ini`、`tex_interaction`、
     `tex_interaction_override`、`tex_halt_on_error`、
     `tex_output_comment_len`；
+  - `host_terminal_width()`：启动时由 `Session::terminal_width` 提供终端列数；
+    Windows 上用 `GetConsoleScreenBufferInfo` 读取可见窗口（`srWindow`）宽度，
+    `WEB2RUST_TERMINAL_WIDTH` 可覆盖，stdout 非终端时返回 0 由 TeX 回退到
+    编译期 72/64/32；TeX 据此设置 `max_print_line` 之外的
+    `web2rust_term_width`、`web2rust_error_line`、`web2rust_half_error_line`；
   - 命令行位置参数被合成一条首行注入 TTY 输入（`init_terminal` 读取）：
     ini 模式直接给文件/命令；非 ini 模式由运行时把默认 `plain.fmt` 映射到
     `-fmt`/`--progname` 指定的格式，故日志正常回显 `**doc`；`&fmt` 显式形式原样传递；
@@ -108,14 +113,14 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
     这个名字）；`-output-directory`/`-jobname` 在文件打开层做实际路径重映射
     （日志中的显示串仍是原始 TeX 名字，见“已知差异”）。
 
-### `changes/tex.ch`（20 个 hunk，10,454 B）
+### `changes/tex.ch`（33 个 hunk，17,339 B）
 
 按源顺序：
 
 1. `[stats]`：`@d stat==@/`、`@d tats==@/`，启用统计与 tracing（TRIP 的
    `tracingparagraphs`、内存报告依赖它）；
-2. `[error_line]` / `[half_error_line]` / `[max_print_line]`：固定为 TRIP 的 64/32/72
-   （TL 普通模式默认 79/50/79，见“已知差异”）；
+2. `[error_line]` / `[half_error_line]` / `[max_print_line]`：编译期回退值设为
+   TRIP 的 64/32/72（非终端时使用；TL 普通模式默认 79/50/79，见“已知差异”）；
 3. `[trie_op_size]`：500 → 35111；
 4. `[input_ln]`：去掉溢出路径的唯一非局部 goto；
 5. `[terminal EOF]`：EOF 提示行用 `write_ln`（TL 3.37）；
@@ -141,6 +146,16 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 > 注：上面的编号按 `changes/tex.ch` 的 `@x` 顺序排列；其中 17/18 在文件末尾，
 > 源码位置分别在 `close_files_and_terminate` 与主程序。没有照搬 Web2C 的 C stdio、
 > kpathsea、动态数组或 C 格式 dump。
+>
+> **运行时终端宽度的一组 hunks**（`[print offsets]`、`[trick buffer]`、
+> `[print width init]`、`[print width]`、`[pseudo]`、`[print width hook]`、
+> `[print width filename]`、`[print width box]`、`[print width string]`、
+> `[error width token]`、`[error width types]`、`[error width trick count]`、
+> `[error width context]`）按源码顺序插在相应位置（共 13 个，使总数从 20 变为 33）。
+> `web2rust_term_width` 默认取 `host_terminal_width()`；非 0 时：
+> `term/file_offset` 按它换行，`web2rust_error_line=clamp(W,48,255)`，
+> `web2rust_half_error_line=clamp(5*error_line/8,30,error_line-15)`；
+> 为 0（非终端）时保持 72/64/32。`trick_buf` 扩容到 `0..255` 以容纳动态错误宽度。
 
 ## 运行方式
 
@@ -167,7 +182,7 @@ tex.exe --progname=tex < trip2.in
 
 ### 自带差异测试（`cargo test -p tex`）
 
-`targets/tex/tests/differential.rs` 有 5 个测试：
+`targets/tex/tests/differential.rs` 有 6 个测试：
 
 1. `mini_format_roundtrip_matches_reference_cli`：`-ini mini.tex` 构建格式；
    `-fmt=mini doc`、`&mini doc`、`-fmt=mini "\hello\bye"` 的 stdout 归一化
@@ -188,6 +203,9 @@ tex.exe --progname=tex < trip2.in
 5. `command_line_input_does_not_wait_for_open_stdin`：保持 stdin 管道打开时运行
    `-ini mini.tex`，进程必须在超时内完成；回归验证“交互终端启动/收尾挂起”问题
    （`TTY:` 不再一次性读到 EOF）。
+6. `terminal_width_override_controls_output_wrapping`：`WEB2RUST_TERMINAL_WIDTH=120`
+   时 110 字符 `\message` 保持单行，且错误上下文（长输入行触发 Undefined control
+   sequence）比默认 64 列 fallback 显示更多字符；默认非终端 72 列换行。
 
 归一化只掩盖：身份 banner（`This is TeX[,] ...`）、TeX Live 专属的
 `restricted \write18 enabled.`/`%&-line parsing enabled.` 行、日期、
@@ -308,7 +326,7 @@ TANGLE/WEAVE/TeX）结果见 [`performance.md`](performance.md)。
 7. **错误/交互细节**：errorstop 提示、缺文件/坏输出目录的 TL 特化提示与 Web2C
    不完全一致；`-jobname`/`-output-directory` 只做实际文件重映射，不改变 TeX
    内部 jobname/消息中的路径。
-8. **change file 最小化原则**：`changes/tex.ch` 是本仓库自写的 20 个 hunk，
+8. **change file 最小化原则**：`changes/tex.ch` 是本仓库自写的 33 个 hunk（其中 13 个是运行时终端/错误宽度支持），
    不复制 TL 的 Web2C change file；因此不会得到 TL 的 C 实现细节、动态数组、
    `write18`、源特殊文件、SyncTeX 等扩展。TeX 算法本体保持 Knuth 的 `tex.web`。
 9. **文件/换行**：`trip.tex` 的 `\write` 文本文件是 LF；DVI 二进制与参考一致；
@@ -325,3 +343,10 @@ TANGLE/WEAVE/TeX）结果见 [`performance.md`](performance.md)。
     输出 TeXk、`restricted \write18 enabled.`、`%&-line parsing enabled.` 或
     kpathsea 版权块。参考夹具仍是 TeX Live 捕获；候选回放时用 checker 的
     `--web2rust-identity` 归一化身份差异。
+12. **终端宽度**：Windows 上 TL 的 `max_print_line`/`error_line` 固定为
+    `texmf.cnf` 的 79/79/50，web2rust 在 stdout 是真实控制台时按可见窗口列数
+    `W` 动态设置：普通输出在 `W` 列换行；`error_line=clamp(W,48,255)`，
+    `half_error_line=clamp(5*error_line/8,30,error_line-15)`，错误上下文与
+    `trick_buf` 也随之调整；`WEB2RUST_TERMINAL_WIDTH=N` 可强制指定，非终端回退
+    72/64/32（因此夹具输出仍确定）。日志行宽与 stdout 同步；窗口尺寸在 TeX 启动
+    时采样，运行中 resize 不会热更新。

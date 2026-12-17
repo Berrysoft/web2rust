@@ -176,6 +176,7 @@ def normalize_identity(data: bytes) -> bytes:
 # top afterwards; placeholders `{scratch}` / `{fixtures}` are expanded.
 ENV_STRIP_PREFIXES = (
     "TEX", "TFM", "KPATHSEA", "MKTEX", "MKTFM", "SOURCE_DATE", "FORCE_SOURCE",
+    "WEB2RUST_TERMINAL_WIDTH",
 )
 
 

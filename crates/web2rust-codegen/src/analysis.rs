@@ -875,6 +875,8 @@ pub fn builtin_function_names() -> &'static [&'static str] {
         "erstat",
         "host_option_bool",
         "host_option_int",
+        "host_terminal_width",
+        "hostterminalwidth",
         "host_tex_output_comment_byte",
         "hosttexoutputcommentbyte",
         "hostoptionbool",

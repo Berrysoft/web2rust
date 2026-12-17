@@ -778,6 +778,19 @@ impl Session {
         }
     }
 
+    /// Number of columns available on the real terminal, or 0 if unknown.
+    ///
+    /// This is deliberately resolved at run time, not at compile time: on
+    /// Windows TeX Live's fixed `max_print_line` makes diagnostic and
+    /// terminal output wrap at 79 columns even when the console window is
+    /// wider (or narrower).  We query the visible console window instead.
+    /// `WEB2RUST_TERMINAL_WIDTH` overrides detection (also useful for tests
+    /// and scripts); output that is not a terminal keeps the compile-time
+    /// fallback so redirected output remains deterministic.
+    pub fn terminal_width(&self) -> i32 {
+        terminal_columns().map_or(0, |width| width.min(i32::MAX as usize) as i32)
+    }
+
     // ------------------------------------------------------------------
     // Host output and termination primitives
     // ------------------------------------------------------------------
@@ -888,6 +901,81 @@ const NATIVE_NEWLINE: &[u8] = b"\n";
 fn stdout_is_terminal() -> bool {
     static TERMINAL: OnceLock<bool> = OnceLock::new();
     *TERMINAL.get_or_init(|| io::stdout().is_terminal())
+}
+
+fn terminal_columns() -> Option<usize> {
+    if let Ok(value) = std::env::var("WEB2RUST_TERMINAL_WIDTH") {
+        if let Ok(width) = value.trim().parse::<usize>() {
+            if width > 0 {
+                return Some(width);
+            }
+        }
+    }
+    if !io::stdout().is_terminal() {
+        return None;
+    }
+    #[cfg(windows)]
+    if let Some(width) = windows_console_columns() {
+        return Some(width);
+    }
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|width| *width > 0)
+}
+
+#[cfg(windows)]
+fn windows_console_columns() -> Option<usize> {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct Coord {
+        x: i16,
+        y: i16,
+    }
+
+    #[repr(C)]
+    struct SmallRect {
+        left: i16,
+        top: i16,
+        right: i16,
+        bottom: i16,
+    }
+
+    #[repr(C)]
+    struct ConsoleScreenBufferInfo {
+        size: Coord,
+        cursor_position: Coord,
+        attributes: u16,
+        window: SmallRect,
+        maximum_window_size: Coord,
+    }
+
+    unsafe extern "system" {
+        fn GetStdHandle(n_std_handle: u32) -> *mut c_void;
+        fn GetConsoleScreenBufferInfo(
+            console_output: *mut c_void,
+            info: *mut ConsoleScreenBufferInfo,
+        ) -> i32;
+    }
+
+    const STD_OUTPUT_HANDLE: u32 = 0xFFFF_FFF5;
+    let handle = unsafe { GetStdHandle(STD_OUTPUT_HANDLE) };
+    if handle.is_null() || handle == (-1isize) as *mut c_void {
+        return None;
+    }
+    let mut info: ConsoleScreenBufferInfo = unsafe { std::mem::zeroed() };
+    if unsafe { GetConsoleScreenBufferInfo(handle, &mut info) } == 0 {
+        return None;
+    }
+    let window_width = i32::from(info.window.right) - i32::from(info.window.left) + 1;
+    let buffer_width = i32::from(info.size.x);
+    let width = if window_width > 0 {
+        window_width
+    } else {
+        buffer_width
+    };
+    (width > 0).then_some(width as usize)
 }
 
 fn executable_name(argv0: &OsStr, fallback: &str) -> String {
@@ -1191,6 +1279,8 @@ Options:
   -no-parse-first-line     accepted for compatibility
 
 This is the web2rust implementation of TeX.
+On Windows, output wraps to the real console width; set
+WEB2RUST_TERMINAL_WIDTH=N to override the detected width.
 "#,
         program = spec.program
     );

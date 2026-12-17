@@ -104,7 +104,7 @@ codegen-units = 1
 ```
 
 `cargo build --release -p tex`（首次全量 LTO 构建约 30 秒）生成
-`target/release/tex.exe`：1,046,016 B。
+`target/release/tex.exe`：1,068,032 B。
 release 版在同一 `tex.tex` 上生成的 `tex.dvi` 与 debug 版**逐字节相同**
 （2,833,704 B，SHA-256
 `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`）。

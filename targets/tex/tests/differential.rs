@@ -89,6 +89,9 @@ fn run(cwd: &Path, args: &[&str], stdin: Option<&Path>, envs: &[(&str, &str)]) -
     } else {
         command.stdin(Stdio::null());
     }
+    // Terminal-width detection is host-environment dependent; tests opt in
+    // explicitly via the envs slice.
+    command.env_remove("WEB2RUST_TERMINAL_WIDTH");
     for (key, value) in envs {
         command.env(key, value);
     }
@@ -314,6 +317,67 @@ fn command_line_input_does_not_wait_for_open_stdin() {
     };
     assert!(status.success(), "mini build failed: {status:?}");
     assert!(dir.join("mini.fmt").is_file(), "mini.fmt was not written");
+}
+
+#[test]
+fn terminal_width_override_controls_output_wrapping() {
+    let dir = stage_fixture("mini");
+    let build = run(&dir, &["-ini", "-interaction=nonstopmode", "mini.tex"], None, &[]);
+    assert_eq!(build.status(), 0, "mini build failed: {}", build.stdout());
+
+    let message = format!("\\message{{{}}}\\bye", "A".repeat(110));
+    let args = ["-interaction=nonstopmode", "-fmt=mini", message.as_str()];
+    let default = run(&dir, &args, None, &[]);
+    assert_eq!(default.status(), 0, "default-width run failed: {}", default.stdout());
+    let wide = run(
+        &dir,
+        &args,
+        None,
+        &[("WEB2RUST_TERMINAL_WIDTH", "120")],
+    );
+    assert_eq!(wide.status(), 0, "wide-width run failed: {}", wide.stdout());
+
+    let default_text = default.stdout();
+    let wide_text = wide.stdout();
+    assert!(
+        default_text.lines().all(|line| line.len() <= 72),
+        "default fallback should wrap at 72 columns:\n{default_text}"
+    );
+    assert!(
+        wide_text.contains(&"A".repeat(110)),
+        "120-column override should keep the 110-character message on one line:\n{wide_text}"
+    );
+    assert!(
+        !default_text.contains(&"A".repeat(100)),
+        "72-column fallback must wrap the long message:\n{default_text}"
+    );
+
+    let bad_line = format!("{} \\undefinedcs\n", "A".repeat(110));
+    fs::write(dir.join("bad.tex"), bad_line).expect("write width error input");
+    let err_args = ["-interaction=nonstopmode", "-fmt=mini", "bad"];
+    let default_error = run(&dir, &err_args, None, &[]);
+    let wide_error = run(
+        &dir,
+        &err_args,
+        None,
+        &[("WEB2RUST_TERMINAL_WIDTH", "120")],
+    );
+    assert_eq!(default_error.status(), 1, "error run expected to fail");
+    assert_eq!(wide_error.status(), 1, "wide error run expected to fail");
+    let context_a_count = |text: &str| -> usize {
+        text.lines()
+            .find(|line| line.starts_with("l.1 ") && line.contains("\\undefinedcs"))
+            .map(|line| line.matches('A').count())
+            .unwrap_or(0)
+    };
+    let default_a = context_a_count(&default_error.stdout());
+    let wide_a = context_a_count(&wide_error.stdout());
+    assert!(
+        wide_a > default_a + 10,
+        "120-column console should show more error context than the 64-column fallback (default {default_a} A's, wide {wide_a} A's):\ndefault:\n{}\nwide:\n{}",
+        default_error.stdout(),
+        wide_error.stdout()
+    );
 }
 
 fn tfm_available() -> bool {

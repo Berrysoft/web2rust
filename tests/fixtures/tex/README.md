@@ -114,7 +114,8 @@ Staging and environment rules used by `tools/check_fixtures.py`:
   of `--tex` (`.exe`/no extension), then `PATH`. No row currently invokes
   `pltotf`; `trip.tfm` is committed.
 * Inherited environment variables whose names start with `TEX`, `TFM`,
-  `KPATHSEA`, `MKTEX`, `MKTFM`, `SOURCE_DATE` or `FORCE_SOURCE` are removed,
+  `KPATHSEA`, `MKTEX`, `MKTFM`, `SOURCE_DATE`, `FORCE_SOURCE` or
+  `WEB2RUST_TERMINAL_WIDTH` are removed,
   then `LC_ALL=C` and `LANGUAGE=C` are set, then the row's `env` is applied.
   This keeps a developer's `TEXINPUTS`/`TEXMFVAR`/etc. out of the fixtures.
 * `match=exact` rows are compared byte-for-byte (stdout, stderr, every
