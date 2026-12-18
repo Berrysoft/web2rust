@@ -398,3 +398,163 @@ self 时间；也说明为什么问题分散在所有热点函数，而不是某
 当前 TL 为 0.305 s（约 Rust 0.942–1.053 s 的 1/3.0–1/3.5）；上面 1+2 两项
 合计直接覆盖约 **36%** 样本（21.7% 状态机 + 14.6% Vec/Cell），是比继续优化
 I/O 更值得投入的方向。
+
+## 8. 第二轮优化（2026-12）：结构化 CFG、状态内联/尾复制与输出快路径
+
+第 7 节 profile 指向的代码生成瓶颈已按功能拆成 5 个独立提交，仍全部是安全
+Rust（无 `unsafe`）：
+
+- `ad9a7b9` `perf(codegen): lower literal case arms to Rust match`
+- `90944f8` `perf(codegen): store fixed arrays as boxed slices`
+- `84e3634` `perf(codegen): keep goto-free statements structured inside CFGs`
+- `7a366a3` `perf(codegen): inline single-reference states and duplicate small targets`
+- `0921b4c` `perf(runtime): add fast paths for per-character output`
+
+### 8.1 改了什么
+
+1. **`case` → Rust `match`**：所有臂标签都是 selector 类型的简单字面量时，直接
+   生成 `match`（CFG case 状态也生成 `let __case = ...; __pc = match __case {...}`），
+   由 LLVM 建跳转表；范围标签、非字面量标签或 `char`/`boolean` 的非简单字面量
+   仍走原比较链 fallback。生成长行问题消失。
+2. **固定数组 `Vec<T>` → `Box<[T]>`**：全零初始化用
+   `vec![...; len].into_boxed_slice()`；元素访问是直接 slice 指针，不再携带
+   `Vec` 的容量/重分配 helper。生成代码只用到索引/赋值/长度，不需要 `push`。
+3. **CFG 内保留原生结构化语句**：新增 `stmt_has_goto_or_label`；只有子树里确实
+   有 Pascal label/goto 的语句才逐块展开。其余不含 goto 的
+   `if/while/for/case/compound` 作为单个 CFG 状态用 `capture_simple_stmt` 原生
+   Rust 生成，不再每语句过 `__pc` 分派。
+4. **CFG 状态内联与尾复制**（`7a366a3`）：
+   - 第一阶段：若状态 T 的全部引用里只有唯一一处 `__pc = T;`，把该赋值直接替换成
+     T 的代码体（可位于 `if`/`else` 分支内），迭代到不动点；case-match 的
+     `=> T` 引用被保守计入引用数且不做文本替换。该阶段把 `getnext` 等热点中
+     可单入的块消化进分支，生成源码 1,655,732 → 1,576,715 B。
+   - 第二阶段：对长度为 2..=16 处引用、代码 ≤1200 B 的小目标状态做尾复制（把
+     每处 `__pc = T;` 替换成 T 的代码，删除 T），总增长预算 512 KiB。迭代按
+     状态编号处理；引用计数必须等于 `__pc = T;` 文本出现次数才动手（含 case
+     臂引用的目标跳过），避免拆分语义。全部改动的最终 `tex.rs` 为
+     1,732,729 B / 26,885 行（仍小于优化前 1,757,309 B）。
+5. **逐字符输出快路径**（runtime）：`TextFile::write_char` 对 `Stdout` 直接写，
+   对已打开 `OutputFile` 且 pending 未满时直接 `push`；`write_newline` 同样对
+   Output 直接 `push(b'\n')`。文件懒打开、缓冲刷新和错误处理保留原路径。
+
+早先没有独立 A/B 的探索（已记录、最终保留或回退）：
+
+- `Rec_memoryword`/`Rec_twohalves` 改成整字 `Cell<u64>`/`Cell<u32>` 位域
+  （`ab-variant.json`）：0.534 → 0.543 s（**慢 1.6%**），已回退；byte-array
+  `Cell<[u8;8]>` 的整字读在热点上已被 LLVM 优化得较好。
+- `variant_write_int` 改成逐字节标量 store（`ab-bytestore.json`）：0.391 → 0.393 s
+  （**慢 0.4%**），已回退。
+- `panic = "abort"` release 构建（仅环境变量试验，`ab-panicabort.json`）：
+  0.302 → 0.299 s（约 1%，噪声内），不入库。
+- 尾复制阈值 1600/20（`ab-tail1600.json` 0.308 → 0.309 s）、3000/32
+  （`ab-tail3000.json` 0.309 → 0.311 s）都因代码膨胀/icache 回退；短小共享目标
+  额外放宽（64 B/300 B）无收益（`ab-shortshared.json` / `ab-short300.json`）。
+  最终取 1200 B / 16 refs / 512 KiB。
+
+### 8.2 结果
+
+#### WSL/Arch Linux tmpfs 同会话 A/B（最终）
+
+基线由 `git archive HEAD`（优化前 `a232918`）在 `/tmp` 构建，优化版二进制、
+`tex.tex`、format 与输出均在 `/tmp` tmpfs；TL 为 `/usr/sbin/tex`（Arch
+`texlive-bin 2026.0-4` + `texlive-basic 2026.1-1`）。11 轮交替，warm-up 不计：
+
+| 引擎 | 中位数 | 均值 | min–max |
+| --- | ---: | ---: | ---: |
+| 优化前 Rust 基线（`a232918`） | 0.768 s | 0.767 s | 0.757–0.780 s |
+| 本轮优化后 Rust | **0.297 s** | **0.297 s** | 0.289–0.306 s |
+| Arch TeX Live | 0.222 s | 0.223 s | 0.216–0.230 s |
+
+相对 TL：**优化前慢 3.46× → 优化后慢 1.34×**；Rust 自身 **快 2.59×**。DVI 仍为
+Rust 2,833,704 B / TL 2,832,168 B，与优化前一致。原始数据：
+`out/linux-wsl-opt/ab-baseline-final.json`；完整 stdout 见复现记录。
+
+成对中间阶段（均为同一 A/B 脚本相邻对照，环境绝对值有漂移，看比值即可）：
+
+| 阶段 | old → new 中位数 | 结论 |
+| --- | ---: | --- |
+| 单引用分支内联修复后（`ab-inline2.json`） | 0.533 → **0.394 s** | 最大单项，约 -26% |
+| 递归内联嵌套单引用（`ab-inliner2.json`） | 0.391 → **0.375 s** | -4.1% |
+| 小共享状态尾复制 150 B（`ab-tailsmall.json`） | 0.374 → 0.362 s | 少量目标 |
+| 尾复制 500 B（`ab-tail500.json`） | 0.362 → **0.342 s** | -5.7% |
+| 尾复制 1200 B（`ab-tail1200.json`） | 0.343 → **0.310 s** | -9.6%，最佳 |
+| 输出逐字符快路径（`ab-writefast.json`） | 0.308 → **0.301 s** | -2.5% |
+
+其余 A/B JSON 均在 `out/linux-wsl-opt/`（`ab-*.json`）；临时构建的中间二进制在
+`out/linux-wsl-opt/bins/`（ignored）。
+
+#### Windows 原生复测
+
+`python scripts/benchmark-tex82.py --runs 5 --json out/tex-web/benchmark-results-opt2.json`
+（同一 `tex.tex`、各 5 次交替、不含 format/WEAVE/DVI→PDF）：
+**Rust 中位数 0.323 s（均值 0.322 s）vs TeX Live 2026 0.855 s（均值 0.853 s），
+Rust 快 2.65×（Rust/TL = 0.378×）**；DVI 2,833,704 vs 2,832,168 B。相比第 3 节
+上一轮 0.795 s vs 0.832 s（快 4.5%）继续显著下降。
+
+### 8.3 本轮后的 profile 与剩余差距
+
+`out/linux-wsl-opt/profile-tail1200/`（加入输出快路径之前；344 个 `cpu-clock`
+样本，方法同第 7 节）：
+
+- 外层函数：`fn_getnext` 13.66%、`fn_maincontrol` 10.76%、`fn_hpack` 8.43%、
+  `fn_trybreak` 8.14%、`fn_getnode` 5.23%、`fn_hlistout` 4.65%、
+  `write_bytes_output` 4.07%、`fn_linebreak` 3.78%、`fn_flushnodelist` 3.49%、
+  `fn_movement` 3.49%。
+- 类别：`tex.rs` 有行号 62.21%、`tex.rs:0` 14.24%、std inline helper 18.60%、
+  runtime `text_file` 4.07%。
+- `match __pc` 行合计只有 **19/344 = 5.52%**（第 7 节约 21.7%），但
+  `tex.rs:0`（状态胶水/序言/调用相关）仍 14.24%；helper 里 `i32` wrapping
+  21 个样本（6.1%）、`Cell` getter/byte 数组 21 个（6.1%）、Cell setter 的
+  `copy_from_slice`/`mem::replace` 19 个（5.5%）；`text_file` 14 个（4.1%，
+  输出快路径后已降）。
+- 剩余差距**不是单一热点**：`getnext`/`maincontrol` 仍有带 goto 的大状态机
+  （本轮到 1200 B/16 refs 的尾复制已达收益平台，继续 1600/3000 反而变慢），
+  以及 `Cell<[u8;8]>` memoryword 访问与内联 wrapping helper；后两者尝试替代布局
+  未获收益，说明其中相当部分是必要 load/store 与算术本身。进一步明显收益更可能
+  来自完整循环结构化/relooper、tokenizer/maincontrol 状态机重写或在安全范围内
+  减少数组边界检查，而不是简单加阈值。
+
+### 8.4 其他目标的 tmpfs 复测
+
+同样把工作目录/输入输出放到 `/tmp`，脚本内置输出一致性校验；TL 为 Arch 安装的
+`/usr/sbin/{pooltype,tangle,weave}`。结果（Rust vs TL）：
+
+| 工具 | 工作负载 | Rust | TL | Rust/TL |
+| --- | --- | ---: | ---: | ---: |
+| POOLtype | 1× 0.03 MB | 2.7 ms | 0.8 ms | 3.44× 慢 |
+| POOLtype | 10× 0.26 MB | 3.7 ms | 3.5 ms | 1.07× 慢 |
+| POOLtype | 100× 2.59 MB | 13.9 ms | 28.2 ms | 0.49×（快 2.03×） |
+| POOLtype | 400× 10.36 MB | 44.5 ms | 112.2 ms | 0.40×（快 2.52×） |
+| POOLtype | 1000× 25.90 MB | 103.8 ms | 279.9 ms | 0.37×（快 2.70×） |
+| TANGLE | `tangle.web` | 5.6 ms | 3.4 ms | 1.64× 慢 |
+| TANGLE | `weave.web` | 7.3 ms | 4.3 ms | 1.68× 慢 |
+| TANGLE | `tex.web` | 20.5 ms | 16.7 ms | 1.23× 慢 |
+| WEAVE | `tangle.web` | 9.1 ms | 6.3 ms | 1.45× 慢 |
+| WEAVE | `weave.web` | 11.3 ms | 8.0 ms | 1.42× 慢 |
+| WEAVE | `tex.web` | 44.9 ms | 38.4 ms | 1.17× 慢 |
+
+JSON：`out/linux-wsl-opt/final-{pooltype,tangle,weave}.json`。这与第 6 节
+`/mnt/d` 上“四个目标都更快”的结论不同：第 6 节中 TL 的小文件/启动 I/O 在
+virtiofs 上被严重放大；tmpfs 下 TL 的 C 实现本身很快，Rust 在 POOLtype 大输入
+仍有优势，TANGLE/WEAVE 和完整 TeX 目前仍是接近但略慢。README/结论以 tmpfs 与
+Windows 原生数字为准，第 6 节保留为历史记录。
+
+### 8.5 验证与产物
+
+- Windows：`cargo test --workspace` 与 `cargo test --release --workspace` 均
+  **72 个测试通过**；`scripts/regenerate-all.ps1` 全部目标重建成功并自举/回放；
+  `cargo build --release -p pooltype -p tangle -p weave -p tex` 成功。
+  Windows release 二进制：POOLtype 188,416 B、TANGLE 314,368 B、WEAVE 390,144 B、
+  TeX 1,016,320 B（DVI 与 debug 一致 2,833,704 B）。
+- WSL/Arch：同样 `cargo test --workspace` **72 个测试通过**（plain format 实际
+  运行，6 个 `differential` 测试通过）；四个 release 目标构建成功；TANGLE/WEAVE
+  基准脚本的 `.p`/`.pool`/`.tex` 校验通过。
+- 生成源码最终大小/SHA-256（已同步 README 哈希表）：
+  - `targets/pooltype/src/pooltype.rs` 15,114 B / `b78edc11…`
+  - `targets/tangle/src/tangle.rs` 191,793 B / `90768d7b…`
+  - `targets/weave/src/weave.rs` 380,285 B / `12e7a154…`
+  - `targets/tex/src/tex.rs` 1,732,729 B / `192b39d0…`
+- 复现：`pwsh scripts/regenerate-all.ps1`；Windows benchmark 见 8.2；WSL tmpfs
+  A/B 可用临时脚本流程（复制 release 二进制与输入到 `/tmp`，交替清输出运行），
+  JSON 已在 `out/linux-wsl-opt/`；profile 见 `out/linux-wsl-opt/profile-tail1200/`
+  与 `target/linux-wsl/profile_tex.sh`（ignored 工具）。
