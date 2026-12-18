@@ -565,7 +565,30 @@ impl TextFile {
         self.write_bytes_output(bytes);
     }
 
+    #[inline]
     pub fn write_char(&mut self, value: u8) {
+        // TeX prints its log/terminal output one character at a time.
+        // Repeatedly going through the general byte-writer path (which
+        // handles stdout suppression and lazily-opened files) dominated
+        // output profiling; fast paths preserve identical buffering.
+        match self {
+            TextFile::Stdout => {
+                let mut stdout = io::stdout().lock();
+                if let Err(error) = stdout.write_all(&[value]) {
+                    eprintln!("web2rust runtime: write error: {error}");
+                    process::exit(1);
+                }
+                return;
+            }
+            TextFile::Output(handle) => {
+                let mut out = handle.borrow_mut();
+                if out.file.is_some() && out.pending.len() < OUTPUT_BUFFER_CAPACITY {
+                    out.pending.push(value);
+                    return;
+                }
+            }
+            _ => {}
+        }
         self.write_bytes_output(&[value]);
     }
 
@@ -585,6 +608,16 @@ impl TextFile {
     /// `writeln` on a Pascal file emits a bare LF; Tangle's `.p` and `.pool`
     /// files are binary/text files written with `\n` line endings.
     pub fn write_newline(&mut self) {
+        match self {
+            TextFile::Output(handle) => {
+                let mut out = handle.borrow_mut();
+                if out.file.is_some() && out.pending.len() < OUTPUT_BUFFER_CAPACITY {
+                    out.pending.push(b'\n');
+                    return;
+                }
+            }
+            _ => {}
+        }
         if matches!(self, TextFile::Stdout) {
             self.write_bytes_output(if cfg!(windows) { b"\r\n" } else { b"\n" });
         } else {
