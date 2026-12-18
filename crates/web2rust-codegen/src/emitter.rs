@@ -960,16 +960,42 @@ impl<'a, 'p> Emitter<'a, 'p> {
         if arms.is_empty() && otherwise.is_none() {
             return Ok(());
         }
-        let mut first = true;
+        let mut branches: Vec<(String, Option<Vec<String>>, &Stmt)> = Vec::new();
         for arm in arms {
-            let condition = self.case_arm_condition(&case_tmp, &selector_ty, &arm.labels)?;
+            let (condition, patterns) =
+                self.case_arm_condition_and_patterns(&case_tmp, &selector_ty, &arm.labels)?;
+            branches.push((condition, patterns, &arm.body));
+        }
+        // The WEB/Pascal sources use dense integer case labels heavily;
+        // emitting a Rust `match` lets LLVM build a jump table instead of a
+        // long linear if/else comparison chain.
+        if !branches.is_empty() && branches.iter().all(|(_, patterns, _)| patterns.is_some()) {
+            self.line(depth, &format!("match {case_tmp} {{"));
+            for (_, patterns, body) in branches {
+                let patterns = patterns.expect("all arms checked above").join(" | ");
+                self.line(depth + 1, &format!("{patterns} => {{"));
+                self.emit_stmt(body, depth + 2)?;
+                self.line(depth + 1, "}");
+            }
+            if let Some(otherwise) = otherwise {
+                self.line(depth + 1, "_ => {");
+                self.emit_stmt(otherwise, depth + 2)?;
+                self.line(depth + 1, "}");
+            } else {
+                self.line(depth + 1, "_ => {}");
+            }
+            self.line(depth, "}");
+            return Ok(());
+        }
+        let mut first = true;
+        for (condition, _, body) in branches {
             if first {
                 self.line(depth, &format!("if {condition} {{"));
                 first = false;
             } else {
                 self.line(depth, &format!("}} else if {condition} {{"));
             }
-            self.emit_stmt(&arm.body, depth + 1)?;
+            self.emit_stmt(body, depth + 1)?;
         }
         if let Some(otherwise) = otherwise {
             if first {
@@ -1003,20 +1029,28 @@ impl<'a, 'p> Emitter<'a, 'p> {
         }
     }
 
-    fn case_arm_condition(
+    fn case_arm_condition_and_patterns(
         &mut self,
         selector_tmp: &str,
         selector_ty: &Type,
         labels: &[CaseLabel],
-    ) -> Result<String, Diagnostic> {
+    ) -> Result<(String, Option<Vec<String>>), Diagnostic> {
         let mut parts = Vec::new();
+        let mut patterns = Some(Vec::new());
         for label in labels {
             match label {
                 CaseLabel::Value(expr) => {
                     let (code, ty) = self.emit_expr(expr)?;
-                    let code =
+                    let condition_code =
                         self.coerce_comparison(selector_tmp, selector_ty, &code, &ty, expr.span)?;
-                    parts.push(format!("({selector_tmp} == {code})"));
+                    parts.push(format!("({selector_tmp} == {condition_code})"));
+                    if let Some(existing) = patterns.as_mut() {
+                        if let Some(pattern) = case_value_pattern(&code, selector_ty, &ty) {
+                            existing.push(pattern);
+                        } else {
+                            patterns = None;
+                        }
+                    }
                 }
                 CaseLabel::Range { low, high } => {
                     let (low_code, low_ty) = self.emit_expr(low)?;
@@ -1038,13 +1072,16 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     parts.push(format!(
                         "(({selector_tmp} >= {low_code}) && ({selector_tmp} <= {high_code}))"
                     ));
+                    // Range patterns are uncommon in the WEB programs; keep
+                    // the existing comparison path for them for now.
+                    patterns = None;
                 }
             }
         }
         if parts.is_empty() {
             return Err(Diagnostic::new("empty case label list", Span::default()));
         }
-        Ok(parts.join(" || "))
+        Ok((parts.join(" || "), patterns))
     }
 
     fn coerce_comparison(
@@ -1301,9 +1338,12 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 let mut arm_entries = Vec::new();
                 for arm in arms {
                     let entry = self.cfg_compile_stmt(&arm.body, next, cfg)?;
-                    let condition =
-                        self.case_arm_condition("__case_selector", &selector_ty, &arm.labels)?;
-                    arm_entries.push((condition, entry));
+                    let (condition, patterns) = self.case_arm_condition_and_patterns(
+                        "__case_selector",
+                        &selector_ty,
+                        &arm.labels,
+                    )?;
+                    arm_entries.push((condition, patterns, entry));
                 }
                 let otherwise_entry = match otherwise {
                     Some(otherwise) => self.cfg_compile_stmt(otherwise, next, cfg)?,
@@ -1322,9 +1362,23 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
                 // The condition strings above refer to a placeholder name;
                 // replace it with the actual temporary bound once per state.
+                if arm_entries.iter().all(|(_, patterns, _)| patterns.is_some()) {
+                    let mut code = format!(
+                        "let {case_tmp}: {rust_ty} = {selector_code}; __pc = match {case_tmp} {{\n"
+                    );
+                    for (_, patterns, entry) in arm_entries {
+                        let patterns = patterns.expect("all arms checked above").join(" | ");
+                        let _ = writeln!(code, "    {patterns} => {entry},");
+                    }
+                    let _ = writeln!(code, "    _ => {otherwise_entry},");
+                    code.push_str("};");
+                    let id = cfg.alloc();
+                    cfg.fill(id, code);
+                    return Ok(id);
+                }
                 let bindings: Vec<(String, usize)> = arm_entries
                     .into_iter()
-                    .map(|(condition, entry)| {
+                    .map(|(condition, _, entry)| {
                         (condition.replace("__case_selector", &case_tmp), entry)
                     })
                     .collect();
@@ -3114,6 +3168,104 @@ fn rust_byte_string(bytes: &[u8]) -> String {
     }
     out.push('"');
     out
+}
+
+/// Strip redundant outer parentheses from a generated literal expression so
+/// it can be used directly as a Rust match pattern.
+fn strip_case_outer_parens(code: &str) -> &str {
+    let mut current = code.trim();
+    loop {
+        if current.len() < 2 || !current.starts_with('(') || !current.ends_with(')') {
+            return current;
+        }
+        let inner = &current[1..current.len() - 1];
+        let mut depth = 0i32;
+        let mut wraps = true;
+        for ch in inner.chars() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth < 0 {
+                        wraps = false;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if wraps && depth == 0 {
+            current = inner.trim();
+        } else {
+            return current;
+        }
+    }
+}
+
+/// True for a plain decimal literal (with optional i32 suffix) that can be
+/// copied into a match pattern after outer parentheses are removed.
+fn is_simple_int_literal(text: &str) -> bool {
+    let body = text.strip_suffix("i32").unwrap_or(text);
+    let digits = body.strip_prefix('-').unwrap_or(body);
+    !digits.is_empty()
+        && digits
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || byte == b'_')
+        && digits.bytes().any(|byte| byte.is_ascii_digit())
+}
+
+fn is_simple_u8_literal(text: &str) -> bool {
+    let Some(body) = text.strip_suffix("u8") else {
+        return false;
+    };
+    if let Some(hex) = body.strip_prefix("0x") {
+        !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit() || b == b'_')
+    } else if let Some(bin) = body.strip_prefix("0b") {
+        !bin.is_empty() && bin.bytes().all(|b| b == b'0' || b == b'1' || b == b'_')
+    } else if let Some(oct) = body.strip_prefix("0o") {
+        !oct.is_empty() && oct.bytes().all(|b| (b'0'..=b'7').contains(&b) || b == b'_')
+    } else {
+        !body.is_empty()
+            && body
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b == b'_')
+    }
+}
+
+/// Build a Rust match pattern for a Pascal case label value when it is a
+/// literal of the selector's type.  Non-literal labels fall back to the
+/// comparison-chain lowering.
+fn case_value_pattern(code: &str, selector_ty: &Type, label_ty: &Type) -> Option<String> {
+    if !(compatible(selector_ty, label_ty) || compatible(label_ty, selector_ty)) {
+        return None;
+    }
+    let literal = strip_case_outer_parens(code);
+    match selector_ty {
+        Type::Integer | Type::IntegerRange { .. } => {
+            if !matches!(label_ty, Type::Integer | Type::IntegerRange { .. }) {
+                return None;
+            }
+            if is_simple_int_literal(literal) {
+                Some(literal.to_owned())
+            } else {
+                None
+            }
+        }
+        Type::Char => {
+            if !matches!(label_ty, Type::Char) || !is_simple_u8_literal(literal) {
+                return None;
+            }
+            Some(literal.to_owned())
+        }
+        Type::Boolean => {
+            if matches!(label_ty, Type::Boolean) && matches!(literal, "true" | "false") {
+                Some(literal.to_owned())
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
 }
 
 /// Direct little-endian integer load for a variant-record accessor.  Common

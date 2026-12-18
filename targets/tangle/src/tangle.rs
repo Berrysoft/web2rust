@@ -1324,7 +1324,14 @@ impl ProgramState {
                     if ((self.v_tokptr[(((self.v_z) as i64) - (0i64)) as usize]) == ((65535i32))) { __pc = 91; } else { __pc = 86; }
                 }
                 93 => {
-                    let __case_31: i32 = l_b; __pc = if (__case_31 == ((40i32))) { 71 } else { if (__case_31 == ((41i32))) { 75 } else { if (__case_31 == ((91i32))) { 77 } else { if (__case_31 == ((93i32))) { 81 } else { if (__case_31 == ((39i32))) { 92 } else { 59 } } } } };
+                    let __case_31: i32 = l_b; __pc = match __case_31 {
+                    40i32 => 71,
+                    41i32 => 75,
+                    91i32 => 77,
+                    93i32 => 81,
+                    39i32 => 92,
+                    _ => 59,
+                    };
                 }
                 94 => {
                     if ((l_b) >= ((128i32))) { __pc = 69; } else { __pc = 93; }
@@ -1364,7 +1371,13 @@ impl ProgramState {
                     self.fn_jumpout(host); __pc = 19;
                 }
                 113 => {
-                    let __case_33: i32 = self.v_ilk[(((l_a) as i64) - (0i64)) as usize]; __pc = if (__case_33 == ((0i32))) { 21 } else { if (__case_33 == ((1i32))) { 23 } else { if (__case_33 == ((2i32))) { 25 } else { if (__case_33 == ((3i32))) || (__case_33 == ((4i32))) { 106 } else { 112 } } } };
+                    let __case_33: i32 = self.v_ilk[(((l_a) as i64) - (0i64)) as usize]; __pc = match __case_33 {
+                    0i32 => 21,
+                    1i32 => 23,
+                    2i32 => 25,
+                    3i32 | 4i32 => 106,
+                    _ => 112,
+                    };
                 }
                 116 => {
                     l_a = ((((((l_a).wrapping_sub((128i32)))).wrapping_mul((256i32)))).wrapping_add(self.v_tokmem[(((self.v_zo) as i64) - (0i64)) as usize][(((self.v_curstate.f_bytefield) as i64) - (0i64)) as usize]));
@@ -1491,7 +1504,14 @@ impl ProgramState {
                     break;
                 }
                 1 => {
-                    let __case_42: i32 = self.v_outstate; __pc = if (__case_42 == ((1i32))) { 22 } else { if (__case_42 == ((2i32))) { 27 } else { if (__case_42 == ((3i32))) || (__case_42 == ((4i32))) { 38 } else { if (__case_42 == ((5i32))) { 53 } else { if (__case_42 == ((0i32))) { 55 } else { 17 } } } } };
+                    let __case_42: i32 = self.v_outstate; __pc = match __case_42 {
+                    1i32 => 22,
+                    2i32 => 27,
+                    3i32 | 4i32 => 38,
+                    5i32 => 53,
+                    0i32 => 55,
+                    _ => 17,
+                    };
                 }
                 2 => {
                     self.v_outstate = (1i32); __pc = 0;
@@ -1628,24 +1648,29 @@ impl ProgramState {
 
     fn fn_sendsign(&mut self, host: &mut runtime::Session, mut p_v: i32) {
         let __case_43: i32 = self.v_outstate;
-        if (__case_43 == ((2i32))) || (__case_43 == ((4i32))) {
-            self.v_outapp = ((self.v_outapp).wrapping_mul(p_v));
-        } else if (__case_43 == ((3i32))) {
-            {
-                self.v_outapp = p_v;
-                self.v_outstate = (4i32);
+        match __case_43 {
+            2i32 | 4i32 => {
+                self.v_outapp = ((self.v_outapp).wrapping_mul(p_v));
             }
-        } else if (__case_43 == ((5i32))) {
-            {
-                self.v_outval = ((self.v_outval).wrapping_add(self.v_outapp));
-                self.v_outapp = p_v;
-                self.v_outstate = (4i32);
+            3i32 => {
+                {
+                    self.v_outapp = p_v;
+                    self.v_outstate = (4i32);
+                }
             }
-        } else {
-            {
-                self.v_breakptr = self.v_outptr;
-                self.v_outapp = p_v;
-                self.v_outstate = (2i32);
+            5i32 => {
+                {
+                    self.v_outval = ((self.v_outval).wrapping_add(self.v_outapp));
+                    self.v_outapp = p_v;
+                    self.v_outstate = (4i32);
+                }
+            }
+            _ => {
+                {
+                    self.v_breakptr = self.v_outptr;
+                    self.v_outapp = p_v;
+                    self.v_outstate = (2i32);
+                }
             }
         }
         self.v_lastsign = self.v_outapp;
@@ -1754,7 +1779,15 @@ impl ProgramState {
                     __pc = 2;
                 }
                 54 => {
-                    let __case_46: i32 = self.v_outstate; __pc = if (__case_46 == ((1i32))) { 30 } else { if (__case_46 == ((0i32))) { 37 } else { if (__case_46 == ((2i32))) { 40 } else { if (__case_46 == ((3i32))) { 45 } else { if (__case_46 == ((4i32))) { 47 } else { if (__case_46 == ((5i32))) { 52 } else { 53 } } } } } };
+                    let __case_46: i32 = self.v_outstate; __pc = match __case_46 {
+                    1i32 => 30,
+                    0i32 => 37,
+                    2i32 => 40,
+                    3i32 => 45,
+                    4i32 => 47,
+                    5i32 => 52,
+                    _ => 53,
+                    };
                 }
             _ => unreachable!(),
             }
@@ -1777,7 +1810,38 @@ impl ProgramState {
                     __pc = 22;
                 }
                 2 => {
-                    let __case_105: i32 = l_curchar; __pc = if (__case_105 == ((0i32))) { 23 } else { if (__case_105 == ((65i32))) || (__case_105 == ((66i32))) || (__case_105 == ((67i32))) || (__case_105 == ((68i32))) || (__case_105 == ((69i32))) || (__case_105 == ((70i32))) || (__case_105 == ((71i32))) || (__case_105 == ((72i32))) || (__case_105 == ((73i32))) || (__case_105 == ((74i32))) || (__case_105 == ((75i32))) || (__case_105 == ((76i32))) || (__case_105 == ((77i32))) || (__case_105 == ((78i32))) || (__case_105 == ((79i32))) || (__case_105 == ((80i32))) || (__case_105 == ((81i32))) || (__case_105 == ((82i32))) || (__case_105 == ((83i32))) || (__case_105 == ((84i32))) || (__case_105 == ((85i32))) || (__case_105 == ((86i32))) || (__case_105 == ((87i32))) || (__case_105 == ((88i32))) || (__case_105 == ((89i32))) || (__case_105 == ((90i32))) { 27 } else { if (__case_105 == ((97i32))) || (__case_105 == ((98i32))) || (__case_105 == ((99i32))) || (__case_105 == ((100i32))) || (__case_105 == ((101i32))) || (__case_105 == ((102i32))) || (__case_105 == ((103i32))) || (__case_105 == ((104i32))) || (__case_105 == ((105i32))) || (__case_105 == ((106i32))) || (__case_105 == ((107i32))) || (__case_105 == ((108i32))) || (__case_105 == ((109i32))) || (__case_105 == ((110i32))) || (__case_105 == ((111i32))) || (__case_105 == ((112i32))) || (__case_105 == ((113i32))) || (__case_105 == ((114i32))) || (__case_105 == ((115i32))) || (__case_105 == ((116i32))) || (__case_105 == ((117i32))) || (__case_105 == ((118i32))) || (__case_105 == ((119i32))) || (__case_105 == ((120i32))) || (__case_105 == ((121i32))) || (__case_105 == ((122i32))) { 31 } else { if (__case_105 == ((130i32))) { 45 } else { if (__case_105 == ((48i32))) || (__case_105 == ((49i32))) || (__case_105 == ((50i32))) || (__case_105 == ((51i32))) || (__case_105 == ((52i32))) || (__case_105 == ((53i32))) || (__case_105 == ((54i32))) || (__case_105 == ((55i32))) || (__case_105 == ((56i32))) || (__case_105 == ((57i32))) { 61 } else { if (__case_105 == ((125i32))) { 62 } else { if (__case_105 == ((12i32))) { 74 } else { if (__case_105 == ((13i32))) { 88 } else { if (__case_105 == ((128i32))) { 89 } else { if (__case_105 == ((46i32))) { 99 } else { if (__case_105 == ((43i32))) || (__case_105 == ((45i32))) { 100 } else { if (__case_105 == ((4i32))) { 104 } else { if (__case_105 == ((5i32))) { 108 } else { if (__case_105 == ((6i32))) { 111 } else { if (__case_105 == ((31i32))) { 114 } else { if (__case_105 == ((24i32))) { 117 } else { if (__case_105 == ((26i32))) { 120 } else { if (__case_105 == ((28i32))) { 123 } else { if (__case_105 == ((29i32))) { 126 } else { if (__case_105 == ((30i32))) { 129 } else { if (__case_105 == ((32i32))) { 132 } else { if (__case_105 == ((39i32))) { 147 } else { if (__case_105 == ((33i32))) || (__case_105 == ((34i32))) || (__case_105 == ((35i32))) || (__case_105 == ((36i32))) || (__case_105 == ((37i32))) || (__case_105 == ((38i32))) || (__case_105 == ((40i32))) || (__case_105 == ((41i32))) || (__case_105 == ((42i32))) || (__case_105 == ((44i32))) || (__case_105 == ((47i32))) || (__case_105 == ((58i32))) || (__case_105 == ((59i32))) || (__case_105 == ((60i32))) || (__case_105 == ((61i32))) || (__case_105 == ((62i32))) || (__case_105 == ((63i32))) || (__case_105 == ((64i32))) || (__case_105 == ((91i32))) || (__case_105 == ((92i32))) || (__case_105 == ((93i32))) || (__case_105 == ((94i32))) || (__case_105 == ((95i32))) || (__case_105 == ((96i32))) || (__case_105 == ((123i32))) || (__case_105 == ((124i32))) { 148 } else { if (__case_105 == ((9i32))) { 152 } else { if (__case_105 == ((10i32))) { 160 } else { if (__case_105 == ((129i32))) { 183 } else { if (__case_105 == ((127i32))) { 185 } else { if (__case_105 == ((2i32))) { 195 } else { if (__case_105 == ((3i32))) { 201 } else { 204 } } } } } } } } } } } } } } } } } } } } } } } } } } } } };
+                    let __case_105: i32 = l_curchar; __pc = match __case_105 {
+                    0i32 => 23,
+                    65i32 | 66i32 | 67i32 | 68i32 | 69i32 | 70i32 | 71i32 | 72i32 | 73i32 | 74i32 | 75i32 | 76i32 | 77i32 | 78i32 | 79i32 | 80i32 | 81i32 | 82i32 | 83i32 | 84i32 | 85i32 | 86i32 | 87i32 | 88i32 | 89i32 | 90i32 => 27,
+                    97i32 | 98i32 | 99i32 | 100i32 | 101i32 | 102i32 | 103i32 | 104i32 | 105i32 | 106i32 | 107i32 | 108i32 | 109i32 | 110i32 | 111i32 | 112i32 | 113i32 | 114i32 | 115i32 | 116i32 | 117i32 | 118i32 | 119i32 | 120i32 | 121i32 | 122i32 => 31,
+                    130i32 => 45,
+                    48i32 | 49i32 | 50i32 | 51i32 | 52i32 | 53i32 | 54i32 | 55i32 | 56i32 | 57i32 => 61,
+                    125i32 => 62,
+                    12i32 => 74,
+                    13i32 => 88,
+                    128i32 => 89,
+                    46i32 => 99,
+                    43i32 | 45i32 => 100,
+                    4i32 => 104,
+                    5i32 => 108,
+                    6i32 => 111,
+                    31i32 => 114,
+                    24i32 => 117,
+                    26i32 => 120,
+                    28i32 => 123,
+                    29i32 => 126,
+                    30i32 => 129,
+                    32i32 => 132,
+                    39i32 => 147,
+                    33i32 | 34i32 | 35i32 | 36i32 | 37i32 | 38i32 | 40i32 | 41i32 | 42i32 | 44i32 | 47i32 | 58i32 | 59i32 | 60i32 | 61i32 | 62i32 | 63i32 | 64i32 | 91i32 | 92i32 | 93i32 | 94i32 | 95i32 | 96i32 | 123i32 | 124i32 => 148,
+                    9i32 => 152,
+                    10i32 => 160,
+                    129i32 => 183,
+                    127i32 => 185,
+                    2i32 => 195,
+                    3i32 => 201,
+                    _ => 204,
+                    };
                 }
                 4 => {
                     if ((self.v_stackptr) > ((0i32))) { __pc = 206; } else { __pc = 0; }
@@ -2576,45 +2640,63 @@ impl ProgramState {
     fn fn_controlcode(&mut self, host: &mut runtime::Session, mut p_c: i32) -> i32 {
         let mut __ret: i32 = 0i32;
         let __case_121: i32 = p_c;
-        if (__case_121 == ((64i32))) {
-            __ret = (64i32);
-        } else if (__case_121 == ((39i32))) {
-            __ret = (12i32);
-        } else if (__case_121 == ((34i32))) {
-            __ret = (13i32);
-        } else if (__case_121 == ((36i32))) {
-            __ret = (125i32);
-        } else if (__case_121 == ((32i32))) || (__case_121 == ((9i32))) {
-            __ret = (136i32);
-        } else if (__case_121 == ((42i32))) {
-            {
-                host.write_char(0x2au8);
-                host.write_int(((self.v_modulecount).wrapping_add((1i32))), Some((1i32)));
-                host.flush_stdout();
+        match __case_121 {
+            64i32 => {
+                __ret = (64i32);
+            }
+            39i32 => {
+                __ret = (12i32);
+            }
+            34i32 => {
+                __ret = (13i32);
+            }
+            36i32 => {
+                __ret = (125i32);
+            }
+            32i32 | 9i32 => {
                 __ret = (136i32);
             }
-        } else if (__case_121 == ((68i32))) || (__case_121 == ((100i32))) {
-            __ret = (133i32);
-        } else if (__case_121 == ((70i32))) || (__case_121 == ((102i32))) {
-            __ret = (132i32);
-        } else if (__case_121 == ((123i32))) {
-            __ret = (9i32);
-        } else if (__case_121 == ((125i32))) {
-            __ret = (10i32);
-        } else if (__case_121 == ((80i32))) || (__case_121 == ((112i32))) {
-            __ret = (134i32);
-        } else if (__case_121 == ((84i32))) || (__case_121 == ((116i32))) || (__case_121 == ((94i32))) || (__case_121 == ((46i32))) || (__case_121 == ((58i32))) {
-            __ret = (131i32);
-        } else if (__case_121 == ((38i32))) {
-            __ret = (127i32);
-        } else if (__case_121 == ((60i32))) {
-            __ret = (135i32);
-        } else if (__case_121 == ((61i32))) {
-            __ret = (2i32);
-        } else if (__case_121 == ((92i32))) {
-            __ret = (3i32);
-        } else {
-            __ret = (0i32);
+            42i32 => {
+                {
+                    host.write_char(0x2au8);
+                    host.write_int(((self.v_modulecount).wrapping_add((1i32))), Some((1i32)));
+                    host.flush_stdout();
+                    __ret = (136i32);
+                }
+            }
+            68i32 | 100i32 => {
+                __ret = (133i32);
+            }
+            70i32 | 102i32 => {
+                __ret = (132i32);
+            }
+            123i32 => {
+                __ret = (9i32);
+            }
+            125i32 => {
+                __ret = (10i32);
+            }
+            80i32 | 112i32 => {
+                __ret = (134i32);
+            }
+            84i32 | 116i32 | 94i32 | 46i32 | 58i32 => {
+                __ret = (131i32);
+            }
+            38i32 => {
+                __ret = (127i32);
+            }
+            60i32 => {
+                __ret = (135i32);
+            }
+            61i32 => {
+                __ret = (2i32);
+            }
+            92i32 => {
+                __ret = (3i32);
+            }
+            _ => {
+                __ret = (0i32);
+            }
         }
         __ret
     }
@@ -3097,7 +3179,22 @@ impl ProgramState {
                     if ((l_c) >= ((128i32))) { __pc = 149; } else { __pc = 3; }
                 }
                 151 => {
-                    let __case_133: i32 = l_c; __pc = if (__case_133 == ((65i32))) || (__case_133 == ((66i32))) || (__case_133 == ((67i32))) || (__case_133 == ((68i32))) || (__case_133 == ((69i32))) || (__case_133 == ((70i32))) || (__case_133 == ((71i32))) || (__case_133 == ((72i32))) || (__case_133 == ((73i32))) || (__case_133 == ((74i32))) || (__case_133 == ((75i32))) || (__case_133 == ((76i32))) || (__case_133 == ((77i32))) || (__case_133 == ((78i32))) || (__case_133 == ((79i32))) || (__case_133 == ((80i32))) || (__case_133 == ((81i32))) || (__case_133 == ((82i32))) || (__case_133 == ((83i32))) || (__case_133 == ((84i32))) || (__case_133 == ((85i32))) || (__case_133 == ((86i32))) || (__case_133 == ((87i32))) || (__case_133 == ((88i32))) || (__case_133 == ((89i32))) || (__case_133 == ((90i32))) || (__case_133 == ((97i32))) || (__case_133 == ((98i32))) || (__case_133 == ((99i32))) || (__case_133 == ((100i32))) || (__case_133 == ((101i32))) || (__case_133 == ((102i32))) || (__case_133 == ((103i32))) || (__case_133 == ((104i32))) || (__case_133 == ((105i32))) || (__case_133 == ((106i32))) || (__case_133 == ((107i32))) || (__case_133 == ((108i32))) || (__case_133 == ((109i32))) || (__case_133 == ((110i32))) || (__case_133 == ((111i32))) || (__case_133 == ((112i32))) || (__case_133 == ((113i32))) || (__case_133 == ((114i32))) || (__case_133 == ((115i32))) || (__case_133 == ((116i32))) || (__case_133 == ((117i32))) || (__case_133 == ((118i32))) || (__case_133 == ((119i32))) || (__case_133 == ((120i32))) || (__case_133 == ((121i32))) || (__case_133 == ((122i32))) { 17 } else { if (__case_133 == ((34i32))) { 38 } else { if (__case_133 == ((64i32))) { 101 } else { if (__case_133 == ((46i32))) { 109 } else { if (__case_133 == ((58i32))) { 113 } else { if (__case_133 == ((61i32))) { 117 } else { if (__case_133 == ((62i32))) { 121 } else { if (__case_133 == ((60i32))) { 129 } else { if (__case_133 == ((40i32))) { 137 } else { if (__case_133 == ((42i32))) { 141 } else { if (__case_133 == ((32i32))) || (__case_133 == ((9i32))) { 142 } else { if (__case_133 == ((123i32))) { 144 } else { if (__case_133 == ((125i32))) { 148 } else { 150 } } } } } } } } } } } } };
+                    let __case_133: i32 = l_c; __pc = match __case_133 {
+                    65i32 | 66i32 | 67i32 | 68i32 | 69i32 | 70i32 | 71i32 | 72i32 | 73i32 | 74i32 | 75i32 | 76i32 | 77i32 | 78i32 | 79i32 | 80i32 | 81i32 | 82i32 | 83i32 | 84i32 | 85i32 | 86i32 | 87i32 | 88i32 | 89i32 | 90i32 | 97i32 | 98i32 | 99i32 | 100i32 | 101i32 | 102i32 | 103i32 | 104i32 | 105i32 | 106i32 | 107i32 | 108i32 | 109i32 | 110i32 | 111i32 | 112i32 | 113i32 | 114i32 | 115i32 | 116i32 | 117i32 | 118i32 | 119i32 | 120i32 | 121i32 | 122i32 => 17,
+                    34i32 => 38,
+                    64i32 => 101,
+                    46i32 => 109,
+                    58i32 => 113,
+                    61i32 => 117,
+                    62i32 => 121,
+                    60i32 => 129,
+                    40i32 => 137,
+                    42i32 => 141,
+                    32i32 | 9i32 => 142,
+                    123i32 => 144,
+                    125i32 => 148,
+                    _ => 150,
+                    };
                 }
                 152 => {
                     __pc = 3;
@@ -3136,7 +3233,17 @@ impl ProgramState {
         loop {
             match __pc {
                 1 => {
-                    let __case_136: i32 = self.v_nextcontrol; __pc = if (__case_136 == ((48i32))) || (__case_136 == ((49i32))) || (__case_136 == ((50i32))) || (__case_136 == ((51i32))) || (__case_136 == ((52i32))) || (__case_136 == ((53i32))) || (__case_136 == ((54i32))) || (__case_136 == ((55i32))) || (__case_136 == ((56i32))) || (__case_136 == ((57i32))) { 20 } else { if (__case_136 == ((12i32))) { 32 } else { if (__case_136 == ((13i32))) { 46 } else { if (__case_136 == ((130i32))) { 52 } else { if (__case_136 == ((43i32))) { 9 } else { if (__case_136 == ((45i32))) { 53 } else { if (__case_136 == ((132i32))) || (__case_136 == ((133i32))) || (__case_136 == ((135i32))) || (__case_136 == ((134i32))) || (__case_136 == ((136i32))) { 54 } else { if (__case_136 == ((59i32))) { 57 } else { 67 } } } } } } } };
+                    let __case_136: i32 = self.v_nextcontrol; __pc = match __case_136 {
+                    48i32 | 49i32 | 50i32 | 51i32 | 52i32 | 53i32 | 54i32 | 55i32 | 56i32 | 57i32 => 20,
+                    12i32 => 32,
+                    13i32 => 46,
+                    130i32 => 52,
+                    43i32 => 9,
+                    45i32 => 53,
+                    132i32 | 133i32 | 135i32 | 134i32 | 136i32 => 54,
+                    59i32 => 57,
+                    _ => 67,
+                    };
                 }
                 2 => {
                     if ((((l_accumulator).wrapping_abs())) >= ((1073741824i32))) { __pc = 7; } else { __pc = 3; }
@@ -3302,7 +3409,20 @@ impl ProgramState {
                 }
                 2 => {
                     l_a = self.fn_getnext(host);
-                    let __case_139: i32 = l_a; __pc = if (__case_139 == ((40i32))) { 64 } else { if (__case_139 == ((41i32))) { 70 } else { if (__case_139 == ((91i32))) { 72 } else { if (__case_139 == ((93i32))) { 78 } else { if (__case_139 == ((39i32))) { 114 } else { if (__case_139 == ((35i32))) { 116 } else { if (__case_139 == ((130i32))) { 126 } else { if (__case_139 == ((135i32))) { 137 } else { if (__case_139 == ((2i32))) { 178 } else { if (__case_139 == ((133i32))) || (__case_139 == ((132i32))) || (__case_139 == ((134i32))) { 184 } else { if (__case_139 == ((136i32))) { 185 } else { 62 } } } } } } } } } } };
+                    let __case_139: i32 = l_a; __pc = match __case_139 {
+                    40i32 => 64,
+                    41i32 => 70,
+                    91i32 => 72,
+                    93i32 => 78,
+                    39i32 => 114,
+                    35i32 => 116,
+                    130i32 => 126,
+                    135i32 => 137,
+                    2i32 => 178,
+                    133i32 | 132i32 | 134i32 => 184,
+                    136i32 => 185,
+                    _ => 62,
+                    };
                 }
                 3 => {
                     self.v_nextcontrol = l_a;
@@ -3709,7 +3829,11 @@ impl ProgramState {
                     __pc = 76;
                 }
                 3 => {
-                    let __case_145: i32 = self.v_nextcontrol; __pc = if (__case_145 == ((134i32))) { 16 } else { if (__case_145 == ((135i32))) { 26 } else { 27 } };
+                    let __case_145: i32 = self.v_nextcontrol; __pc = match __case_145 {
+                    134i32 => 16,
+                    135i32 => 26,
+                    _ => 27,
+                    };
                 }
                 4 => {
                     self.v_textlink[(((self.v_currepltext) as i64) - (0i64)) as usize] = (10239i32); __pc = 1;
@@ -3998,26 +4122,32 @@ impl ProgramState {
             self.v_pool.write_newline();
         }
         let __case_158: i32 = self.v_history;
-        if (__case_158 == ((0i32))) {
-            {
-                host.write_newline();
-                host.write_bytes(b"(No errors were found.)");
+        match __case_158 {
+            0i32 => {
+                {
+                    host.write_newline();
+                    host.write_bytes(b"(No errors were found.)");
+                }
             }
-        } else if (__case_158 == ((1i32))) {
-            {
-                host.write_newline();
-                host.write_bytes(b"(Did you see the warning message above?)");
+            1i32 => {
+                {
+                    host.write_newline();
+                    host.write_bytes(b"(Did you see the warning message above?)");
+                }
             }
-        } else if (__case_158 == ((2i32))) {
-            {
-                host.write_newline();
-                host.write_bytes(b"(Pardon me, but I think I spotted something wrong.)");
+            2i32 => {
+                {
+                    host.write_newline();
+                    host.write_bytes(b"(Pardon me, but I think I spotted something wrong.)");
+                }
             }
-        } else if (__case_158 == ((3i32))) {
-            {
-                host.write_newline();
-                host.write_bytes(b"(That was a fatal error, my friend.)");
+            3i32 => {
+                {
+                    host.write_newline();
+                    host.write_bytes(b"(That was a fatal error, my friend.)");
+                }
             }
+            _ => {}
         }
         host.write_newline();
         if ((self.v_history) > ((1i32))) {

@@ -1674,26 +1674,32 @@ impl ProgramState {
 
     fn fn_println(&mut self, host: &mut runtime::Session) {
         let __case_149: i32 = self.v_selector;
-        if (__case_149 == ((19i32))) {
-            {
-                self.v_termout.write_newline();
-                self.v_logfile.write_newline();
-                self.v_termoffset = (0i32);
-                self.v_fileoffset = (0i32);
+        match __case_149 {
+            19i32 => {
+                {
+                    self.v_termout.write_newline();
+                    self.v_logfile.write_newline();
+                    self.v_termoffset = (0i32);
+                    self.v_fileoffset = (0i32);
+                }
             }
-        } else if (__case_149 == ((18i32))) {
-            {
-                self.v_logfile.write_newline();
-                self.v_fileoffset = (0i32);
+            18i32 => {
+                {
+                    self.v_logfile.write_newline();
+                    self.v_fileoffset = (0i32);
+                }
             }
-        } else if (__case_149 == ((17i32))) {
-            {
-                self.v_termout.write_newline();
-                self.v_termoffset = (0i32);
+            17i32 => {
+                {
+                    self.v_termout.write_newline();
+                    self.v_termoffset = (0i32);
+                }
             }
-        } else if (__case_149 == ((16i32))) || (__case_149 == ((20i32))) || (__case_149 == ((21i32))) {
-        } else {
-            self.v_writefile[(((self.v_selector) as i64) - (0i64)) as usize].write_newline();
+            16i32 | 20i32 | 21i32 => {
+            }
+            _ => {
+                self.v_writefile[(((self.v_selector) as i64) - (0i64)) as usize].write_newline();
+            }
         }
     }
 
@@ -1758,7 +1764,15 @@ impl ProgramState {
                     self.v_writefile[(((self.v_selector) as i64) - (0i64)) as usize].write_char(self.v_xchr[(((p_s) as i64) - (0i64)) as usize]); __pc = 2;
                 }
                 27 => {
-                    let __case_150: i32 = self.v_selector; __pc = if (__case_150 == ((19i32))) { 12 } else { if (__case_150 == ((18i32))) { 16 } else { if (__case_150 == ((17i32))) { 20 } else { if (__case_150 == ((16i32))) { 2 } else { if (__case_150 == ((20i32))) { 22 } else { if (__case_150 == ((21i32))) { 25 } else { 26 } } } } } };
+                    let __case_150: i32 = self.v_selector; __pc = match __case_150 {
+                    19i32 => 12,
+                    18i32 => 16,
+                    17i32 => 20,
+                    16i32 => 2,
+                    20i32 => 22,
+                    21i32 => 25,
+                    _ => 26,
+                    };
                 }
                 29 => {
                     self.fn_println(host);
@@ -2213,14 +2227,27 @@ impl ProgramState {
                     self.v_errorcount = (0i32);
                     self.v_interaction = (((((0i32)).wrapping_add(l_c))).wrapping_sub((81i32)));
                     { let __arg_210: i32 = (273i32); self.fn_print(host, __arg_210);  };
-                    let __case_209: i32 = l_c; __pc = if (__case_209 == ((81i32))) { 96 } else { if (__case_209 == ((82i32))) { 97 } else { if (__case_209 == ((83i32))) { 98 } else { 94 } } };
+                    let __case_209: i32 = l_c; __pc = match __case_209 {
+                    81i32 => 96,
+                    82i32 => 97,
+                    83i32 => 98,
+                    _ => 94,
+                    };
                 }
                 104 => {
                     self.v_interaction = (2i32);
                     self.fn_jumpout(host); __pc = 32;
                 }
                 105 => {
-                    let __case_211: i32 = l_c; __pc = if (__case_211 == ((48i32))) || (__case_211 == ((49i32))) || (__case_211 == ((50i32))) || (__case_211 == ((51i32))) || (__case_211 == ((52i32))) || (__case_211 == ((53i32))) || (__case_211 == ((54i32))) || (__case_211 == ((55i32))) || (__case_211 == ((56i32))) || (__case_211 == ((57i32))) { 55 } else { if (__case_211 == ((69i32))) { 63 } else { if (__case_211 == ((72i32))) { 80 } else { if (__case_211 == ((73i32))) { 90 } else { if (__case_211 == ((81i32))) || (__case_211 == ((82i32))) || (__case_211 == ((83i32))) { 102 } else { if (__case_211 == ((88i32))) { 104 } else { 32 } } } } } };
+                    let __case_211: i32 = l_c; __pc = match __case_211 {
+                    48i32 | 49i32 | 50i32 | 51i32 | 52i32 | 53i32 | 54i32 | 55i32 | 56i32 | 57i32 => 55,
+                    69i32 => 63,
+                    72i32 => 80,
+                    73i32 => 90,
+                    81i32 | 82i32 | 83i32 => 102,
+                    88i32 => 104,
+                    _ => 32,
+                    };
                 }
                 106 => {
                     l_c = ((l_c).wrapping_sub((32i32))); __pc = 105;
@@ -3177,7 +3204,14 @@ impl ProgramState {
                     { let __arg_292: i32 = (554i32); self.fn_printesc(host, __arg_292);  }; __pc = 5;
                 }
                 24 => {
-                    let __case_293: i32 = l_m; __pc = if (__case_293 == ((1i32))) || (__case_293 == ((2i32))) || (__case_293 == ((3i32))) || (__case_293 == ((4i32))) || (__case_293 == ((7i32))) || (__case_293 == ((8i32))) || (__case_293 == ((10i32))) || (__case_293 == ((11i32))) || (__case_293 == ((12i32))) { 8 } else { if (__case_293 == ((6i32))) { 10 } else { if (__case_293 == ((5i32))) { 15 } else { if (__case_293 == ((13i32))) { 21 } else { if (__case_293 == ((14i32))) { 22 } else { 23 } } } } };
+                    let __case_293: i32 = l_m; __pc = match __case_293 {
+                    1i32 | 2i32 | 3i32 | 4i32 | 7i32 | 8i32 | 10i32 | 11i32 | 12i32 => 8,
+                    6i32 => 10,
+                    5i32 => 15,
+                    13i32 => 21,
+                    14i32 => 22,
+                    _ => 23,
+                    };
                 }
                 27 => {
                     l_m = ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_lh()) / ((256i32)));
@@ -3220,26 +3254,32 @@ impl ProgramState {
         if ((self.v_scannerstatus) > ((1i32))) {
             { let __arg_295: i32 = (568i32); self.fn_printnl(host, __arg_295);  };
             let __case_296: i32 = self.v_scannerstatus;
-            if (__case_296 == ((2i32))) {
-                {
-                    { let __arg_297: i32 = (569i32); self.fn_print(host, __arg_297);  };
-                    l_p = self.v_defref;
+            match __case_296 {
+                2i32 => {
+                    {
+                        { let __arg_297: i32 = (569i32); self.fn_print(host, __arg_297);  };
+                        l_p = self.v_defref;
+                    }
                 }
-            } else if (__case_296 == ((3i32))) {
-                {
-                    { let __arg_298: i32 = (570i32); self.fn_print(host, __arg_298);  };
-                    l_p = (29997i32);
+                3i32 => {
+                    {
+                        { let __arg_298: i32 = (570i32); self.fn_print(host, __arg_298);  };
+                        l_p = (29997i32);
+                    }
                 }
-            } else if (__case_296 == ((4i32))) {
-                {
-                    { let __arg_299: i32 = (571i32); self.fn_print(host, __arg_299);  };
-                    l_p = (29996i32);
+                4i32 => {
+                    {
+                        { let __arg_299: i32 = (571i32); self.fn_print(host, __arg_299);  };
+                        l_p = (29996i32);
+                    }
                 }
-            } else if (__case_296 == ((5i32))) {
-                {
-                    { let __arg_300: i32 = (572i32); self.fn_print(host, __arg_300);  };
-                    l_p = self.v_defref;
+                5i32 => {
+                    {
+                        { let __arg_300: i32 = (572i32); self.fn_print(host, __arg_300);  };
+                        l_p = self.v_defref;
+                    }
                 }
+                _ => {}
             }
             { let __arg_301: i32 = (63i32); self.fn_printchar(host, __arg_301);  };
             self.fn_println(host);
@@ -3702,31 +3742,39 @@ impl ProgramState {
                 }
             } else {
                 let __case_422: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0();
-                if (__case_422 == ((0i32))) || (__case_422 == ((1i32))) || (__case_422 == ((3i32))) || (__case_422 == ((8i32))) || (__case_422 == ((4i32))) || (__case_422 == ((5i32))) || (__case_422 == ((13i32))) {
-                    { let __arg_423: i32 = (308i32); self.fn_print(host, __arg_423);  };
-                } else if (__case_422 == ((2i32))) {
-                    { let __arg_424: i32 = (124i32); self.fn_printchar(host, __arg_424);  };
-                } else if (__case_422 == ((10i32))) {
-                    if ((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh()) != ((0i32))) {
-                        { let __arg_425: i32 = (32i32); self.fn_printchar(host, __arg_425);  };
+                match __case_422 {
+                    0i32 | 1i32 | 3i32 | 8i32 | 4i32 | 5i32 | 13i32 => {
+                        { let __arg_423: i32 = (308i32); self.fn_print(host, __arg_423);  };
                     }
-                } else if (__case_422 == ((9i32))) {
-                    { let __arg_426: i32 = (36i32); self.fn_printchar(host, __arg_426);  };
-                } else if (__case_422 == ((6i32))) {
-                    { let __arg_427: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); self.fn_shortdisplay(host, __arg_427);  };
-                } else if (__case_422 == ((7i32))) {
-                    {
-                        { let __arg_428: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh(); self.fn_shortdisplay(host, __arg_428);  };
-                        { let __arg_429: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); self.fn_shortdisplay(host, __arg_429);  };
-                        l_n = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1();
-                        while ((l_n) > ((0i32))) {
-                            if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh()) != ((0i32))) {
-                                p_p = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh();
-                            }
-                            l_n = ((l_n).wrapping_sub((1i32)));
+                    2i32 => {
+                        { let __arg_424: i32 = (124i32); self.fn_printchar(host, __arg_424);  };
+                    }
+                    10i32 => {
+                        if ((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh()) != ((0i32))) {
+                            { let __arg_425: i32 = (32i32); self.fn_printchar(host, __arg_425);  };
                         }
                     }
-                } else {
+                    9i32 => {
+                        { let __arg_426: i32 = (36i32); self.fn_printchar(host, __arg_426);  };
+                    }
+                    6i32 => {
+                        { let __arg_427: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); self.fn_shortdisplay(host, __arg_427);  };
+                    }
+                    7i32 => {
+                        {
+                            { let __arg_428: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh(); self.fn_shortdisplay(host, __arg_428);  };
+                            { let __arg_429: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); self.fn_shortdisplay(host, __arg_429);  };
+                            l_n = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1();
+                            while ((l_n) > ((0i32))) {
+                                if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh()) != ((0i32))) {
+                                    p_p = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh();
+                                }
+                                l_n = ((l_n).wrapping_sub((1i32)));
+                            }
+                        }
+                    }
+                    _ => {
+                    }
                 }
             }
             p_p = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh();
@@ -3833,23 +3881,28 @@ impl ProgramState {
             }
             self.v_tempptr = p_p;
             let __case_466: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh();
-            if (__case_466 == ((1i32))) {
-                {
-                    self.fn_println(host);
-                    self.fn_printcurrentstring(host);
-                    { let __arg_467: i32 = p_p; self.fn_printfamandchar(host, __arg_467);  };
+            match __case_466 {
+                1i32 => {
+                    {
+                        self.fn_println(host);
+                        self.fn_printcurrentstring(host);
+                        { let __arg_467: i32 = p_p; self.fn_printfamandchar(host, __arg_467);  };
+                    }
                 }
-            } else if (__case_466 == ((2i32))) {
-                self.fn_showinfo(host);
-            } else if (__case_466 == ((3i32))) {
-                if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_lh()) == ((0i32))) {
-                    self.fn_println(host);
-                    self.fn_printcurrentstring(host);
-                    { let __arg_468: i32 = (859i32); self.fn_print(host, __arg_468);  };
-                } else {
+                2i32 => {
                     self.fn_showinfo(host);
                 }
-            } else {
+                3i32 => {
+                    if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_lh()) == ((0i32))) {
+                        self.fn_println(host);
+                        self.fn_printcurrentstring(host);
+                        { let __arg_468: i32 = (859i32); self.fn_print(host, __arg_468);  };
+                    } else {
+                        self.fn_showinfo(host);
+                    }
+                }
+                _ => {
+                }
             }
             self.v_poolptr = ((self.v_poolptr).wrapping_sub((1i32)));
         }
@@ -3857,59 +3910,85 @@ impl ProgramState {
 
     fn fn_printstyle(&mut self, host: &mut runtime::Session, mut p_c: i32) {
         let __case_469: i32 = ((p_c) / ((2i32)));
-        if (__case_469 == ((0i32))) {
-            { let __arg_470: i32 = (860i32); self.fn_printesc(host, __arg_470);  };
-        } else if (__case_469 == ((1i32))) {
-            { let __arg_471: i32 = (861i32); self.fn_printesc(host, __arg_471);  };
-        } else if (__case_469 == ((2i32))) {
-            { let __arg_472: i32 = (862i32); self.fn_printesc(host, __arg_472);  };
-        } else if (__case_469 == ((3i32))) {
-            { let __arg_473: i32 = (863i32); self.fn_printesc(host, __arg_473);  };
-        } else {
-            { let __arg_474: i32 = (864i32); self.fn_print(host, __arg_474);  };
+        match __case_469 {
+            0i32 => {
+                { let __arg_470: i32 = (860i32); self.fn_printesc(host, __arg_470);  };
+            }
+            1i32 => {
+                { let __arg_471: i32 = (861i32); self.fn_printesc(host, __arg_471);  };
+            }
+            2i32 => {
+                { let __arg_472: i32 = (862i32); self.fn_printesc(host, __arg_472);  };
+            }
+            3i32 => {
+                { let __arg_473: i32 = (863i32); self.fn_printesc(host, __arg_473);  };
+            }
+            _ => {
+                { let __arg_474: i32 = (864i32); self.fn_print(host, __arg_474);  };
+            }
         }
     }
 
     fn fn_printskipparam(&mut self, host: &mut runtime::Session, mut p_n: i32) {
         let __case_475: i32 = p_n;
-        if (__case_475 == ((0i32))) {
-            { let __arg_476: i32 = (375i32); self.fn_printesc(host, __arg_476);  };
-        } else if (__case_475 == ((1i32))) {
-            { let __arg_477: i32 = (376i32); self.fn_printesc(host, __arg_477);  };
-        } else if (__case_475 == ((2i32))) {
-            { let __arg_478: i32 = (377i32); self.fn_printesc(host, __arg_478);  };
-        } else if (__case_475 == ((3i32))) {
-            { let __arg_479: i32 = (378i32); self.fn_printesc(host, __arg_479);  };
-        } else if (__case_475 == ((4i32))) {
-            { let __arg_480: i32 = (379i32); self.fn_printesc(host, __arg_480);  };
-        } else if (__case_475 == ((5i32))) {
-            { let __arg_481: i32 = (380i32); self.fn_printesc(host, __arg_481);  };
-        } else if (__case_475 == ((6i32))) {
-            { let __arg_482: i32 = (381i32); self.fn_printesc(host, __arg_482);  };
-        } else if (__case_475 == ((7i32))) {
-            { let __arg_483: i32 = (382i32); self.fn_printesc(host, __arg_483);  };
-        } else if (__case_475 == ((8i32))) {
-            { let __arg_484: i32 = (383i32); self.fn_printesc(host, __arg_484);  };
-        } else if (__case_475 == ((9i32))) {
-            { let __arg_485: i32 = (384i32); self.fn_printesc(host, __arg_485);  };
-        } else if (__case_475 == ((10i32))) {
-            { let __arg_486: i32 = (385i32); self.fn_printesc(host, __arg_486);  };
-        } else if (__case_475 == ((11i32))) {
-            { let __arg_487: i32 = (386i32); self.fn_printesc(host, __arg_487);  };
-        } else if (__case_475 == ((12i32))) {
-            { let __arg_488: i32 = (387i32); self.fn_printesc(host, __arg_488);  };
-        } else if (__case_475 == ((13i32))) {
-            { let __arg_489: i32 = (388i32); self.fn_printesc(host, __arg_489);  };
-        } else if (__case_475 == ((14i32))) {
-            { let __arg_490: i32 = (389i32); self.fn_printesc(host, __arg_490);  };
-        } else if (__case_475 == ((15i32))) {
-            { let __arg_491: i32 = (390i32); self.fn_printesc(host, __arg_491);  };
-        } else if (__case_475 == ((16i32))) {
-            { let __arg_492: i32 = (391i32); self.fn_printesc(host, __arg_492);  };
-        } else if (__case_475 == ((17i32))) {
-            { let __arg_493: i32 = (392i32); self.fn_printesc(host, __arg_493);  };
-        } else {
-            { let __arg_494: i32 = (393i32); self.fn_print(host, __arg_494);  };
+        match __case_475 {
+            0i32 => {
+                { let __arg_476: i32 = (375i32); self.fn_printesc(host, __arg_476);  };
+            }
+            1i32 => {
+                { let __arg_477: i32 = (376i32); self.fn_printesc(host, __arg_477);  };
+            }
+            2i32 => {
+                { let __arg_478: i32 = (377i32); self.fn_printesc(host, __arg_478);  };
+            }
+            3i32 => {
+                { let __arg_479: i32 = (378i32); self.fn_printesc(host, __arg_479);  };
+            }
+            4i32 => {
+                { let __arg_480: i32 = (379i32); self.fn_printesc(host, __arg_480);  };
+            }
+            5i32 => {
+                { let __arg_481: i32 = (380i32); self.fn_printesc(host, __arg_481);  };
+            }
+            6i32 => {
+                { let __arg_482: i32 = (381i32); self.fn_printesc(host, __arg_482);  };
+            }
+            7i32 => {
+                { let __arg_483: i32 = (382i32); self.fn_printesc(host, __arg_483);  };
+            }
+            8i32 => {
+                { let __arg_484: i32 = (383i32); self.fn_printesc(host, __arg_484);  };
+            }
+            9i32 => {
+                { let __arg_485: i32 = (384i32); self.fn_printesc(host, __arg_485);  };
+            }
+            10i32 => {
+                { let __arg_486: i32 = (385i32); self.fn_printesc(host, __arg_486);  };
+            }
+            11i32 => {
+                { let __arg_487: i32 = (386i32); self.fn_printesc(host, __arg_487);  };
+            }
+            12i32 => {
+                { let __arg_488: i32 = (387i32); self.fn_printesc(host, __arg_488);  };
+            }
+            13i32 => {
+                { let __arg_489: i32 = (388i32); self.fn_printesc(host, __arg_489);  };
+            }
+            14i32 => {
+                { let __arg_490: i32 = (389i32); self.fn_printesc(host, __arg_490);  };
+            }
+            15i32 => {
+                { let __arg_491: i32 = (390i32); self.fn_printesc(host, __arg_491);  };
+            }
+            16i32 => {
+                { let __arg_492: i32 = (391i32); self.fn_printesc(host, __arg_492);  };
+            }
+            17i32 => {
+                { let __arg_493: i32 = (392i32); self.fn_printesc(host, __arg_493);  };
+            }
+            _ => {
+                { let __arg_494: i32 = (393i32); self.fn_print(host, __arg_494);  };
+            }
         }
     }
 
@@ -4075,7 +4154,14 @@ impl ProgramState {
                     { let __arg_567: i32 = (1292i32); self.fn_print(host, __arg_567);  }; __pc = 3;
                 }
                 81 => {
-                    let __case_568: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1(); __pc = if (__case_568 == ((0i32))) { 67 } else { if (__case_568 == ((1i32))) { 69 } else { if (__case_568 == ((2i32))) { 70 } else { if (__case_568 == ((3i32))) { 72 } else { if (__case_568 == ((4i32))) { 79 } else { 80 } } } } };
+                    let __case_568: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1(); __pc = match __case_568 {
+                    0i32 => 67,
+                    1i32 => 69,
+                    2i32 => 70,
+                    3i32 => 72,
+                    4i32 => 79,
+                    _ => 80,
+                    };
                 }
                 87 => {
                     { let __arg_572: i32 = (338i32); self.fn_print(host, __arg_572);  };
@@ -4322,7 +4408,24 @@ impl ProgramState {
                     { let __arg_647: i32 = ((p_p).wrapping_add((1i32))); self.fn_printdelimiter(host, __arg_647);  }; __pc = 180;
                 }
                 200 => {
-                    let __case_649: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_649 == ((16i32))) { 181 } else { if (__case_649 == ((17i32))) { 182 } else { if (__case_649 == ((18i32))) { 183 } else { if (__case_649 == ((19i32))) { 184 } else { if (__case_649 == ((20i32))) { 185 } else { if (__case_649 == ((21i32))) { 186 } else { if (__case_649 == ((22i32))) { 187 } else { if (__case_649 == ((23i32))) { 188 } else { if (__case_649 == ((27i32))) { 189 } else { if (__case_649 == ((26i32))) { 190 } else { if (__case_649 == ((29i32))) { 191 } else { if (__case_649 == ((24i32))) { 193 } else { if (__case_649 == ((28i32))) { 195 } else { if (__case_649 == ((30i32))) { 197 } else { if (__case_649 == ((31i32))) { 199 } else { 180 } } } } } } } } } } } } } } };
+                    let __case_649: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_649 {
+                    16i32 => 181,
+                    17i32 => 182,
+                    18i32 => 183,
+                    19i32 => 184,
+                    20i32 => 185,
+                    21i32 => 186,
+                    22i32 => 187,
+                    23i32 => 188,
+                    27i32 => 189,
+                    26i32 => 190,
+                    29i32 => 191,
+                    24i32 => 193,
+                    28i32 => 195,
+                    30i32 => 197,
+                    31i32 => 199,
+                    _ => 180,
+                    };
                 }
                 202 => {
                     { let __arg_652: i32 = ((p_p).wrapping_add((2i32))); let __arg_653: i32 = (92i32); self.fn_printsubsidiarydata(host, __arg_652, __arg_653);  };
@@ -4356,7 +4459,25 @@ impl ProgramState {
                     { let __arg_661: i32 = (317i32); self.fn_print(host, __arg_661);  }; __pc = 3;
                 }
                 214 => {
-                    let __case_662: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_662 == ((0i32))) || (__case_662 == ((1i32))) || (__case_662 == ((13i32))) { 44 } else { if (__case_662 == ((2i32))) { 50 } else { if (__case_662 == ((3i32))) { 64 } else { if (__case_662 == ((8i32))) { 81 } else { if (__case_662 == ((10i32))) { 107 } else { if (__case_662 == ((11i32))) { 117 } else { if (__case_662 == ((9i32))) { 124 } else { if (__case_662 == ((6i32))) { 133 } else { if (__case_662 == ((12i32))) { 135 } else { if (__case_662 == ((7i32))) { 147 } else { if (__case_662 == ((4i32))) { 149 } else { if (__case_662 == ((5i32))) { 154 } else { if (__case_662 == ((14i32))) { 155 } else { if (__case_662 == ((15i32))) { 172 } else { if (__case_662 == ((16i32))) || (__case_662 == ((17i32))) || (__case_662 == ((18i32))) || (__case_662 == ((19i32))) || (__case_662 == ((20i32))) || (__case_662 == ((21i32))) || (__case_662 == ((22i32))) || (__case_662 == ((23i32))) || (__case_662 == ((24i32))) || (__case_662 == ((27i32))) || (__case_662 == ((26i32))) || (__case_662 == ((29i32))) || (__case_662 == ((28i32))) || (__case_662 == ((30i32))) || (__case_662 == ((31i32))) { 200 } else { if (__case_662 == ((25i32))) { 212 } else { 213 } } } } } } } } } } } } } } } };
+                    let __case_662: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_662 {
+                    0i32 | 1i32 | 13i32 => 44,
+                    2i32 => 50,
+                    3i32 => 64,
+                    8i32 => 81,
+                    10i32 => 107,
+                    11i32 => 117,
+                    9i32 => 124,
+                    6i32 => 133,
+                    12i32 => 135,
+                    7i32 => 147,
+                    4i32 => 149,
+                    5i32 => 154,
+                    14i32 => 155,
+                    15i32 => 172,
+                    16i32 | 17i32 | 18i32 | 19i32 | 20i32 | 21i32 | 22i32 | 23i32 | 24i32 | 27i32 | 26i32 | 29i32 | 28i32 | 30i32 | 31i32 => 200,
+                    25i32 => 212,
+                    _ => 213,
+                    };
                 }
                 215 => {
                     if ((p_p) >= (self.v_himemmin)) { __pc = 4; } else { __pc = 214; }
@@ -4488,7 +4609,12 @@ impl ProgramState {
                     { let __arg_691: i32 = (1294i32); self.fn_confusion(host, __arg_691);  }; __pc = 17;
                 }
                 24 => {
-                    let __case_692: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1(); __pc = if (__case_692 == ((0i32))) { 18 } else { if (__case_692 == ((1i32))) || (__case_692 == ((3i32))) { 21 } else { if (__case_692 == ((2i32))) || (__case_692 == ((4i32))) { 22 } else { 23 } } };
+                    let __case_692: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1(); __pc = match __case_692 {
+                    0i32 => 18,
+                    1i32 | 3i32 => 21,
+                    2i32 | 4i32 => 22,
+                    _ => 23,
+                    };
                 }
                 25 => {
                     { let __arg_693: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); self.fn_flushnodelist(host, __arg_693);  }; __pc = 7;
@@ -4581,7 +4707,24 @@ impl ProgramState {
                     { let __arg_725: i32 = (352i32); self.fn_confusion(host, __arg_725);  }; __pc = 7;
                 }
                 62 => {
-                    let __case_726: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_726 == ((0i32))) || (__case_726 == ((1i32))) || (__case_726 == ((13i32))) { 10 } else { if (__case_726 == ((2i32))) { 12 } else { if (__case_726 == ((3i32))) { 16 } else { if (__case_726 == ((8i32))) { 24 } else { if (__case_726 == ((10i32))) { 29 } else { if (__case_726 == ((11i32))) || (__case_726 == ((9i32))) || (__case_726 == ((12i32))) { 7 } else { if (__case_726 == ((6i32))) { 30 } else { if (__case_726 == ((4i32))) { 31 } else { if (__case_726 == ((7i32))) { 33 } else { if (__case_726 == ((5i32))) { 34 } else { if (__case_726 == ((14i32))) { 36 } else { if (__case_726 == ((15i32))) { 42 } else { if (__case_726 == ((16i32))) || (__case_726 == ((17i32))) || (__case_726 == ((18i32))) || (__case_726 == ((19i32))) || (__case_726 == ((20i32))) || (__case_726 == ((21i32))) || (__case_726 == ((22i32))) || (__case_726 == ((23i32))) || (__case_726 == ((24i32))) || (__case_726 == ((27i32))) || (__case_726 == ((26i32))) || (__case_726 == ((29i32))) || (__case_726 == ((28i32))) { 54 } else { if (__case_726 == ((30i32))) || (__case_726 == ((31i32))) { 56 } else { if (__case_726 == ((25i32))) { 60 } else { 61 } } } } } } } } } } } } } } };
+                    let __case_726: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_726 {
+                    0i32 | 1i32 | 13i32 => 10,
+                    2i32 => 12,
+                    3i32 => 16,
+                    8i32 => 24,
+                    10i32 => 29,
+                    11i32 | 9i32 | 12i32 => 7,
+                    6i32 => 30,
+                    4i32 => 31,
+                    7i32 => 33,
+                    5i32 => 34,
+                    14i32 => 36,
+                    15i32 => 42,
+                    16i32 | 17i32 | 18i32 | 19i32 | 20i32 | 21i32 | 22i32 | 23i32 | 24i32 | 27i32 | 26i32 | 29i32 | 28i32 => 54,
+                    30i32 | 31i32 => 56,
+                    25i32 => 60,
+                    _ => 61,
+                    };
                 }
                 64 => {
                     l_q = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh();
@@ -4606,97 +4749,114 @@ impl ProgramState {
                 l_r = self.fn_getavail(host);
             } else {
                 let __case_727: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0();
-                if (__case_727 == ((0i32))) || (__case_727 == ((1i32))) || (__case_727 == ((13i32))) {
-                    {
-                        l_r = { let __arg_728: i32 = (7i32); let __call_729 = self.fn_getnode(host, __arg_728);  __call_729 };
-                        self.v_mem[(((((l_r).wrapping_add((6i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((6i32)))) as i64) - (0i64)) as usize]).clone();
-                        self.v_mem[(((((l_r).wrapping_add((5i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize]).clone();
-                        let __val_732: i32 = { let __arg_730: i32 = self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_731 = self.fn_copynodelist(host, __arg_730);  __call_731 };
-                        self.v_mem[(((((l_r).wrapping_add((5i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_732);
-                        l_words = (5i32);
-                    }
-                } else if (__case_727 == ((2i32))) {
-                    {
-                        l_r = { let __arg_733: i32 = (4i32); let __call_734 = self.fn_getnode(host, __arg_733);  __call_734 };
-                        l_words = (4i32);
-                    }
-                } else if (__case_727 == ((3i32))) {
-                    {
-                        l_r = { let __arg_735: i32 = (5i32); let __call_736 = self.fn_getnode(host, __arg_735);  __call_736 };
-                        self.v_mem[(((((l_r).wrapping_add((4i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize]).clone();
-                        let __val_737: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].get_hh_rh()).wrapping_add((1i32)));
-                        self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].set_hh_rh(__val_737);
-                        let __val_740: i32 = { let __arg_738: i32 = self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_hh_lh(); let __call_739 = self.fn_copynodelist(host, __arg_738);  __call_739 };
-                        self.v_mem[(((((l_r).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_740);
-                        l_words = (4i32);
-                    }
-                } else if (__case_727 == ((8i32))) {
-                    let __case_741: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1();
-                    if (__case_741 == ((0i32))) {
+                match __case_727 {
+                    0i32 | 1i32 | 13i32 => {
                         {
-                            l_r = { let __arg_742: i32 = (3i32); let __call_743 = self.fn_getnode(host, __arg_742);  __call_743 };
-                            l_words = (3i32);
+                            l_r = { let __arg_728: i32 = (7i32); let __call_729 = self.fn_getnode(host, __arg_728);  __call_729 };
+                            self.v_mem[(((((l_r).wrapping_add((6i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((6i32)))) as i64) - (0i64)) as usize]).clone();
+                            self.v_mem[(((((l_r).wrapping_add((5i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize]).clone();
+                            let __val_732: i32 = { let __arg_730: i32 = self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_731 = self.fn_copynodelist(host, __arg_730);  __call_731 };
+                            self.v_mem[(((((l_r).wrapping_add((5i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_732);
+                            l_words = (5i32);
                         }
-                    } else if (__case_741 == ((1i32))) || (__case_741 == ((3i32))) {
+                    }
+                    2i32 => {
                         {
-                            l_r = { let __arg_744: i32 = (2i32); let __call_745 = self.fn_getnode(host, __arg_744);  __call_745 };
-                            let __val_746: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].get_hh_lh()).wrapping_add((1i32)));
-                            self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].set_hh_lh(__val_746);
+                            l_r = { let __arg_733: i32 = (4i32); let __call_734 = self.fn_getnode(host, __arg_733);  __call_734 };
+                            l_words = (4i32);
+                        }
+                    }
+                    3i32 => {
+                        {
+                            l_r = { let __arg_735: i32 = (5i32); let __call_736 = self.fn_getnode(host, __arg_735);  __call_736 };
+                            self.v_mem[(((((l_r).wrapping_add((4i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize]).clone();
+                            let __val_737: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].get_hh_rh()).wrapping_add((1i32)));
+                            self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].set_hh_rh(__val_737);
+                            let __val_740: i32 = { let __arg_738: i32 = self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_hh_lh(); let __call_739 = self.fn_copynodelist(host, __arg_738);  __call_739 };
+                            self.v_mem[(((((l_r).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_740);
+                            l_words = (4i32);
+                        }
+                    }
+                    8i32 => {
+                        let __case_741: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1();
+                        match __case_741 {
+                            0i32 => {
+                                {
+                                    l_r = { let __arg_742: i32 = (3i32); let __call_743 = self.fn_getnode(host, __arg_742);  __call_743 };
+                                    l_words = (3i32);
+                                }
+                            }
+                            1i32 | 3i32 => {
+                                {
+                                    l_r = { let __arg_744: i32 = (2i32); let __call_745 = self.fn_getnode(host, __arg_744);  __call_745 };
+                                    let __val_746: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].get_hh_lh()).wrapping_add((1i32)));
+                                    self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].set_hh_lh(__val_746);
+                                    l_words = (2i32);
+                                }
+                            }
+                            2i32 | 4i32 => {
+                                {
+                                    l_r = { let __arg_747: i32 = (2i32); let __call_748 = self.fn_getnode(host, __arg_747);  __call_748 };
+                                    l_words = (2i32);
+                                }
+                            }
+                            _ => {
+                                { let __arg_749: i32 = (1293i32); self.fn_confusion(host, __arg_749);  };
+                            }
+                        }
+                    }
+                    10i32 => {
+                        {
+                            l_r = { let __arg_750: i32 = (2i32); let __call_751 = self.fn_getnode(host, __arg_750);  __call_751 };
+                            let __val_752: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh()) as i64) - (0i64)) as usize].get_hh_rh()).wrapping_add((1i32)));
+                            self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh()) as i64) - (0i64)) as usize].set_hh_rh(__val_752);
+                            let __val_753: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_753);
+                            let __val_756: i32 = { let __arg_754: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_755 = self.fn_copynodelist(host, __arg_754);  __call_755 };
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_756);
+                        }
+                    }
+                    11i32 | 9i32 | 12i32 => {
+                        {
+                            l_r = { let __arg_757: i32 = (2i32); let __call_758 = self.fn_getnode(host, __arg_757);  __call_758 };
                             l_words = (2i32);
                         }
-                    } else if (__case_741 == ((2i32))) || (__case_741 == ((4i32))) {
+                    }
+                    6i32 => {
                         {
-                            l_r = { let __arg_747: i32 = (2i32); let __call_748 = self.fn_getnode(host, __arg_747);  __call_748 };
+                            l_r = { let __arg_759: i32 = (2i32); let __call_760 = self.fn_getnode(host, __arg_759);  __call_760 };
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize]).clone();
+                            let __val_763: i32 = { let __arg_761: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_762 = self.fn_copynodelist(host, __arg_761);  __call_762 };
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_763);
+                        }
+                    }
+                    7i32 => {
+                        {
+                            l_r = { let __arg_764: i32 = (2i32); let __call_765 = self.fn_getnode(host, __arg_764);  __call_765 };
+                            let __val_768: i32 = { let __arg_766: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh(); let __call_767 = self.fn_copynodelist(host, __arg_766);  __call_767 };
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_768);
+                            let __val_771: i32 = { let __arg_769: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_770 = self.fn_copynodelist(host, __arg_769);  __call_770 };
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_771);
+                        }
+                    }
+                    4i32 => {
+                        {
+                            l_r = { let __arg_772: i32 = (2i32); let __call_773 = self.fn_getnode(host, __arg_772);  __call_773 };
+                            let __val_774: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].get_hh_lh()).wrapping_add((1i32)));
+                            self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh_lh(__val_774);
                             l_words = (2i32);
                         }
-                    } else {
-                        { let __arg_749: i32 = (1293i32); self.fn_confusion(host, __arg_749);  };
                     }
-                } else if (__case_727 == ((10i32))) {
-                    {
-                        l_r = { let __arg_750: i32 = (2i32); let __call_751 = self.fn_getnode(host, __arg_750);  __call_751 };
-                        let __val_752: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh()) as i64) - (0i64)) as usize].get_hh_rh()).wrapping_add((1i32)));
-                        self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh()) as i64) - (0i64)) as usize].set_hh_rh(__val_752);
-                        let __val_753: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_753);
-                        let __val_756: i32 = { let __arg_754: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_755 = self.fn_copynodelist(host, __arg_754);  __call_755 };
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_756);
+                    5i32 => {
+                        {
+                            l_r = { let __arg_775: i32 = (2i32); let __call_776 = self.fn_getnode(host, __arg_775);  __call_776 };
+                            let __val_779: i32 = { let __arg_777: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int(); let __call_778 = self.fn_copynodelist(host, __arg_777);  __call_778 };
+                            self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_779);
+                        }
                     }
-                } else if (__case_727 == ((11i32))) || (__case_727 == ((9i32))) || (__case_727 == ((12i32))) {
-                    {
-                        l_r = { let __arg_757: i32 = (2i32); let __call_758 = self.fn_getnode(host, __arg_757);  __call_758 };
-                        l_words = (2i32);
+                    _ => {
+                        { let __arg_780: i32 = (353i32); self.fn_confusion(host, __arg_780);  };
                     }
-                } else if (__case_727 == ((6i32))) {
-                    {
-                        l_r = { let __arg_759: i32 = (2i32); let __call_760 = self.fn_getnode(host, __arg_759);  __call_760 };
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize] = (self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize]).clone();
-                        let __val_763: i32 = { let __arg_761: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_762 = self.fn_copynodelist(host, __arg_761);  __call_762 };
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_763);
-                    }
-                } else if (__case_727 == ((7i32))) {
-                    {
-                        l_r = { let __arg_764: i32 = (2i32); let __call_765 = self.fn_getnode(host, __arg_764);  __call_765 };
-                        let __val_768: i32 = { let __arg_766: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh(); let __call_767 = self.fn_copynodelist(host, __arg_766);  __call_767 };
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_768);
-                        let __val_771: i32 = { let __arg_769: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); let __call_770 = self.fn_copynodelist(host, __arg_769);  __call_770 };
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_771);
-                    }
-                } else if (__case_727 == ((4i32))) {
-                    {
-                        l_r = { let __arg_772: i32 = (2i32); let __call_773 = self.fn_getnode(host, __arg_772);  __call_773 };
-                        let __val_774: i32 = ((self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].get_hh_lh()).wrapping_add((1i32)));
-                        self.v_mem[(((self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh_lh(__val_774);
-                        l_words = (2i32);
-                    }
-                } else if (__case_727 == ((5i32))) {
-                    {
-                        l_r = { let __arg_775: i32 = (2i32); let __call_776 = self.fn_getnode(host, __arg_775);  __call_776 };
-                        let __val_779: i32 = { let __arg_777: i32 = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int(); let __call_778 = self.fn_copynodelist(host, __arg_777);  __call_778 };
-                        self.v_mem[(((((l_r).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_779);
-                    }
-                } else {
-                    { let __arg_780: i32 = (353i32); self.fn_confusion(host, __arg_780);  };
                 }
             }
             while ((l_words) > ((0i32))) {
@@ -4724,24 +4884,34 @@ impl ProgramState {
     fn fn_printmode(&mut self, host: &mut runtime::Session, mut p_m: i32) {
         if ((p_m) > ((0i32))) {
             let __case_784: i32 = ((p_m) / ((101i32)));
-            if (__case_784 == ((0i32))) {
-                { let __arg_785: i32 = (354i32); self.fn_print(host, __arg_785);  };
-            } else if (__case_784 == ((1i32))) {
-                { let __arg_786: i32 = (355i32); self.fn_print(host, __arg_786);  };
-            } else if (__case_784 == ((2i32))) {
-                { let __arg_787: i32 = (356i32); self.fn_print(host, __arg_787);  };
+            match __case_784 {
+                0i32 => {
+                    { let __arg_785: i32 = (354i32); self.fn_print(host, __arg_785);  };
+                }
+                1i32 => {
+                    { let __arg_786: i32 = (355i32); self.fn_print(host, __arg_786);  };
+                }
+                2i32 => {
+                    { let __arg_787: i32 = (356i32); self.fn_print(host, __arg_787);  };
+                }
+                _ => {}
             }
         } else {
             if ((p_m) == ((0i32))) {
                 { let __arg_788: i32 = (357i32); self.fn_print(host, __arg_788);  };
             } else {
                 let __case_789: i32 = ((((p_m).wrapping_neg())) / ((101i32)));
-                if (__case_789 == ((0i32))) {
-                    { let __arg_790: i32 = (358i32); self.fn_print(host, __arg_790);  };
-                } else if (__case_789 == ((1i32))) {
-                    { let __arg_791: i32 = (359i32); self.fn_print(host, __arg_791);  };
-                } else if (__case_789 == ((2i32))) {
-                    { let __arg_792: i32 = (342i32); self.fn_print(host, __arg_792);  };
+                match __case_789 {
+                    0i32 => {
+                        { let __arg_790: i32 = (358i32); self.fn_print(host, __arg_790);  };
+                    }
+                    1i32 => {
+                        { let __arg_791: i32 = (359i32); self.fn_print(host, __arg_791);  };
+                    }
+                    2i32 => {
+                        { let __arg_792: i32 = (342i32); self.fn_print(host, __arg_792);  };
+                    }
+                    _ => {}
                 }
             }
         }
@@ -4857,39 +5027,44 @@ impl ProgramState {
             }
             { let __arg_829: i32 = self.v_mem[(((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_headfield) as i64) - (0i64)) as usize].get_hh_rh(); self.fn_showbox(host, __arg_829);  };
             let __case_830: i32 = ((((l_m).wrapping_abs())) / ((101i32)));
-            if (__case_830 == ((0i32))) {
-                {
-                    { let __arg_831: i32 = (368i32); self.fn_printnl(host, __arg_831);  };
-                    if ((l_a.get_int()) <= ((((65536000i32)).wrapping_neg()))) {
-                        { let __arg_832: i32 = (369i32); self.fn_print(host, __arg_832);  };
-                    } else {
-                        { let __arg_833: i32 = l_a.get_int(); self.fn_printscaled(host, __arg_833);  };
-                    }
-                    if ((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield) != ((0i32))) {
-                        { let __arg_834: i32 = (370i32); self.fn_print(host, __arg_834);  };
-                        { let __arg_835: i32 = self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield; self.fn_printint(host, __arg_835);  };
-                        { let __arg_836: i32 = (371i32); self.fn_print(host, __arg_836);  };
-                        if ((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield) != ((1i32))) {
-                            { let __arg_837: i32 = (115i32); self.fn_printchar(host, __arg_837);  };
+            match __case_830 {
+                0i32 => {
+                    {
+                        { let __arg_831: i32 = (368i32); self.fn_printnl(host, __arg_831);  };
+                        if ((l_a.get_int()) <= ((((65536000i32)).wrapping_neg()))) {
+                            { let __arg_832: i32 = (369i32); self.fn_print(host, __arg_832);  };
+                        } else {
+                            { let __arg_833: i32 = l_a.get_int(); self.fn_printscaled(host, __arg_833);  };
+                        }
+                        if ((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield) != ((0i32))) {
+                            { let __arg_834: i32 = (370i32); self.fn_print(host, __arg_834);  };
+                            { let __arg_835: i32 = self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield; self.fn_printint(host, __arg_835);  };
+                            { let __arg_836: i32 = (371i32); self.fn_print(host, __arg_836);  };
+                            if ((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield) != ((1i32))) {
+                                { let __arg_837: i32 = (115i32); self.fn_printchar(host, __arg_837);  };
+                            }
                         }
                     }
                 }
-            } else if (__case_830 == ((1i32))) {
-                {
-                    { let __arg_838: i32 = (372i32); self.fn_printnl(host, __arg_838);  };
-                    { let __arg_839: i32 = l_a.get_hh_lh(); self.fn_printint(host, __arg_839);  };
-                    if ((l_m) > ((0i32))) {
-                        if ((l_a.get_hh_rh()) > ((0i32))) {
-                            { let __arg_840: i32 = (373i32); self.fn_print(host, __arg_840);  };
-                            { let __arg_841: i32 = l_a.get_hh_rh(); self.fn_printint(host, __arg_841);  };
+                1i32 => {
+                    {
+                        { let __arg_838: i32 = (372i32); self.fn_printnl(host, __arg_838);  };
+                        { let __arg_839: i32 = l_a.get_hh_lh(); self.fn_printint(host, __arg_839);  };
+                        if ((l_m) > ((0i32))) {
+                            if ((l_a.get_hh_rh()) > ((0i32))) {
+                                { let __arg_840: i32 = (373i32); self.fn_print(host, __arg_840);  };
+                                { let __arg_841: i32 = l_a.get_hh_rh(); self.fn_printint(host, __arg_841);  };
+                            }
                         }
                     }
                 }
-            } else if (__case_830 == ((2i32))) {
-                if ((l_a.get_int()) != ((0i32))) {
-                    { let __arg_842: i32 = (374i32); self.fn_print(host, __arg_842);  };
-                    { let __arg_843: i32 = l_a.get_int(); self.fn_showbox(host, __arg_843);  };
+                2i32 => {
+                    if ((l_a.get_int()) != ((0i32))) {
+                        { let __arg_842: i32 = (374i32); self.fn_print(host, __arg_842);  };
+                        { let __arg_843: i32 = l_a.get_int(); self.fn_showbox(host, __arg_843);  };
+                    }
                 }
+                _ => {}
             }
             l_p = (l_p).wrapping_sub(1);
         }
@@ -4897,118 +5072,175 @@ impl ProgramState {
 
     fn fn_printparam(&mut self, host: &mut runtime::Session, mut p_n: i32) {
         let __case_844: i32 = p_n;
-        if (__case_844 == ((0i32))) {
-            { let __arg_845: i32 = (419i32); self.fn_printesc(host, __arg_845);  };
-        } else if (__case_844 == ((1i32))) {
-            { let __arg_846: i32 = (420i32); self.fn_printesc(host, __arg_846);  };
-        } else if (__case_844 == ((2i32))) {
-            { let __arg_847: i32 = (421i32); self.fn_printesc(host, __arg_847);  };
-        } else if (__case_844 == ((3i32))) {
-            { let __arg_848: i32 = (422i32); self.fn_printesc(host, __arg_848);  };
-        } else if (__case_844 == ((4i32))) {
-            { let __arg_849: i32 = (423i32); self.fn_printesc(host, __arg_849);  };
-        } else if (__case_844 == ((5i32))) {
-            { let __arg_850: i32 = (424i32); self.fn_printesc(host, __arg_850);  };
-        } else if (__case_844 == ((6i32))) {
-            { let __arg_851: i32 = (425i32); self.fn_printesc(host, __arg_851);  };
-        } else if (__case_844 == ((7i32))) {
-            { let __arg_852: i32 = (426i32); self.fn_printesc(host, __arg_852);  };
-        } else if (__case_844 == ((8i32))) {
-            { let __arg_853: i32 = (427i32); self.fn_printesc(host, __arg_853);  };
-        } else if (__case_844 == ((9i32))) {
-            { let __arg_854: i32 = (428i32); self.fn_printesc(host, __arg_854);  };
-        } else if (__case_844 == ((10i32))) {
-            { let __arg_855: i32 = (429i32); self.fn_printesc(host, __arg_855);  };
-        } else if (__case_844 == ((11i32))) {
-            { let __arg_856: i32 = (430i32); self.fn_printesc(host, __arg_856);  };
-        } else if (__case_844 == ((12i32))) {
-            { let __arg_857: i32 = (431i32); self.fn_printesc(host, __arg_857);  };
-        } else if (__case_844 == ((13i32))) {
-            { let __arg_858: i32 = (432i32); self.fn_printesc(host, __arg_858);  };
-        } else if (__case_844 == ((14i32))) {
-            { let __arg_859: i32 = (433i32); self.fn_printesc(host, __arg_859);  };
-        } else if (__case_844 == ((15i32))) {
-            { let __arg_860: i32 = (434i32); self.fn_printesc(host, __arg_860);  };
-        } else if (__case_844 == ((16i32))) {
-            { let __arg_861: i32 = (435i32); self.fn_printesc(host, __arg_861);  };
-        } else if (__case_844 == ((17i32))) {
-            { let __arg_862: i32 = (436i32); self.fn_printesc(host, __arg_862);  };
-        } else if (__case_844 == ((18i32))) {
-            { let __arg_863: i32 = (437i32); self.fn_printesc(host, __arg_863);  };
-        } else if (__case_844 == ((19i32))) {
-            { let __arg_864: i32 = (438i32); self.fn_printesc(host, __arg_864);  };
-        } else if (__case_844 == ((20i32))) {
-            { let __arg_865: i32 = (439i32); self.fn_printesc(host, __arg_865);  };
-        } else if (__case_844 == ((21i32))) {
-            { let __arg_866: i32 = (440i32); self.fn_printesc(host, __arg_866);  };
-        } else if (__case_844 == ((22i32))) {
-            { let __arg_867: i32 = (441i32); self.fn_printesc(host, __arg_867);  };
-        } else if (__case_844 == ((23i32))) {
-            { let __arg_868: i32 = (442i32); self.fn_printesc(host, __arg_868);  };
-        } else if (__case_844 == ((24i32))) {
-            { let __arg_869: i32 = (443i32); self.fn_printesc(host, __arg_869);  };
-        } else if (__case_844 == ((25i32))) {
-            { let __arg_870: i32 = (444i32); self.fn_printesc(host, __arg_870);  };
-        } else if (__case_844 == ((26i32))) {
-            { let __arg_871: i32 = (445i32); self.fn_printesc(host, __arg_871);  };
-        } else if (__case_844 == ((27i32))) {
-            { let __arg_872: i32 = (446i32); self.fn_printesc(host, __arg_872);  };
-        } else if (__case_844 == ((28i32))) {
-            { let __arg_873: i32 = (447i32); self.fn_printesc(host, __arg_873);  };
-        } else if (__case_844 == ((29i32))) {
-            { let __arg_874: i32 = (448i32); self.fn_printesc(host, __arg_874);  };
-        } else if (__case_844 == ((30i32))) {
-            { let __arg_875: i32 = (449i32); self.fn_printesc(host, __arg_875);  };
-        } else if (__case_844 == ((31i32))) {
-            { let __arg_876: i32 = (450i32); self.fn_printesc(host, __arg_876);  };
-        } else if (__case_844 == ((32i32))) {
-            { let __arg_877: i32 = (451i32); self.fn_printesc(host, __arg_877);  };
-        } else if (__case_844 == ((33i32))) {
-            { let __arg_878: i32 = (452i32); self.fn_printesc(host, __arg_878);  };
-        } else if (__case_844 == ((34i32))) {
-            { let __arg_879: i32 = (453i32); self.fn_printesc(host, __arg_879);  };
-        } else if (__case_844 == ((35i32))) {
-            { let __arg_880: i32 = (454i32); self.fn_printesc(host, __arg_880);  };
-        } else if (__case_844 == ((36i32))) {
-            { let __arg_881: i32 = (455i32); self.fn_printesc(host, __arg_881);  };
-        } else if (__case_844 == ((37i32))) {
-            { let __arg_882: i32 = (456i32); self.fn_printesc(host, __arg_882);  };
-        } else if (__case_844 == ((38i32))) {
-            { let __arg_883: i32 = (457i32); self.fn_printesc(host, __arg_883);  };
-        } else if (__case_844 == ((39i32))) {
-            { let __arg_884: i32 = (458i32); self.fn_printesc(host, __arg_884);  };
-        } else if (__case_844 == ((40i32))) {
-            { let __arg_885: i32 = (459i32); self.fn_printesc(host, __arg_885);  };
-        } else if (__case_844 == ((41i32))) {
-            { let __arg_886: i32 = (460i32); self.fn_printesc(host, __arg_886);  };
-        } else if (__case_844 == ((42i32))) {
-            { let __arg_887: i32 = (461i32); self.fn_printesc(host, __arg_887);  };
-        } else if (__case_844 == ((43i32))) {
-            { let __arg_888: i32 = (462i32); self.fn_printesc(host, __arg_888);  };
-        } else if (__case_844 == ((44i32))) {
-            { let __arg_889: i32 = (463i32); self.fn_printesc(host, __arg_889);  };
-        } else if (__case_844 == ((45i32))) {
-            { let __arg_890: i32 = (464i32); self.fn_printesc(host, __arg_890);  };
-        } else if (__case_844 == ((46i32))) {
-            { let __arg_891: i32 = (465i32); self.fn_printesc(host, __arg_891);  };
-        } else if (__case_844 == ((47i32))) {
-            { let __arg_892: i32 = (466i32); self.fn_printesc(host, __arg_892);  };
-        } else if (__case_844 == ((48i32))) {
-            { let __arg_893: i32 = (467i32); self.fn_printesc(host, __arg_893);  };
-        } else if (__case_844 == ((49i32))) {
-            { let __arg_894: i32 = (468i32); self.fn_printesc(host, __arg_894);  };
-        } else if (__case_844 == ((50i32))) {
-            { let __arg_895: i32 = (469i32); self.fn_printesc(host, __arg_895);  };
-        } else if (__case_844 == ((51i32))) {
-            { let __arg_896: i32 = (470i32); self.fn_printesc(host, __arg_896);  };
-        } else if (__case_844 == ((52i32))) {
-            { let __arg_897: i32 = (471i32); self.fn_printesc(host, __arg_897);  };
-        } else if (__case_844 == ((53i32))) {
-            { let __arg_898: i32 = (472i32); self.fn_printesc(host, __arg_898);  };
-        } else if (__case_844 == ((54i32))) {
-            { let __arg_899: i32 = (473i32); self.fn_printesc(host, __arg_899);  };
-        } else {
-            { let __arg_900: i32 = (474i32); self.fn_print(host, __arg_900);  };
+        match __case_844 {
+            0i32 => {
+                { let __arg_845: i32 = (419i32); self.fn_printesc(host, __arg_845);  };
+            }
+            1i32 => {
+                { let __arg_846: i32 = (420i32); self.fn_printesc(host, __arg_846);  };
+            }
+            2i32 => {
+                { let __arg_847: i32 = (421i32); self.fn_printesc(host, __arg_847);  };
+            }
+            3i32 => {
+                { let __arg_848: i32 = (422i32); self.fn_printesc(host, __arg_848);  };
+            }
+            4i32 => {
+                { let __arg_849: i32 = (423i32); self.fn_printesc(host, __arg_849);  };
+            }
+            5i32 => {
+                { let __arg_850: i32 = (424i32); self.fn_printesc(host, __arg_850);  };
+            }
+            6i32 => {
+                { let __arg_851: i32 = (425i32); self.fn_printesc(host, __arg_851);  };
+            }
+            7i32 => {
+                { let __arg_852: i32 = (426i32); self.fn_printesc(host, __arg_852);  };
+            }
+            8i32 => {
+                { let __arg_853: i32 = (427i32); self.fn_printesc(host, __arg_853);  };
+            }
+            9i32 => {
+                { let __arg_854: i32 = (428i32); self.fn_printesc(host, __arg_854);  };
+            }
+            10i32 => {
+                { let __arg_855: i32 = (429i32); self.fn_printesc(host, __arg_855);  };
+            }
+            11i32 => {
+                { let __arg_856: i32 = (430i32); self.fn_printesc(host, __arg_856);  };
+            }
+            12i32 => {
+                { let __arg_857: i32 = (431i32); self.fn_printesc(host, __arg_857);  };
+            }
+            13i32 => {
+                { let __arg_858: i32 = (432i32); self.fn_printesc(host, __arg_858);  };
+            }
+            14i32 => {
+                { let __arg_859: i32 = (433i32); self.fn_printesc(host, __arg_859);  };
+            }
+            15i32 => {
+                { let __arg_860: i32 = (434i32); self.fn_printesc(host, __arg_860);  };
+            }
+            16i32 => {
+                { let __arg_861: i32 = (435i32); self.fn_printesc(host, __arg_861);  };
+            }
+            17i32 => {
+                { let __arg_862: i32 = (436i32); self.fn_printesc(host, __arg_862);  };
+            }
+            18i32 => {
+                { let __arg_863: i32 = (437i32); self.fn_printesc(host, __arg_863);  };
+            }
+            19i32 => {
+                { let __arg_864: i32 = (438i32); self.fn_printesc(host, __arg_864);  };
+            }
+            20i32 => {
+                { let __arg_865: i32 = (439i32); self.fn_printesc(host, __arg_865);  };
+            }
+            21i32 => {
+                { let __arg_866: i32 = (440i32); self.fn_printesc(host, __arg_866);  };
+            }
+            22i32 => {
+                { let __arg_867: i32 = (441i32); self.fn_printesc(host, __arg_867);  };
+            }
+            23i32 => {
+                { let __arg_868: i32 = (442i32); self.fn_printesc(host, __arg_868);  };
+            }
+            24i32 => {
+                { let __arg_869: i32 = (443i32); self.fn_printesc(host, __arg_869);  };
+            }
+            25i32 => {
+                { let __arg_870: i32 = (444i32); self.fn_printesc(host, __arg_870);  };
+            }
+            26i32 => {
+                { let __arg_871: i32 = (445i32); self.fn_printesc(host, __arg_871);  };
+            }
+            27i32 => {
+                { let __arg_872: i32 = (446i32); self.fn_printesc(host, __arg_872);  };
+            }
+            28i32 => {
+                { let __arg_873: i32 = (447i32); self.fn_printesc(host, __arg_873);  };
+            }
+            29i32 => {
+                { let __arg_874: i32 = (448i32); self.fn_printesc(host, __arg_874);  };
+            }
+            30i32 => {
+                { let __arg_875: i32 = (449i32); self.fn_printesc(host, __arg_875);  };
+            }
+            31i32 => {
+                { let __arg_876: i32 = (450i32); self.fn_printesc(host, __arg_876);  };
+            }
+            32i32 => {
+                { let __arg_877: i32 = (451i32); self.fn_printesc(host, __arg_877);  };
+            }
+            33i32 => {
+                { let __arg_878: i32 = (452i32); self.fn_printesc(host, __arg_878);  };
+            }
+            34i32 => {
+                { let __arg_879: i32 = (453i32); self.fn_printesc(host, __arg_879);  };
+            }
+            35i32 => {
+                { let __arg_880: i32 = (454i32); self.fn_printesc(host, __arg_880);  };
+            }
+            36i32 => {
+                { let __arg_881: i32 = (455i32); self.fn_printesc(host, __arg_881);  };
+            }
+            37i32 => {
+                { let __arg_882: i32 = (456i32); self.fn_printesc(host, __arg_882);  };
+            }
+            38i32 => {
+                { let __arg_883: i32 = (457i32); self.fn_printesc(host, __arg_883);  };
+            }
+            39i32 => {
+                { let __arg_884: i32 = (458i32); self.fn_printesc(host, __arg_884);  };
+            }
+            40i32 => {
+                { let __arg_885: i32 = (459i32); self.fn_printesc(host, __arg_885);  };
+            }
+            41i32 => {
+                { let __arg_886: i32 = (460i32); self.fn_printesc(host, __arg_886);  };
+            }
+            42i32 => {
+                { let __arg_887: i32 = (461i32); self.fn_printesc(host, __arg_887);  };
+            }
+            43i32 => {
+                { let __arg_888: i32 = (462i32); self.fn_printesc(host, __arg_888);  };
+            }
+            44i32 => {
+                { let __arg_889: i32 = (463i32); self.fn_printesc(host, __arg_889);  };
+            }
+            45i32 => {
+                { let __arg_890: i32 = (464i32); self.fn_printesc(host, __arg_890);  };
+            }
+            46i32 => {
+                { let __arg_891: i32 = (465i32); self.fn_printesc(host, __arg_891);  };
+            }
+            47i32 => {
+                { let __arg_892: i32 = (466i32); self.fn_printesc(host, __arg_892);  };
+            }
+            48i32 => {
+                { let __arg_893: i32 = (467i32); self.fn_printesc(host, __arg_893);  };
+            }
+            49i32 => {
+                { let __arg_894: i32 = (468i32); self.fn_printesc(host, __arg_894);  };
+            }
+            50i32 => {
+                { let __arg_895: i32 = (469i32); self.fn_printesc(host, __arg_895);  };
+            }
+            51i32 => {
+                { let __arg_896: i32 = (470i32); self.fn_printesc(host, __arg_896);  };
+            }
+            52i32 => {
+                { let __arg_897: i32 = (471i32); self.fn_printesc(host, __arg_897);  };
+            }
+            53i32 => {
+                { let __arg_898: i32 = (472i32); self.fn_printesc(host, __arg_898);  };
+            }
+            54i32 => {
+                { let __arg_899: i32 = (473i32); self.fn_printesc(host, __arg_899);  };
+            }
+            _ => {
+                { let __arg_900: i32 = (474i32); self.fn_print(host, __arg_900);  };
+            }
         }
     }
 
@@ -5047,758 +5279,1018 @@ impl ProgramState {
 
     fn fn_printlengthparam(&mut self, host: &mut runtime::Session, mut p_n: i32) {
         let __case_906: i32 = p_n;
-        if (__case_906 == ((0i32))) {
-            { let __arg_907: i32 = (477i32); self.fn_printesc(host, __arg_907);  };
-        } else if (__case_906 == ((1i32))) {
-            { let __arg_908: i32 = (478i32); self.fn_printesc(host, __arg_908);  };
-        } else if (__case_906 == ((2i32))) {
-            { let __arg_909: i32 = (479i32); self.fn_printesc(host, __arg_909);  };
-        } else if (__case_906 == ((3i32))) {
-            { let __arg_910: i32 = (480i32); self.fn_printesc(host, __arg_910);  };
-        } else if (__case_906 == ((4i32))) {
-            { let __arg_911: i32 = (481i32); self.fn_printesc(host, __arg_911);  };
-        } else if (__case_906 == ((5i32))) {
-            { let __arg_912: i32 = (482i32); self.fn_printesc(host, __arg_912);  };
-        } else if (__case_906 == ((6i32))) {
-            { let __arg_913: i32 = (483i32); self.fn_printesc(host, __arg_913);  };
-        } else if (__case_906 == ((7i32))) {
-            { let __arg_914: i32 = (484i32); self.fn_printesc(host, __arg_914);  };
-        } else if (__case_906 == ((8i32))) {
-            { let __arg_915: i32 = (485i32); self.fn_printesc(host, __arg_915);  };
-        } else if (__case_906 == ((9i32))) {
-            { let __arg_916: i32 = (486i32); self.fn_printesc(host, __arg_916);  };
-        } else if (__case_906 == ((10i32))) {
-            { let __arg_917: i32 = (487i32); self.fn_printesc(host, __arg_917);  };
-        } else if (__case_906 == ((11i32))) {
-            { let __arg_918: i32 = (488i32); self.fn_printesc(host, __arg_918);  };
-        } else if (__case_906 == ((12i32))) {
-            { let __arg_919: i32 = (489i32); self.fn_printesc(host, __arg_919);  };
-        } else if (__case_906 == ((13i32))) {
-            { let __arg_920: i32 = (490i32); self.fn_printesc(host, __arg_920);  };
-        } else if (__case_906 == ((14i32))) {
-            { let __arg_921: i32 = (491i32); self.fn_printesc(host, __arg_921);  };
-        } else if (__case_906 == ((15i32))) {
-            { let __arg_922: i32 = (492i32); self.fn_printesc(host, __arg_922);  };
-        } else if (__case_906 == ((16i32))) {
-            { let __arg_923: i32 = (493i32); self.fn_printesc(host, __arg_923);  };
-        } else if (__case_906 == ((17i32))) {
-            { let __arg_924: i32 = (494i32); self.fn_printesc(host, __arg_924);  };
-        } else if (__case_906 == ((18i32))) {
-            { let __arg_925: i32 = (495i32); self.fn_printesc(host, __arg_925);  };
-        } else if (__case_906 == ((19i32))) {
-            { let __arg_926: i32 = (496i32); self.fn_printesc(host, __arg_926);  };
-        } else if (__case_906 == ((20i32))) {
-            { let __arg_927: i32 = (497i32); self.fn_printesc(host, __arg_927);  };
-        } else {
-            { let __arg_928: i32 = (498i32); self.fn_print(host, __arg_928);  };
+        match __case_906 {
+            0i32 => {
+                { let __arg_907: i32 = (477i32); self.fn_printesc(host, __arg_907);  };
+            }
+            1i32 => {
+                { let __arg_908: i32 = (478i32); self.fn_printesc(host, __arg_908);  };
+            }
+            2i32 => {
+                { let __arg_909: i32 = (479i32); self.fn_printesc(host, __arg_909);  };
+            }
+            3i32 => {
+                { let __arg_910: i32 = (480i32); self.fn_printesc(host, __arg_910);  };
+            }
+            4i32 => {
+                { let __arg_911: i32 = (481i32); self.fn_printesc(host, __arg_911);  };
+            }
+            5i32 => {
+                { let __arg_912: i32 = (482i32); self.fn_printesc(host, __arg_912);  };
+            }
+            6i32 => {
+                { let __arg_913: i32 = (483i32); self.fn_printesc(host, __arg_913);  };
+            }
+            7i32 => {
+                { let __arg_914: i32 = (484i32); self.fn_printesc(host, __arg_914);  };
+            }
+            8i32 => {
+                { let __arg_915: i32 = (485i32); self.fn_printesc(host, __arg_915);  };
+            }
+            9i32 => {
+                { let __arg_916: i32 = (486i32); self.fn_printesc(host, __arg_916);  };
+            }
+            10i32 => {
+                { let __arg_917: i32 = (487i32); self.fn_printesc(host, __arg_917);  };
+            }
+            11i32 => {
+                { let __arg_918: i32 = (488i32); self.fn_printesc(host, __arg_918);  };
+            }
+            12i32 => {
+                { let __arg_919: i32 = (489i32); self.fn_printesc(host, __arg_919);  };
+            }
+            13i32 => {
+                { let __arg_920: i32 = (490i32); self.fn_printesc(host, __arg_920);  };
+            }
+            14i32 => {
+                { let __arg_921: i32 = (491i32); self.fn_printesc(host, __arg_921);  };
+            }
+            15i32 => {
+                { let __arg_922: i32 = (492i32); self.fn_printesc(host, __arg_922);  };
+            }
+            16i32 => {
+                { let __arg_923: i32 = (493i32); self.fn_printesc(host, __arg_923);  };
+            }
+            17i32 => {
+                { let __arg_924: i32 = (494i32); self.fn_printesc(host, __arg_924);  };
+            }
+            18i32 => {
+                { let __arg_925: i32 = (495i32); self.fn_printesc(host, __arg_925);  };
+            }
+            19i32 => {
+                { let __arg_926: i32 = (496i32); self.fn_printesc(host, __arg_926);  };
+            }
+            20i32 => {
+                { let __arg_927: i32 = (497i32); self.fn_printesc(host, __arg_927);  };
+            }
+            _ => {
+                { let __arg_928: i32 = (498i32); self.fn_print(host, __arg_928);  };
+            }
         }
     }
 
     fn fn_printcmdchr(&mut self, host: &mut runtime::Session, mut p_cmd: i32, mut p_chrcode: i32) {
         let __case_929: i32 = p_cmd;
-        if (__case_929 == ((1i32))) {
-            {
-                { let __arg_930: i32 = (556i32); self.fn_print(host, __arg_930);  };
-                { let __arg_931: i32 = p_chrcode; self.fn_print(host, __arg_931);  };
-            }
-        } else if (__case_929 == ((2i32))) {
-            {
-                { let __arg_932: i32 = (557i32); self.fn_print(host, __arg_932);  };
-                { let __arg_933: i32 = p_chrcode; self.fn_print(host, __arg_933);  };
-            }
-        } else if (__case_929 == ((3i32))) {
-            {
-                { let __arg_934: i32 = (558i32); self.fn_print(host, __arg_934);  };
-                { let __arg_935: i32 = p_chrcode; self.fn_print(host, __arg_935);  };
-            }
-        } else if (__case_929 == ((6i32))) {
-            {
-                { let __arg_936: i32 = (559i32); self.fn_print(host, __arg_936);  };
-                { let __arg_937: i32 = p_chrcode; self.fn_print(host, __arg_937);  };
-            }
-        } else if (__case_929 == ((7i32))) {
-            {
-                { let __arg_938: i32 = (560i32); self.fn_print(host, __arg_938);  };
-                { let __arg_939: i32 = p_chrcode; self.fn_print(host, __arg_939);  };
-            }
-        } else if (__case_929 == ((8i32))) {
-            {
-                { let __arg_940: i32 = (561i32); self.fn_print(host, __arg_940);  };
-                { let __arg_941: i32 = p_chrcode; self.fn_print(host, __arg_941);  };
-            }
-        } else if (__case_929 == ((9i32))) {
-            { let __arg_942: i32 = (562i32); self.fn_print(host, __arg_942);  };
-        } else if (__case_929 == ((10i32))) {
-            {
-                { let __arg_943: i32 = (563i32); self.fn_print(host, __arg_943);  };
-                { let __arg_944: i32 = p_chrcode; self.fn_print(host, __arg_944);  };
-            }
-        } else if (__case_929 == ((11i32))) {
-            {
-                { let __arg_945: i32 = (564i32); self.fn_print(host, __arg_945);  };
-                { let __arg_946: i32 = p_chrcode; self.fn_print(host, __arg_946);  };
-            }
-        } else if (__case_929 == ((12i32))) {
-            {
-                { let __arg_947: i32 = (565i32); self.fn_print(host, __arg_947);  };
-                { let __arg_948: i32 = p_chrcode; self.fn_print(host, __arg_948);  };
-            }
-        } else if (__case_929 == ((75i32))) || (__case_929 == ((76i32))) {
-            if ((p_chrcode) < ((2900i32))) {
-                { let __arg_949: i32 = ((p_chrcode).wrapping_sub((2882i32))); self.fn_printskipparam(host, __arg_949);  };
-            } else {
-                if ((p_chrcode) < ((3156i32))) {
-                    { let __arg_950: i32 = (394i32); self.fn_printesc(host, __arg_950);  };
-                    { let __arg_951: i32 = ((p_chrcode).wrapping_sub((2900i32))); self.fn_printint(host, __arg_951);  };
-                } else {
-                    { let __arg_952: i32 = (395i32); self.fn_printesc(host, __arg_952);  };
-                    { let __arg_953: i32 = ((p_chrcode).wrapping_sub((3156i32))); self.fn_printint(host, __arg_953);  };
+        match __case_929 {
+            1i32 => {
+                {
+                    { let __arg_930: i32 = (556i32); self.fn_print(host, __arg_930);  };
+                    { let __arg_931: i32 = p_chrcode; self.fn_print(host, __arg_931);  };
                 }
             }
-        } else if (__case_929 == ((72i32))) {
-            if ((p_chrcode) >= ((3422i32))) {
-                { let __arg_954: i32 = (406i32); self.fn_printesc(host, __arg_954);  };
-                { let __arg_955: i32 = ((p_chrcode).wrapping_sub((3422i32))); self.fn_printint(host, __arg_955);  };
-            } else {
-                let __case_956: i32 = p_chrcode;
-                if (__case_956 == ((3413i32))) {
-                    { let __arg_957: i32 = (397i32); self.fn_printesc(host, __arg_957);  };
-                } else if (__case_956 == ((3414i32))) {
-                    { let __arg_958: i32 = (398i32); self.fn_printesc(host, __arg_958);  };
-                } else if (__case_956 == ((3415i32))) {
-                    { let __arg_959: i32 = (399i32); self.fn_printesc(host, __arg_959);  };
-                } else if (__case_956 == ((3416i32))) {
-                    { let __arg_960: i32 = (400i32); self.fn_printesc(host, __arg_960);  };
-                } else if (__case_956 == ((3417i32))) {
-                    { let __arg_961: i32 = (401i32); self.fn_printesc(host, __arg_961);  };
-                } else if (__case_956 == ((3418i32))) {
-                    { let __arg_962: i32 = (402i32); self.fn_printesc(host, __arg_962);  };
-                } else if (__case_956 == ((3419i32))) {
-                    { let __arg_963: i32 = (403i32); self.fn_printesc(host, __arg_963);  };
-                } else if (__case_956 == ((3420i32))) {
-                    { let __arg_964: i32 = (404i32); self.fn_printesc(host, __arg_964);  };
-                } else {
-                    { let __arg_965: i32 = (405i32); self.fn_printesc(host, __arg_965);  };
+            2i32 => {
+                {
+                    { let __arg_932: i32 = (557i32); self.fn_print(host, __arg_932);  };
+                    { let __arg_933: i32 = p_chrcode; self.fn_print(host, __arg_933);  };
                 }
             }
-        } else if (__case_929 == ((73i32))) {
-            if ((p_chrcode) < ((5318i32))) {
-                { let __arg_966: i32 = ((p_chrcode).wrapping_sub((5263i32))); self.fn_printparam(host, __arg_966);  };
-            } else {
-                { let __arg_967: i32 = (475i32); self.fn_printesc(host, __arg_967);  };
-                { let __arg_968: i32 = ((p_chrcode).wrapping_sub((5318i32))); self.fn_printint(host, __arg_968);  };
+            3i32 => {
+                {
+                    { let __arg_934: i32 = (558i32); self.fn_print(host, __arg_934);  };
+                    { let __arg_935: i32 = p_chrcode; self.fn_print(host, __arg_935);  };
+                }
             }
-        } else if (__case_929 == ((74i32))) {
-            if ((p_chrcode) < ((5851i32))) {
-                { let __arg_969: i32 = ((p_chrcode).wrapping_sub((5830i32))); self.fn_printlengthparam(host, __arg_969);  };
-            } else {
-                { let __arg_970: i32 = (499i32); self.fn_printesc(host, __arg_970);  };
-                { let __arg_971: i32 = ((p_chrcode).wrapping_sub((5851i32))); self.fn_printint(host, __arg_971);  };
+            6i32 => {
+                {
+                    { let __arg_936: i32 = (559i32); self.fn_print(host, __arg_936);  };
+                    { let __arg_937: i32 = p_chrcode; self.fn_print(host, __arg_937);  };
+                }
             }
-        } else if (__case_929 == ((45i32))) {
-            { let __arg_972: i32 = (507i32); self.fn_printesc(host, __arg_972);  };
-        } else if (__case_929 == ((90i32))) {
-            { let __arg_973: i32 = (508i32); self.fn_printesc(host, __arg_973);  };
-        } else if (__case_929 == ((40i32))) {
-            { let __arg_974: i32 = (509i32); self.fn_printesc(host, __arg_974);  };
-        } else if (__case_929 == ((41i32))) {
-            { let __arg_975: i32 = (510i32); self.fn_printesc(host, __arg_975);  };
-        } else if (__case_929 == ((77i32))) {
-            { let __arg_976: i32 = (518i32); self.fn_printesc(host, __arg_976);  };
-        } else if (__case_929 == ((61i32))) {
-            { let __arg_977: i32 = (511i32); self.fn_printesc(host, __arg_977);  };
-        } else if (__case_929 == ((42i32))) {
-            { let __arg_978: i32 = (530i32); self.fn_printesc(host, __arg_978);  };
-        } else if (__case_929 == ((16i32))) {
-            { let __arg_979: i32 = (512i32); self.fn_printesc(host, __arg_979);  };
-        } else if (__case_929 == ((107i32))) {
-            { let __arg_980: i32 = (503i32); self.fn_printesc(host, __arg_980);  };
-        } else if (__case_929 == ((88i32))) {
-            { let __arg_981: i32 = (517i32); self.fn_printesc(host, __arg_981);  };
-        } else if (__case_929 == ((15i32))) {
-            { let __arg_982: i32 = (513i32); self.fn_printesc(host, __arg_982);  };
-        } else if (__case_929 == ((92i32))) {
-            { let __arg_983: i32 = (514i32); self.fn_printesc(host, __arg_983);  };
-        } else if (__case_929 == ((67i32))) {
-            { let __arg_984: i32 = (504i32); self.fn_printesc(host, __arg_984);  };
-        } else if (__case_929 == ((62i32))) {
-            { let __arg_985: i32 = (515i32); self.fn_printesc(host, __arg_985);  };
-        } else if (__case_929 == ((64i32))) {
-            { let __arg_986: i32 = (32i32); self.fn_printesc(host, __arg_986);  };
-        } else if (__case_929 == ((102i32))) {
-            { let __arg_987: i32 = (516i32); self.fn_printesc(host, __arg_987);  };
-        } else if (__case_929 == ((32i32))) {
-            { let __arg_988: i32 = (519i32); self.fn_printesc(host, __arg_988);  };
-        } else if (__case_929 == ((36i32))) {
-            { let __arg_989: i32 = (520i32); self.fn_printesc(host, __arg_989);  };
-        } else if (__case_929 == ((39i32))) {
-            { let __arg_990: i32 = (521i32); self.fn_printesc(host, __arg_990);  };
-        } else if (__case_929 == ((37i32))) {
-            { let __arg_991: i32 = (329i32); self.fn_printesc(host, __arg_991);  };
-        } else if (__case_929 == ((44i32))) {
-            { let __arg_992: i32 = (47i32); self.fn_printesc(host, __arg_992);  };
-        } else if (__case_929 == ((18i32))) {
-            { let __arg_993: i32 = (350i32); self.fn_printesc(host, __arg_993);  };
-        } else if (__case_929 == ((46i32))) {
-            { let __arg_994: i32 = (522i32); self.fn_printesc(host, __arg_994);  };
-        } else if (__case_929 == ((17i32))) {
-            { let __arg_995: i32 = (523i32); self.fn_printesc(host, __arg_995);  };
-        } else if (__case_929 == ((54i32))) {
-            { let __arg_996: i32 = (524i32); self.fn_printesc(host, __arg_996);  };
-        } else if (__case_929 == ((91i32))) {
-            { let __arg_997: i32 = (525i32); self.fn_printesc(host, __arg_997);  };
-        } else if (__case_929 == ((34i32))) {
-            { let __arg_998: i32 = (526i32); self.fn_printesc(host, __arg_998);  };
-        } else if (__case_929 == ((65i32))) {
-            { let __arg_999: i32 = (527i32); self.fn_printesc(host, __arg_999);  };
-        } else if (__case_929 == ((103i32))) {
-            { let __arg_1000: i32 = (528i32); self.fn_printesc(host, __arg_1000);  };
-        } else if (__case_929 == ((55i32))) {
-            { let __arg_1001: i32 = (334i32); self.fn_printesc(host, __arg_1001);  };
-        } else if (__case_929 == ((63i32))) {
-            { let __arg_1002: i32 = (529i32); self.fn_printesc(host, __arg_1002);  };
-        } else if (__case_929 == ((66i32))) {
-            { let __arg_1003: i32 = (532i32); self.fn_printesc(host, __arg_1003);  };
-        } else if (__case_929 == ((96i32))) {
-            { let __arg_1004: i32 = (533i32); self.fn_printesc(host, __arg_1004);  };
-        } else if (__case_929 == ((0i32))) {
-            { let __arg_1005: i32 = (534i32); self.fn_printesc(host, __arg_1005);  };
-        } else if (__case_929 == ((98i32))) {
-            { let __arg_1006: i32 = (535i32); self.fn_printesc(host, __arg_1006);  };
-        } else if (__case_929 == ((80i32))) {
-            { let __arg_1007: i32 = (531i32); self.fn_printesc(host, __arg_1007);  };
-        } else if (__case_929 == ((84i32))) {
-            { let __arg_1008: i32 = (407i32); self.fn_printesc(host, __arg_1008);  };
-        } else if (__case_929 == ((109i32))) {
-            { let __arg_1009: i32 = (536i32); self.fn_printesc(host, __arg_1009);  };
-        } else if (__case_929 == ((71i32))) {
-            { let __arg_1010: i32 = (406i32); self.fn_printesc(host, __arg_1010);  };
-        } else if (__case_929 == ((38i32))) {
-            { let __arg_1011: i32 = (351i32); self.fn_printesc(host, __arg_1011);  };
-        } else if (__case_929 == ((33i32))) {
-            { let __arg_1012: i32 = (537i32); self.fn_printesc(host, __arg_1012);  };
-        } else if (__case_929 == ((56i32))) {
-            { let __arg_1013: i32 = (538i32); self.fn_printesc(host, __arg_1013);  };
-        } else if (__case_929 == ((35i32))) {
-            { let __arg_1014: i32 = (539i32); self.fn_printesc(host, __arg_1014);  };
-        } else if (__case_929 == ((13i32))) {
-            { let __arg_1015: i32 = (596i32); self.fn_printesc(host, __arg_1015);  };
-        } else if (__case_929 == ((104i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1016: i32 = (628i32); self.fn_printesc(host, __arg_1016);  };
-            } else {
-                { let __arg_1017: i32 = (629i32); self.fn_printesc(host, __arg_1017);  };
+            7i32 => {
+                {
+                    { let __arg_938: i32 = (560i32); self.fn_print(host, __arg_938);  };
+                    { let __arg_939: i32 = p_chrcode; self.fn_print(host, __arg_939);  };
+                }
             }
-        } else if (__case_929 == ((110i32))) {
-            let __case_1018: i32 = p_chrcode;
-            if (__case_1018 == ((1i32))) {
-                { let __arg_1019: i32 = (631i32); self.fn_printesc(host, __arg_1019);  };
-            } else if (__case_1018 == ((2i32))) {
-                { let __arg_1020: i32 = (632i32); self.fn_printesc(host, __arg_1020);  };
-            } else if (__case_1018 == ((3i32))) {
-                { let __arg_1021: i32 = (633i32); self.fn_printesc(host, __arg_1021);  };
-            } else if (__case_1018 == ((4i32))) {
-                { let __arg_1022: i32 = (634i32); self.fn_printesc(host, __arg_1022);  };
-            } else {
-                { let __arg_1023: i32 = (630i32); self.fn_printesc(host, __arg_1023);  };
+            8i32 => {
+                {
+                    { let __arg_940: i32 = (561i32); self.fn_print(host, __arg_940);  };
+                    { let __arg_941: i32 = p_chrcode; self.fn_print(host, __arg_941);  };
+                }
             }
-        } else if (__case_929 == ((89i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1024: i32 = (475i32); self.fn_printesc(host, __arg_1024);  };
-            } else {
-                if ((p_chrcode) == ((1i32))) {
-                    { let __arg_1025: i32 = (499i32); self.fn_printesc(host, __arg_1025);  };
+            9i32 => {
+                { let __arg_942: i32 = (562i32); self.fn_print(host, __arg_942);  };
+            }
+            10i32 => {
+                {
+                    { let __arg_943: i32 = (563i32); self.fn_print(host, __arg_943);  };
+                    { let __arg_944: i32 = p_chrcode; self.fn_print(host, __arg_944);  };
+                }
+            }
+            11i32 => {
+                {
+                    { let __arg_945: i32 = (564i32); self.fn_print(host, __arg_945);  };
+                    { let __arg_946: i32 = p_chrcode; self.fn_print(host, __arg_946);  };
+                }
+            }
+            12i32 => {
+                {
+                    { let __arg_947: i32 = (565i32); self.fn_print(host, __arg_947);  };
+                    { let __arg_948: i32 = p_chrcode; self.fn_print(host, __arg_948);  };
+                }
+            }
+            75i32 | 76i32 => {
+                if ((p_chrcode) < ((2900i32))) {
+                    { let __arg_949: i32 = ((p_chrcode).wrapping_sub((2882i32))); self.fn_printskipparam(host, __arg_949);  };
                 } else {
-                    if ((p_chrcode) == ((2i32))) {
-                        { let __arg_1026: i32 = (394i32); self.fn_printesc(host, __arg_1026);  };
+                    if ((p_chrcode) < ((3156i32))) {
+                        { let __arg_950: i32 = (394i32); self.fn_printesc(host, __arg_950);  };
+                        { let __arg_951: i32 = ((p_chrcode).wrapping_sub((2900i32))); self.fn_printint(host, __arg_951);  };
                     } else {
-                        { let __arg_1027: i32 = (395i32); self.fn_printesc(host, __arg_1027);  };
+                        { let __arg_952: i32 = (395i32); self.fn_printesc(host, __arg_952);  };
+                        { let __arg_953: i32 = ((p_chrcode).wrapping_sub((3156i32))); self.fn_printint(host, __arg_953);  };
                     }
                 }
             }
-        } else if (__case_929 == ((79i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1028: i32 = (668i32); self.fn_printesc(host, __arg_1028);  };
-            } else {
-                { let __arg_1029: i32 = (667i32); self.fn_printesc(host, __arg_1029);  };
-            }
-        } else if (__case_929 == ((82i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1030: i32 = (669i32); self.fn_printesc(host, __arg_1030);  };
-            } else {
-                { let __arg_1031: i32 = (670i32); self.fn_printesc(host, __arg_1031);  };
-            }
-        } else if (__case_929 == ((83i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1032: i32 = (671i32); self.fn_printesc(host, __arg_1032);  };
-            } else {
-                if ((p_chrcode) == ((3i32))) {
-                    { let __arg_1033: i32 = (672i32); self.fn_printesc(host, __arg_1033);  };
+            72i32 => {
+                if ((p_chrcode) >= ((3422i32))) {
+                    { let __arg_954: i32 = (406i32); self.fn_printesc(host, __arg_954);  };
+                    { let __arg_955: i32 = ((p_chrcode).wrapping_sub((3422i32))); self.fn_printint(host, __arg_955);  };
                 } else {
-                    { let __arg_1034: i32 = (673i32); self.fn_printesc(host, __arg_1034);  };
-                }
-            }
-        } else if (__case_929 == ((70i32))) {
-            let __case_1035: i32 = p_chrcode;
-            if (__case_1035 == ((0i32))) {
-                { let __arg_1036: i32 = (674i32); self.fn_printesc(host, __arg_1036);  };
-            } else if (__case_1035 == ((1i32))) {
-                { let __arg_1037: i32 = (675i32); self.fn_printesc(host, __arg_1037);  };
-            } else if (__case_1035 == ((2i32))) {
-                { let __arg_1038: i32 = (676i32); self.fn_printesc(host, __arg_1038);  };
-            } else if (__case_1035 == ((3i32))) {
-                { let __arg_1039: i32 = (677i32); self.fn_printesc(host, __arg_1039);  };
-            } else {
-                { let __arg_1040: i32 = (678i32); self.fn_printesc(host, __arg_1040);  };
-            }
-        } else if (__case_929 == ((108i32))) {
-            let __case_1041: i32 = p_chrcode;
-            if (__case_1041 == ((0i32))) {
-                { let __arg_1042: i32 = (734i32); self.fn_printesc(host, __arg_1042);  };
-            } else if (__case_1041 == ((1i32))) {
-                { let __arg_1043: i32 = (735i32); self.fn_printesc(host, __arg_1043);  };
-            } else if (__case_1041 == ((2i32))) {
-                { let __arg_1044: i32 = (736i32); self.fn_printesc(host, __arg_1044);  };
-            } else if (__case_1041 == ((3i32))) {
-                { let __arg_1045: i32 = (737i32); self.fn_printesc(host, __arg_1045);  };
-            } else if (__case_1041 == ((4i32))) {
-                { let __arg_1046: i32 = (738i32); self.fn_printesc(host, __arg_1046);  };
-            } else {
-                { let __arg_1047: i32 = (739i32); self.fn_printesc(host, __arg_1047);  };
-            }
-        } else if (__case_929 == ((105i32))) {
-            let __case_1048: i32 = p_chrcode;
-            if (__case_1048 == ((1i32))) {
-                { let __arg_1049: i32 = (757i32); self.fn_printesc(host, __arg_1049);  };
-            } else if (__case_1048 == ((2i32))) {
-                { let __arg_1050: i32 = (758i32); self.fn_printesc(host, __arg_1050);  };
-            } else if (__case_1048 == ((3i32))) {
-                { let __arg_1051: i32 = (759i32); self.fn_printesc(host, __arg_1051);  };
-            } else if (__case_1048 == ((4i32))) {
-                { let __arg_1052: i32 = (760i32); self.fn_printesc(host, __arg_1052);  };
-            } else if (__case_1048 == ((5i32))) {
-                { let __arg_1053: i32 = (761i32); self.fn_printesc(host, __arg_1053);  };
-            } else if (__case_1048 == ((6i32))) {
-                { let __arg_1054: i32 = (762i32); self.fn_printesc(host, __arg_1054);  };
-            } else if (__case_1048 == ((7i32))) {
-                { let __arg_1055: i32 = (763i32); self.fn_printesc(host, __arg_1055);  };
-            } else if (__case_1048 == ((8i32))) {
-                { let __arg_1056: i32 = (764i32); self.fn_printesc(host, __arg_1056);  };
-            } else if (__case_1048 == ((9i32))) {
-                { let __arg_1057: i32 = (765i32); self.fn_printesc(host, __arg_1057);  };
-            } else if (__case_1048 == ((10i32))) {
-                { let __arg_1058: i32 = (766i32); self.fn_printesc(host, __arg_1058);  };
-            } else if (__case_1048 == ((11i32))) {
-                { let __arg_1059: i32 = (767i32); self.fn_printesc(host, __arg_1059);  };
-            } else if (__case_1048 == ((12i32))) {
-                { let __arg_1060: i32 = (768i32); self.fn_printesc(host, __arg_1060);  };
-            } else if (__case_1048 == ((13i32))) {
-                { let __arg_1061: i32 = (769i32); self.fn_printesc(host, __arg_1061);  };
-            } else if (__case_1048 == ((14i32))) {
-                { let __arg_1062: i32 = (770i32); self.fn_printesc(host, __arg_1062);  };
-            } else if (__case_1048 == ((15i32))) {
-                { let __arg_1063: i32 = (771i32); self.fn_printesc(host, __arg_1063);  };
-            } else if (__case_1048 == ((16i32))) {
-                { let __arg_1064: i32 = (772i32); self.fn_printesc(host, __arg_1064);  };
-            } else {
-                { let __arg_1065: i32 = (756i32); self.fn_printesc(host, __arg_1065);  };
-            }
-        } else if (__case_929 == ((106i32))) {
-            if ((p_chrcode) == ((2i32))) {
-                { let __arg_1066: i32 = (773i32); self.fn_printesc(host, __arg_1066);  };
-            } else {
-                if ((p_chrcode) == ((4i32))) {
-                    { let __arg_1067: i32 = (774i32); self.fn_printesc(host, __arg_1067);  };
-                } else {
-                    { let __arg_1068: i32 = (775i32); self.fn_printesc(host, __arg_1068);  };
-                }
-            }
-        } else if (__case_929 == ((4i32))) {
-            if ((p_chrcode) == ((256i32))) {
-                { let __arg_1069: i32 = (897i32); self.fn_printesc(host, __arg_1069);  };
-            } else {
-                { let __arg_1070: i32 = (901i32); self.fn_print(host, __arg_1070);  };
-                { let __arg_1071: i32 = p_chrcode; self.fn_print(host, __arg_1071);  };
-            }
-        } else if (__case_929 == ((5i32))) {
-            if ((p_chrcode) == ((257i32))) {
-                { let __arg_1072: i32 = (898i32); self.fn_printesc(host, __arg_1072);  };
-            } else {
-                { let __arg_1073: i32 = (899i32); self.fn_printesc(host, __arg_1073);  };
-            }
-        } else if (__case_929 == ((81i32))) {
-            let __case_1074: i32 = p_chrcode;
-            if (__case_1074 == ((0i32))) {
-                { let __arg_1075: i32 = (969i32); self.fn_printesc(host, __arg_1075);  };
-            } else if (__case_1074 == ((1i32))) {
-                { let __arg_1076: i32 = (970i32); self.fn_printesc(host, __arg_1076);  };
-            } else if (__case_1074 == ((2i32))) {
-                { let __arg_1077: i32 = (971i32); self.fn_printesc(host, __arg_1077);  };
-            } else if (__case_1074 == ((3i32))) {
-                { let __arg_1078: i32 = (972i32); self.fn_printesc(host, __arg_1078);  };
-            } else if (__case_1074 == ((4i32))) {
-                { let __arg_1079: i32 = (973i32); self.fn_printesc(host, __arg_1079);  };
-            } else if (__case_1074 == ((5i32))) {
-                { let __arg_1080: i32 = (974i32); self.fn_printesc(host, __arg_1080);  };
-            } else if (__case_1074 == ((6i32))) {
-                { let __arg_1081: i32 = (975i32); self.fn_printesc(host, __arg_1081);  };
-            } else {
-                { let __arg_1082: i32 = (976i32); self.fn_printesc(host, __arg_1082);  };
-            }
-        } else if (__case_929 == ((14i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1083: i32 = (1025i32); self.fn_printesc(host, __arg_1083);  };
-            } else {
-                { let __arg_1084: i32 = (1024i32); self.fn_printesc(host, __arg_1084);  };
-            }
-        } else if (__case_929 == ((26i32))) {
-            let __case_1085: i32 = p_chrcode;
-            if (__case_1085 == ((4i32))) {
-                { let __arg_1086: i32 = (1026i32); self.fn_printesc(host, __arg_1086);  };
-            } else if (__case_1085 == ((0i32))) {
-                { let __arg_1087: i32 = (1027i32); self.fn_printesc(host, __arg_1087);  };
-            } else if (__case_1085 == ((1i32))) {
-                { let __arg_1088: i32 = (1028i32); self.fn_printesc(host, __arg_1088);  };
-            } else if (__case_1085 == ((2i32))) {
-                { let __arg_1089: i32 = (1029i32); self.fn_printesc(host, __arg_1089);  };
-            } else {
-                { let __arg_1090: i32 = (1030i32); self.fn_printesc(host, __arg_1090);  };
-            }
-        } else if (__case_929 == ((27i32))) {
-            let __case_1091: i32 = p_chrcode;
-            if (__case_1091 == ((4i32))) {
-                { let __arg_1092: i32 = (1031i32); self.fn_printesc(host, __arg_1092);  };
-            } else if (__case_1091 == ((0i32))) {
-                { let __arg_1093: i32 = (1032i32); self.fn_printesc(host, __arg_1093);  };
-            } else if (__case_1091 == ((1i32))) {
-                { let __arg_1094: i32 = (1033i32); self.fn_printesc(host, __arg_1094);  };
-            } else if (__case_1091 == ((2i32))) {
-                { let __arg_1095: i32 = (1034i32); self.fn_printesc(host, __arg_1095);  };
-            } else {
-                { let __arg_1096: i32 = (1035i32); self.fn_printesc(host, __arg_1096);  };
-            }
-        } else if (__case_929 == ((28i32))) {
-            { let __arg_1097: i32 = (335i32); self.fn_printesc(host, __arg_1097);  };
-        } else if (__case_929 == ((29i32))) {
-            { let __arg_1098: i32 = (339i32); self.fn_printesc(host, __arg_1098);  };
-        } else if (__case_929 == ((30i32))) {
-            { let __arg_1099: i32 = (341i32); self.fn_printesc(host, __arg_1099);  };
-        } else if (__case_929 == ((21i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1100: i32 = (1053i32); self.fn_printesc(host, __arg_1100);  };
-            } else {
-                { let __arg_1101: i32 = (1054i32); self.fn_printesc(host, __arg_1101);  };
-            }
-        } else if (__case_929 == ((22i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1102: i32 = (1055i32); self.fn_printesc(host, __arg_1102);  };
-            } else {
-                { let __arg_1103: i32 = (1056i32); self.fn_printesc(host, __arg_1103);  };
-            }
-        } else if (__case_929 == ((20i32))) {
-            let __case_1104: i32 = p_chrcode;
-            if (__case_1104 == ((0i32))) {
-                { let __arg_1105: i32 = (408i32); self.fn_printesc(host, __arg_1105);  };
-            } else if (__case_1104 == ((1i32))) {
-                { let __arg_1106: i32 = (1057i32); self.fn_printesc(host, __arg_1106);  };
-            } else if (__case_1104 == ((2i32))) {
-                { let __arg_1107: i32 = (1058i32); self.fn_printesc(host, __arg_1107);  };
-            } else if (__case_1104 == ((3i32))) {
-                { let __arg_1108: i32 = (964i32); self.fn_printesc(host, __arg_1108);  };
-            } else if (__case_1104 == ((4i32))) {
-                { let __arg_1109: i32 = (1059i32); self.fn_printesc(host, __arg_1109);  };
-            } else if (__case_1104 == ((5i32))) {
-                { let __arg_1110: i32 = (966i32); self.fn_printesc(host, __arg_1110);  };
-            } else {
-                { let __arg_1111: i32 = (1060i32); self.fn_printesc(host, __arg_1111);  };
-            }
-        } else if (__case_929 == ((31i32))) {
-            if ((p_chrcode) == ((100i32))) {
-                { let __arg_1112: i32 = (1062i32); self.fn_printesc(host, __arg_1112);  };
-            } else {
-                if ((p_chrcode) == ((101i32))) {
-                    { let __arg_1113: i32 = (1063i32); self.fn_printesc(host, __arg_1113);  };
-                } else {
-                    if ((p_chrcode) == ((102i32))) {
-                        { let __arg_1114: i32 = (1064i32); self.fn_printesc(host, __arg_1114);  };
-                    } else {
-                        { let __arg_1115: i32 = (1061i32); self.fn_printesc(host, __arg_1115);  };
+                    let __case_956: i32 = p_chrcode;
+                    match __case_956 {
+                        3413i32 => {
+                            { let __arg_957: i32 = (397i32); self.fn_printesc(host, __arg_957);  };
+                        }
+                        3414i32 => {
+                            { let __arg_958: i32 = (398i32); self.fn_printesc(host, __arg_958);  };
+                        }
+                        3415i32 => {
+                            { let __arg_959: i32 = (399i32); self.fn_printesc(host, __arg_959);  };
+                        }
+                        3416i32 => {
+                            { let __arg_960: i32 = (400i32); self.fn_printesc(host, __arg_960);  };
+                        }
+                        3417i32 => {
+                            { let __arg_961: i32 = (401i32); self.fn_printesc(host, __arg_961);  };
+                        }
+                        3418i32 => {
+                            { let __arg_962: i32 = (402i32); self.fn_printesc(host, __arg_962);  };
+                        }
+                        3419i32 => {
+                            { let __arg_963: i32 = (403i32); self.fn_printesc(host, __arg_963);  };
+                        }
+                        3420i32 => {
+                            { let __arg_964: i32 = (404i32); self.fn_printesc(host, __arg_964);  };
+                        }
+                        _ => {
+                            { let __arg_965: i32 = (405i32); self.fn_printesc(host, __arg_965);  };
+                        }
                     }
                 }
             }
-        } else if (__case_929 == ((43i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1116: i32 = (1080i32); self.fn_printesc(host, __arg_1116);  };
-            } else {
-                { let __arg_1117: i32 = (1079i32); self.fn_printesc(host, __arg_1117);  };
-            }
-        } else if (__case_929 == ((25i32))) {
-            if ((p_chrcode) == ((10i32))) {
-                { let __arg_1118: i32 = (1091i32); self.fn_printesc(host, __arg_1118);  };
-            } else {
-                if ((p_chrcode) == ((11i32))) {
-                    { let __arg_1119: i32 = (1090i32); self.fn_printesc(host, __arg_1119);  };
+            73i32 => {
+                if ((p_chrcode) < ((5318i32))) {
+                    { let __arg_966: i32 = ((p_chrcode).wrapping_sub((5263i32))); self.fn_printparam(host, __arg_966);  };
                 } else {
-                    { let __arg_1120: i32 = (1089i32); self.fn_printesc(host, __arg_1120);  };
+                    { let __arg_967: i32 = (475i32); self.fn_printesc(host, __arg_967);  };
+                    { let __arg_968: i32 = ((p_chrcode).wrapping_sub((5318i32))); self.fn_printint(host, __arg_968);  };
                 }
             }
-        } else if (__case_929 == ((23i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1121: i32 = (1093i32); self.fn_printesc(host, __arg_1121);  };
-            } else {
-                { let __arg_1122: i32 = (1092i32); self.fn_printesc(host, __arg_1122);  };
-            }
-        } else if (__case_929 == ((24i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1123: i32 = (1095i32); self.fn_printesc(host, __arg_1123);  };
-            } else {
-                { let __arg_1124: i32 = (1094i32); self.fn_printesc(host, __arg_1124);  };
-            }
-        } else if (__case_929 == ((47i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1125: i32 = (45i32); self.fn_printesc(host, __arg_1125);  };
-            } else {
-                { let __arg_1126: i32 = (348i32); self.fn_printesc(host, __arg_1126);  };
-            }
-        } else if (__case_929 == ((48i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1127: i32 = (1127i32); self.fn_printesc(host, __arg_1127);  };
-            } else {
-                { let __arg_1128: i32 = (1126i32); self.fn_printesc(host, __arg_1128);  };
-            }
-        } else if (__case_929 == ((50i32))) {
-            let __case_1129: i32 = p_chrcode;
-            if (__case_1129 == ((16i32))) {
-                { let __arg_1130: i32 = (865i32); self.fn_printesc(host, __arg_1130);  };
-            } else if (__case_1129 == ((17i32))) {
-                { let __arg_1131: i32 = (866i32); self.fn_printesc(host, __arg_1131);  };
-            } else if (__case_1129 == ((18i32))) {
-                { let __arg_1132: i32 = (867i32); self.fn_printesc(host, __arg_1132);  };
-            } else if (__case_1129 == ((19i32))) {
-                { let __arg_1133: i32 = (868i32); self.fn_printesc(host, __arg_1133);  };
-            } else if (__case_1129 == ((20i32))) {
-                { let __arg_1134: i32 = (869i32); self.fn_printesc(host, __arg_1134);  };
-            } else if (__case_1129 == ((21i32))) {
-                { let __arg_1135: i32 = (870i32); self.fn_printesc(host, __arg_1135);  };
-            } else if (__case_1129 == ((22i32))) {
-                { let __arg_1136: i32 = (871i32); self.fn_printesc(host, __arg_1136);  };
-            } else if (__case_1129 == ((23i32))) {
-                { let __arg_1137: i32 = (872i32); self.fn_printesc(host, __arg_1137);  };
-            } else if (__case_1129 == ((26i32))) {
-                { let __arg_1138: i32 = (874i32); self.fn_printesc(host, __arg_1138);  };
-            } else {
-                { let __arg_1139: i32 = (873i32); self.fn_printesc(host, __arg_1139);  };
-            }
-        } else if (__case_929 == ((51i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1140: i32 = (877i32); self.fn_printesc(host, __arg_1140);  };
-            } else {
-                if ((p_chrcode) == ((2i32))) {
-                    { let __arg_1141: i32 = (878i32); self.fn_printesc(host, __arg_1141);  };
+            74i32 => {
+                if ((p_chrcode) < ((5851i32))) {
+                    { let __arg_969: i32 = ((p_chrcode).wrapping_sub((5830i32))); self.fn_printlengthparam(host, __arg_969);  };
                 } else {
-                    { let __arg_1142: i32 = (1128i32); self.fn_printesc(host, __arg_1142);  };
+                    { let __arg_970: i32 = (499i32); self.fn_printesc(host, __arg_970);  };
+                    { let __arg_971: i32 = ((p_chrcode).wrapping_sub((5851i32))); self.fn_printint(host, __arg_971);  };
                 }
             }
-        } else if (__case_929 == ((53i32))) {
-            { let __arg_1143: i32 = p_chrcode; self.fn_printstyle(host, __arg_1143);  };
-        } else if (__case_929 == ((52i32))) {
-            let __case_1144: i32 = p_chrcode;
-            if (__case_1144 == ((1i32))) {
-                { let __arg_1145: i32 = (1147i32); self.fn_printesc(host, __arg_1145);  };
-            } else if (__case_1144 == ((2i32))) {
-                { let __arg_1146: i32 = (1148i32); self.fn_printesc(host, __arg_1146);  };
-            } else if (__case_1144 == ((3i32))) {
-                { let __arg_1147: i32 = (1149i32); self.fn_printesc(host, __arg_1147);  };
-            } else if (__case_1144 == ((4i32))) {
-                { let __arg_1148: i32 = (1150i32); self.fn_printesc(host, __arg_1148);  };
-            } else if (__case_1144 == ((5i32))) {
-                { let __arg_1149: i32 = (1151i32); self.fn_printesc(host, __arg_1149);  };
-            } else {
-                { let __arg_1150: i32 = (1146i32); self.fn_printesc(host, __arg_1150);  };
+            45i32 => {
+                { let __arg_972: i32 = (507i32); self.fn_printesc(host, __arg_972);  };
             }
-        } else if (__case_929 == ((49i32))) {
-            if ((p_chrcode) == ((30i32))) {
-                { let __arg_1151: i32 = (875i32); self.fn_printesc(host, __arg_1151);  };
-            } else {
-                { let __arg_1152: i32 = (876i32); self.fn_printesc(host, __arg_1152);  };
+            90i32 => {
+                { let __arg_973: i32 = (508i32); self.fn_printesc(host, __arg_973);  };
             }
-        } else if (__case_929 == ((93i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1153: i32 = (1170i32); self.fn_printesc(host, __arg_1153);  };
-            } else {
-                if ((p_chrcode) == ((2i32))) {
-                    { let __arg_1154: i32 = (1171i32); self.fn_printesc(host, __arg_1154);  };
+            40i32 => {
+                { let __arg_974: i32 = (509i32); self.fn_printesc(host, __arg_974);  };
+            }
+            41i32 => {
+                { let __arg_975: i32 = (510i32); self.fn_printesc(host, __arg_975);  };
+            }
+            77i32 => {
+                { let __arg_976: i32 = (518i32); self.fn_printesc(host, __arg_976);  };
+            }
+            61i32 => {
+                { let __arg_977: i32 = (511i32); self.fn_printesc(host, __arg_977);  };
+            }
+            42i32 => {
+                { let __arg_978: i32 = (530i32); self.fn_printesc(host, __arg_978);  };
+            }
+            16i32 => {
+                { let __arg_979: i32 = (512i32); self.fn_printesc(host, __arg_979);  };
+            }
+            107i32 => {
+                { let __arg_980: i32 = (503i32); self.fn_printesc(host, __arg_980);  };
+            }
+            88i32 => {
+                { let __arg_981: i32 = (517i32); self.fn_printesc(host, __arg_981);  };
+            }
+            15i32 => {
+                { let __arg_982: i32 = (513i32); self.fn_printesc(host, __arg_982);  };
+            }
+            92i32 => {
+                { let __arg_983: i32 = (514i32); self.fn_printesc(host, __arg_983);  };
+            }
+            67i32 => {
+                { let __arg_984: i32 = (504i32); self.fn_printesc(host, __arg_984);  };
+            }
+            62i32 => {
+                { let __arg_985: i32 = (515i32); self.fn_printesc(host, __arg_985);  };
+            }
+            64i32 => {
+                { let __arg_986: i32 = (32i32); self.fn_printesc(host, __arg_986);  };
+            }
+            102i32 => {
+                { let __arg_987: i32 = (516i32); self.fn_printesc(host, __arg_987);  };
+            }
+            32i32 => {
+                { let __arg_988: i32 = (519i32); self.fn_printesc(host, __arg_988);  };
+            }
+            36i32 => {
+                { let __arg_989: i32 = (520i32); self.fn_printesc(host, __arg_989);  };
+            }
+            39i32 => {
+                { let __arg_990: i32 = (521i32); self.fn_printesc(host, __arg_990);  };
+            }
+            37i32 => {
+                { let __arg_991: i32 = (329i32); self.fn_printesc(host, __arg_991);  };
+            }
+            44i32 => {
+                { let __arg_992: i32 = (47i32); self.fn_printesc(host, __arg_992);  };
+            }
+            18i32 => {
+                { let __arg_993: i32 = (350i32); self.fn_printesc(host, __arg_993);  };
+            }
+            46i32 => {
+                { let __arg_994: i32 = (522i32); self.fn_printesc(host, __arg_994);  };
+            }
+            17i32 => {
+                { let __arg_995: i32 = (523i32); self.fn_printesc(host, __arg_995);  };
+            }
+            54i32 => {
+                { let __arg_996: i32 = (524i32); self.fn_printesc(host, __arg_996);  };
+            }
+            91i32 => {
+                { let __arg_997: i32 = (525i32); self.fn_printesc(host, __arg_997);  };
+            }
+            34i32 => {
+                { let __arg_998: i32 = (526i32); self.fn_printesc(host, __arg_998);  };
+            }
+            65i32 => {
+                { let __arg_999: i32 = (527i32); self.fn_printesc(host, __arg_999);  };
+            }
+            103i32 => {
+                { let __arg_1000: i32 = (528i32); self.fn_printesc(host, __arg_1000);  };
+            }
+            55i32 => {
+                { let __arg_1001: i32 = (334i32); self.fn_printesc(host, __arg_1001);  };
+            }
+            63i32 => {
+                { let __arg_1002: i32 = (529i32); self.fn_printesc(host, __arg_1002);  };
+            }
+            66i32 => {
+                { let __arg_1003: i32 = (532i32); self.fn_printesc(host, __arg_1003);  };
+            }
+            96i32 => {
+                { let __arg_1004: i32 = (533i32); self.fn_printesc(host, __arg_1004);  };
+            }
+            0i32 => {
+                { let __arg_1005: i32 = (534i32); self.fn_printesc(host, __arg_1005);  };
+            }
+            98i32 => {
+                { let __arg_1006: i32 = (535i32); self.fn_printesc(host, __arg_1006);  };
+            }
+            80i32 => {
+                { let __arg_1007: i32 = (531i32); self.fn_printesc(host, __arg_1007);  };
+            }
+            84i32 => {
+                { let __arg_1008: i32 = (407i32); self.fn_printesc(host, __arg_1008);  };
+            }
+            109i32 => {
+                { let __arg_1009: i32 = (536i32); self.fn_printesc(host, __arg_1009);  };
+            }
+            71i32 => {
+                { let __arg_1010: i32 = (406i32); self.fn_printesc(host, __arg_1010);  };
+            }
+            38i32 => {
+                { let __arg_1011: i32 = (351i32); self.fn_printesc(host, __arg_1011);  };
+            }
+            33i32 => {
+                { let __arg_1012: i32 = (537i32); self.fn_printesc(host, __arg_1012);  };
+            }
+            56i32 => {
+                { let __arg_1013: i32 = (538i32); self.fn_printesc(host, __arg_1013);  };
+            }
+            35i32 => {
+                { let __arg_1014: i32 = (539i32); self.fn_printesc(host, __arg_1014);  };
+            }
+            13i32 => {
+                { let __arg_1015: i32 = (596i32); self.fn_printesc(host, __arg_1015);  };
+            }
+            104i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1016: i32 = (628i32); self.fn_printesc(host, __arg_1016);  };
                 } else {
-                    { let __arg_1155: i32 = (1172i32); self.fn_printesc(host, __arg_1155);  };
+                    { let __arg_1017: i32 = (629i32); self.fn_printesc(host, __arg_1017);  };
                 }
             }
-        } else if (__case_929 == ((97i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1156: i32 = (1173i32); self.fn_printesc(host, __arg_1156);  };
-            } else {
-                if ((p_chrcode) == ((1i32))) {
-                    { let __arg_1157: i32 = (1174i32); self.fn_printesc(host, __arg_1157);  };
-                } else {
-                    if ((p_chrcode) == ((2i32))) {
-                        { let __arg_1158: i32 = (1175i32); self.fn_printesc(host, __arg_1158);  };
-                    } else {
-                        { let __arg_1159: i32 = (1176i32); self.fn_printesc(host, __arg_1159);  };
+            110i32 => {
+                let __case_1018: i32 = p_chrcode;
+                match __case_1018 {
+                    1i32 => {
+                        { let __arg_1019: i32 = (631i32); self.fn_printesc(host, __arg_1019);  };
+                    }
+                    2i32 => {
+                        { let __arg_1020: i32 = (632i32); self.fn_printesc(host, __arg_1020);  };
+                    }
+                    3i32 => {
+                        { let __arg_1021: i32 = (633i32); self.fn_printesc(host, __arg_1021);  };
+                    }
+                    4i32 => {
+                        { let __arg_1022: i32 = (634i32); self.fn_printesc(host, __arg_1022);  };
+                    }
+                    _ => {
+                        { let __arg_1023: i32 = (630i32); self.fn_printesc(host, __arg_1023);  };
                     }
                 }
             }
-        } else if (__case_929 == ((94i32))) {
-            if ((p_chrcode) != ((0i32))) {
-                { let __arg_1160: i32 = (1191i32); self.fn_printesc(host, __arg_1160);  };
-            } else {
-                { let __arg_1161: i32 = (1190i32); self.fn_printesc(host, __arg_1161);  };
-            }
-        } else if (__case_929 == ((95i32))) {
-            let __case_1162: i32 = p_chrcode;
-            if (__case_1162 == ((0i32))) {
-                { let __arg_1163: i32 = (1192i32); self.fn_printesc(host, __arg_1163);  };
-            } else if (__case_1162 == ((1i32))) {
-                { let __arg_1164: i32 = (1193i32); self.fn_printesc(host, __arg_1164);  };
-            } else if (__case_1162 == ((2i32))) {
-                { let __arg_1165: i32 = (1194i32); self.fn_printesc(host, __arg_1165);  };
-            } else if (__case_1162 == ((3i32))) {
-                { let __arg_1166: i32 = (1195i32); self.fn_printesc(host, __arg_1166);  };
-            } else if (__case_1162 == ((4i32))) {
-                { let __arg_1167: i32 = (1196i32); self.fn_printesc(host, __arg_1167);  };
-            } else if (__case_1162 == ((5i32))) {
-                { let __arg_1168: i32 = (1197i32); self.fn_printesc(host, __arg_1168);  };
-            } else {
-                { let __arg_1169: i32 = (1198i32); self.fn_printesc(host, __arg_1169);  };
-            }
-        } else if (__case_929 == ((68i32))) {
-            {
-                { let __arg_1170: i32 = (512i32); self.fn_printesc(host, __arg_1170);  };
-                { let __arg_1171: i32 = p_chrcode; self.fn_printhex(host, __arg_1171);  };
-            }
-        } else if (__case_929 == ((69i32))) {
-            {
-                { let __arg_1172: i32 = (523i32); self.fn_printesc(host, __arg_1172);  };
-                { let __arg_1173: i32 = p_chrcode; self.fn_printhex(host, __arg_1173);  };
-            }
-        } else if (__case_929 == ((85i32))) {
-            if ((p_chrcode) == ((3983i32))) {
-                { let __arg_1174: i32 = (414i32); self.fn_printesc(host, __arg_1174);  };
-            } else {
-                if ((p_chrcode) == ((5007i32))) {
-                    { let __arg_1175: i32 = (418i32); self.fn_printesc(host, __arg_1175);  };
+            89i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1024: i32 = (475i32); self.fn_printesc(host, __arg_1024);  };
                 } else {
-                    if ((p_chrcode) == ((4239i32))) {
-                        { let __arg_1176: i32 = (415i32); self.fn_printesc(host, __arg_1176);  };
+                    if ((p_chrcode) == ((1i32))) {
+                        { let __arg_1025: i32 = (499i32); self.fn_printesc(host, __arg_1025);  };
                     } else {
-                        if ((p_chrcode) == ((4495i32))) {
-                            { let __arg_1177: i32 = (416i32); self.fn_printesc(host, __arg_1177);  };
+                        if ((p_chrcode) == ((2i32))) {
+                            { let __arg_1026: i32 = (394i32); self.fn_printesc(host, __arg_1026);  };
                         } else {
-                            if ((p_chrcode) == ((4751i32))) {
-                                { let __arg_1178: i32 = (417i32); self.fn_printesc(host, __arg_1178);  };
+                            { let __arg_1027: i32 = (395i32); self.fn_printesc(host, __arg_1027);  };
+                        }
+                    }
+                }
+            }
+            79i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1028: i32 = (668i32); self.fn_printesc(host, __arg_1028);  };
+                } else {
+                    { let __arg_1029: i32 = (667i32); self.fn_printesc(host, __arg_1029);  };
+                }
+            }
+            82i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1030: i32 = (669i32); self.fn_printesc(host, __arg_1030);  };
+                } else {
+                    { let __arg_1031: i32 = (670i32); self.fn_printesc(host, __arg_1031);  };
+                }
+            }
+            83i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1032: i32 = (671i32); self.fn_printesc(host, __arg_1032);  };
+                } else {
+                    if ((p_chrcode) == ((3i32))) {
+                        { let __arg_1033: i32 = (672i32); self.fn_printesc(host, __arg_1033);  };
+                    } else {
+                        { let __arg_1034: i32 = (673i32); self.fn_printesc(host, __arg_1034);  };
+                    }
+                }
+            }
+            70i32 => {
+                let __case_1035: i32 = p_chrcode;
+                match __case_1035 {
+                    0i32 => {
+                        { let __arg_1036: i32 = (674i32); self.fn_printesc(host, __arg_1036);  };
+                    }
+                    1i32 => {
+                        { let __arg_1037: i32 = (675i32); self.fn_printesc(host, __arg_1037);  };
+                    }
+                    2i32 => {
+                        { let __arg_1038: i32 = (676i32); self.fn_printesc(host, __arg_1038);  };
+                    }
+                    3i32 => {
+                        { let __arg_1039: i32 = (677i32); self.fn_printesc(host, __arg_1039);  };
+                    }
+                    _ => {
+                        { let __arg_1040: i32 = (678i32); self.fn_printesc(host, __arg_1040);  };
+                    }
+                }
+            }
+            108i32 => {
+                let __case_1041: i32 = p_chrcode;
+                match __case_1041 {
+                    0i32 => {
+                        { let __arg_1042: i32 = (734i32); self.fn_printesc(host, __arg_1042);  };
+                    }
+                    1i32 => {
+                        { let __arg_1043: i32 = (735i32); self.fn_printesc(host, __arg_1043);  };
+                    }
+                    2i32 => {
+                        { let __arg_1044: i32 = (736i32); self.fn_printesc(host, __arg_1044);  };
+                    }
+                    3i32 => {
+                        { let __arg_1045: i32 = (737i32); self.fn_printesc(host, __arg_1045);  };
+                    }
+                    4i32 => {
+                        { let __arg_1046: i32 = (738i32); self.fn_printesc(host, __arg_1046);  };
+                    }
+                    _ => {
+                        { let __arg_1047: i32 = (739i32); self.fn_printesc(host, __arg_1047);  };
+                    }
+                }
+            }
+            105i32 => {
+                let __case_1048: i32 = p_chrcode;
+                match __case_1048 {
+                    1i32 => {
+                        { let __arg_1049: i32 = (757i32); self.fn_printesc(host, __arg_1049);  };
+                    }
+                    2i32 => {
+                        { let __arg_1050: i32 = (758i32); self.fn_printesc(host, __arg_1050);  };
+                    }
+                    3i32 => {
+                        { let __arg_1051: i32 = (759i32); self.fn_printesc(host, __arg_1051);  };
+                    }
+                    4i32 => {
+                        { let __arg_1052: i32 = (760i32); self.fn_printesc(host, __arg_1052);  };
+                    }
+                    5i32 => {
+                        { let __arg_1053: i32 = (761i32); self.fn_printesc(host, __arg_1053);  };
+                    }
+                    6i32 => {
+                        { let __arg_1054: i32 = (762i32); self.fn_printesc(host, __arg_1054);  };
+                    }
+                    7i32 => {
+                        { let __arg_1055: i32 = (763i32); self.fn_printesc(host, __arg_1055);  };
+                    }
+                    8i32 => {
+                        { let __arg_1056: i32 = (764i32); self.fn_printesc(host, __arg_1056);  };
+                    }
+                    9i32 => {
+                        { let __arg_1057: i32 = (765i32); self.fn_printesc(host, __arg_1057);  };
+                    }
+                    10i32 => {
+                        { let __arg_1058: i32 = (766i32); self.fn_printesc(host, __arg_1058);  };
+                    }
+                    11i32 => {
+                        { let __arg_1059: i32 = (767i32); self.fn_printesc(host, __arg_1059);  };
+                    }
+                    12i32 => {
+                        { let __arg_1060: i32 = (768i32); self.fn_printesc(host, __arg_1060);  };
+                    }
+                    13i32 => {
+                        { let __arg_1061: i32 = (769i32); self.fn_printesc(host, __arg_1061);  };
+                    }
+                    14i32 => {
+                        { let __arg_1062: i32 = (770i32); self.fn_printesc(host, __arg_1062);  };
+                    }
+                    15i32 => {
+                        { let __arg_1063: i32 = (771i32); self.fn_printesc(host, __arg_1063);  };
+                    }
+                    16i32 => {
+                        { let __arg_1064: i32 = (772i32); self.fn_printesc(host, __arg_1064);  };
+                    }
+                    _ => {
+                        { let __arg_1065: i32 = (756i32); self.fn_printesc(host, __arg_1065);  };
+                    }
+                }
+            }
+            106i32 => {
+                if ((p_chrcode) == ((2i32))) {
+                    { let __arg_1066: i32 = (773i32); self.fn_printesc(host, __arg_1066);  };
+                } else {
+                    if ((p_chrcode) == ((4i32))) {
+                        { let __arg_1067: i32 = (774i32); self.fn_printesc(host, __arg_1067);  };
+                    } else {
+                        { let __arg_1068: i32 = (775i32); self.fn_printesc(host, __arg_1068);  };
+                    }
+                }
+            }
+            4i32 => {
+                if ((p_chrcode) == ((256i32))) {
+                    { let __arg_1069: i32 = (897i32); self.fn_printesc(host, __arg_1069);  };
+                } else {
+                    { let __arg_1070: i32 = (901i32); self.fn_print(host, __arg_1070);  };
+                    { let __arg_1071: i32 = p_chrcode; self.fn_print(host, __arg_1071);  };
+                }
+            }
+            5i32 => {
+                if ((p_chrcode) == ((257i32))) {
+                    { let __arg_1072: i32 = (898i32); self.fn_printesc(host, __arg_1072);  };
+                } else {
+                    { let __arg_1073: i32 = (899i32); self.fn_printesc(host, __arg_1073);  };
+                }
+            }
+            81i32 => {
+                let __case_1074: i32 = p_chrcode;
+                match __case_1074 {
+                    0i32 => {
+                        { let __arg_1075: i32 = (969i32); self.fn_printesc(host, __arg_1075);  };
+                    }
+                    1i32 => {
+                        { let __arg_1076: i32 = (970i32); self.fn_printesc(host, __arg_1076);  };
+                    }
+                    2i32 => {
+                        { let __arg_1077: i32 = (971i32); self.fn_printesc(host, __arg_1077);  };
+                    }
+                    3i32 => {
+                        { let __arg_1078: i32 = (972i32); self.fn_printesc(host, __arg_1078);  };
+                    }
+                    4i32 => {
+                        { let __arg_1079: i32 = (973i32); self.fn_printesc(host, __arg_1079);  };
+                    }
+                    5i32 => {
+                        { let __arg_1080: i32 = (974i32); self.fn_printesc(host, __arg_1080);  };
+                    }
+                    6i32 => {
+                        { let __arg_1081: i32 = (975i32); self.fn_printesc(host, __arg_1081);  };
+                    }
+                    _ => {
+                        { let __arg_1082: i32 = (976i32); self.fn_printesc(host, __arg_1082);  };
+                    }
+                }
+            }
+            14i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1083: i32 = (1025i32); self.fn_printesc(host, __arg_1083);  };
+                } else {
+                    { let __arg_1084: i32 = (1024i32); self.fn_printesc(host, __arg_1084);  };
+                }
+            }
+            26i32 => {
+                let __case_1085: i32 = p_chrcode;
+                match __case_1085 {
+                    4i32 => {
+                        { let __arg_1086: i32 = (1026i32); self.fn_printesc(host, __arg_1086);  };
+                    }
+                    0i32 => {
+                        { let __arg_1087: i32 = (1027i32); self.fn_printesc(host, __arg_1087);  };
+                    }
+                    1i32 => {
+                        { let __arg_1088: i32 = (1028i32); self.fn_printesc(host, __arg_1088);  };
+                    }
+                    2i32 => {
+                        { let __arg_1089: i32 = (1029i32); self.fn_printesc(host, __arg_1089);  };
+                    }
+                    _ => {
+                        { let __arg_1090: i32 = (1030i32); self.fn_printesc(host, __arg_1090);  };
+                    }
+                }
+            }
+            27i32 => {
+                let __case_1091: i32 = p_chrcode;
+                match __case_1091 {
+                    4i32 => {
+                        { let __arg_1092: i32 = (1031i32); self.fn_printesc(host, __arg_1092);  };
+                    }
+                    0i32 => {
+                        { let __arg_1093: i32 = (1032i32); self.fn_printesc(host, __arg_1093);  };
+                    }
+                    1i32 => {
+                        { let __arg_1094: i32 = (1033i32); self.fn_printesc(host, __arg_1094);  };
+                    }
+                    2i32 => {
+                        { let __arg_1095: i32 = (1034i32); self.fn_printesc(host, __arg_1095);  };
+                    }
+                    _ => {
+                        { let __arg_1096: i32 = (1035i32); self.fn_printesc(host, __arg_1096);  };
+                    }
+                }
+            }
+            28i32 => {
+                { let __arg_1097: i32 = (335i32); self.fn_printesc(host, __arg_1097);  };
+            }
+            29i32 => {
+                { let __arg_1098: i32 = (339i32); self.fn_printesc(host, __arg_1098);  };
+            }
+            30i32 => {
+                { let __arg_1099: i32 = (341i32); self.fn_printesc(host, __arg_1099);  };
+            }
+            21i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1100: i32 = (1053i32); self.fn_printesc(host, __arg_1100);  };
+                } else {
+                    { let __arg_1101: i32 = (1054i32); self.fn_printesc(host, __arg_1101);  };
+                }
+            }
+            22i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1102: i32 = (1055i32); self.fn_printesc(host, __arg_1102);  };
+                } else {
+                    { let __arg_1103: i32 = (1056i32); self.fn_printesc(host, __arg_1103);  };
+                }
+            }
+            20i32 => {
+                let __case_1104: i32 = p_chrcode;
+                match __case_1104 {
+                    0i32 => {
+                        { let __arg_1105: i32 = (408i32); self.fn_printesc(host, __arg_1105);  };
+                    }
+                    1i32 => {
+                        { let __arg_1106: i32 = (1057i32); self.fn_printesc(host, __arg_1106);  };
+                    }
+                    2i32 => {
+                        { let __arg_1107: i32 = (1058i32); self.fn_printesc(host, __arg_1107);  };
+                    }
+                    3i32 => {
+                        { let __arg_1108: i32 = (964i32); self.fn_printesc(host, __arg_1108);  };
+                    }
+                    4i32 => {
+                        { let __arg_1109: i32 = (1059i32); self.fn_printesc(host, __arg_1109);  };
+                    }
+                    5i32 => {
+                        { let __arg_1110: i32 = (966i32); self.fn_printesc(host, __arg_1110);  };
+                    }
+                    _ => {
+                        { let __arg_1111: i32 = (1060i32); self.fn_printesc(host, __arg_1111);  };
+                    }
+                }
+            }
+            31i32 => {
+                if ((p_chrcode) == ((100i32))) {
+                    { let __arg_1112: i32 = (1062i32); self.fn_printesc(host, __arg_1112);  };
+                } else {
+                    if ((p_chrcode) == ((101i32))) {
+                        { let __arg_1113: i32 = (1063i32); self.fn_printesc(host, __arg_1113);  };
+                    } else {
+                        if ((p_chrcode) == ((102i32))) {
+                            { let __arg_1114: i32 = (1064i32); self.fn_printesc(host, __arg_1114);  };
+                        } else {
+                            { let __arg_1115: i32 = (1061i32); self.fn_printesc(host, __arg_1115);  };
+                        }
+                    }
+                }
+            }
+            43i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1116: i32 = (1080i32); self.fn_printesc(host, __arg_1116);  };
+                } else {
+                    { let __arg_1117: i32 = (1079i32); self.fn_printesc(host, __arg_1117);  };
+                }
+            }
+            25i32 => {
+                if ((p_chrcode) == ((10i32))) {
+                    { let __arg_1118: i32 = (1091i32); self.fn_printesc(host, __arg_1118);  };
+                } else {
+                    if ((p_chrcode) == ((11i32))) {
+                        { let __arg_1119: i32 = (1090i32); self.fn_printesc(host, __arg_1119);  };
+                    } else {
+                        { let __arg_1120: i32 = (1089i32); self.fn_printesc(host, __arg_1120);  };
+                    }
+                }
+            }
+            23i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1121: i32 = (1093i32); self.fn_printesc(host, __arg_1121);  };
+                } else {
+                    { let __arg_1122: i32 = (1092i32); self.fn_printesc(host, __arg_1122);  };
+                }
+            }
+            24i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1123: i32 = (1095i32); self.fn_printesc(host, __arg_1123);  };
+                } else {
+                    { let __arg_1124: i32 = (1094i32); self.fn_printesc(host, __arg_1124);  };
+                }
+            }
+            47i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1125: i32 = (45i32); self.fn_printesc(host, __arg_1125);  };
+                } else {
+                    { let __arg_1126: i32 = (348i32); self.fn_printesc(host, __arg_1126);  };
+                }
+            }
+            48i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1127: i32 = (1127i32); self.fn_printesc(host, __arg_1127);  };
+                } else {
+                    { let __arg_1128: i32 = (1126i32); self.fn_printesc(host, __arg_1128);  };
+                }
+            }
+            50i32 => {
+                let __case_1129: i32 = p_chrcode;
+                match __case_1129 {
+                    16i32 => {
+                        { let __arg_1130: i32 = (865i32); self.fn_printesc(host, __arg_1130);  };
+                    }
+                    17i32 => {
+                        { let __arg_1131: i32 = (866i32); self.fn_printesc(host, __arg_1131);  };
+                    }
+                    18i32 => {
+                        { let __arg_1132: i32 = (867i32); self.fn_printesc(host, __arg_1132);  };
+                    }
+                    19i32 => {
+                        { let __arg_1133: i32 = (868i32); self.fn_printesc(host, __arg_1133);  };
+                    }
+                    20i32 => {
+                        { let __arg_1134: i32 = (869i32); self.fn_printesc(host, __arg_1134);  };
+                    }
+                    21i32 => {
+                        { let __arg_1135: i32 = (870i32); self.fn_printesc(host, __arg_1135);  };
+                    }
+                    22i32 => {
+                        { let __arg_1136: i32 = (871i32); self.fn_printesc(host, __arg_1136);  };
+                    }
+                    23i32 => {
+                        { let __arg_1137: i32 = (872i32); self.fn_printesc(host, __arg_1137);  };
+                    }
+                    26i32 => {
+                        { let __arg_1138: i32 = (874i32); self.fn_printesc(host, __arg_1138);  };
+                    }
+                    _ => {
+                        { let __arg_1139: i32 = (873i32); self.fn_printesc(host, __arg_1139);  };
+                    }
+                }
+            }
+            51i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1140: i32 = (877i32); self.fn_printesc(host, __arg_1140);  };
+                } else {
+                    if ((p_chrcode) == ((2i32))) {
+                        { let __arg_1141: i32 = (878i32); self.fn_printesc(host, __arg_1141);  };
+                    } else {
+                        { let __arg_1142: i32 = (1128i32); self.fn_printesc(host, __arg_1142);  };
+                    }
+                }
+            }
+            53i32 => {
+                { let __arg_1143: i32 = p_chrcode; self.fn_printstyle(host, __arg_1143);  };
+            }
+            52i32 => {
+                let __case_1144: i32 = p_chrcode;
+                match __case_1144 {
+                    1i32 => {
+                        { let __arg_1145: i32 = (1147i32); self.fn_printesc(host, __arg_1145);  };
+                    }
+                    2i32 => {
+                        { let __arg_1146: i32 = (1148i32); self.fn_printesc(host, __arg_1146);  };
+                    }
+                    3i32 => {
+                        { let __arg_1147: i32 = (1149i32); self.fn_printesc(host, __arg_1147);  };
+                    }
+                    4i32 => {
+                        { let __arg_1148: i32 = (1150i32); self.fn_printesc(host, __arg_1148);  };
+                    }
+                    5i32 => {
+                        { let __arg_1149: i32 = (1151i32); self.fn_printesc(host, __arg_1149);  };
+                    }
+                    _ => {
+                        { let __arg_1150: i32 = (1146i32); self.fn_printesc(host, __arg_1150);  };
+                    }
+                }
+            }
+            49i32 => {
+                if ((p_chrcode) == ((30i32))) {
+                    { let __arg_1151: i32 = (875i32); self.fn_printesc(host, __arg_1151);  };
+                } else {
+                    { let __arg_1152: i32 = (876i32); self.fn_printesc(host, __arg_1152);  };
+                }
+            }
+            93i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1153: i32 = (1170i32); self.fn_printesc(host, __arg_1153);  };
+                } else {
+                    if ((p_chrcode) == ((2i32))) {
+                        { let __arg_1154: i32 = (1171i32); self.fn_printesc(host, __arg_1154);  };
+                    } else {
+                        { let __arg_1155: i32 = (1172i32); self.fn_printesc(host, __arg_1155);  };
+                    }
+                }
+            }
+            97i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1156: i32 = (1173i32); self.fn_printesc(host, __arg_1156);  };
+                } else {
+                    if ((p_chrcode) == ((1i32))) {
+                        { let __arg_1157: i32 = (1174i32); self.fn_printesc(host, __arg_1157);  };
+                    } else {
+                        if ((p_chrcode) == ((2i32))) {
+                            { let __arg_1158: i32 = (1175i32); self.fn_printesc(host, __arg_1158);  };
+                        } else {
+                            { let __arg_1159: i32 = (1176i32); self.fn_printesc(host, __arg_1159);  };
+                        }
+                    }
+                }
+            }
+            94i32 => {
+                if ((p_chrcode) != ((0i32))) {
+                    { let __arg_1160: i32 = (1191i32); self.fn_printesc(host, __arg_1160);  };
+                } else {
+                    { let __arg_1161: i32 = (1190i32); self.fn_printesc(host, __arg_1161);  };
+                }
+            }
+            95i32 => {
+                let __case_1162: i32 = p_chrcode;
+                match __case_1162 {
+                    0i32 => {
+                        { let __arg_1163: i32 = (1192i32); self.fn_printesc(host, __arg_1163);  };
+                    }
+                    1i32 => {
+                        { let __arg_1164: i32 = (1193i32); self.fn_printesc(host, __arg_1164);  };
+                    }
+                    2i32 => {
+                        { let __arg_1165: i32 = (1194i32); self.fn_printesc(host, __arg_1165);  };
+                    }
+                    3i32 => {
+                        { let __arg_1166: i32 = (1195i32); self.fn_printesc(host, __arg_1166);  };
+                    }
+                    4i32 => {
+                        { let __arg_1167: i32 = (1196i32); self.fn_printesc(host, __arg_1167);  };
+                    }
+                    5i32 => {
+                        { let __arg_1168: i32 = (1197i32); self.fn_printesc(host, __arg_1168);  };
+                    }
+                    _ => {
+                        { let __arg_1169: i32 = (1198i32); self.fn_printesc(host, __arg_1169);  };
+                    }
+                }
+            }
+            68i32 => {
+                {
+                    { let __arg_1170: i32 = (512i32); self.fn_printesc(host, __arg_1170);  };
+                    { let __arg_1171: i32 = p_chrcode; self.fn_printhex(host, __arg_1171);  };
+                }
+            }
+            69i32 => {
+                {
+                    { let __arg_1172: i32 = (523i32); self.fn_printesc(host, __arg_1172);  };
+                    { let __arg_1173: i32 = p_chrcode; self.fn_printhex(host, __arg_1173);  };
+                }
+            }
+            85i32 => {
+                if ((p_chrcode) == ((3983i32))) {
+                    { let __arg_1174: i32 = (414i32); self.fn_printesc(host, __arg_1174);  };
+                } else {
+                    if ((p_chrcode) == ((5007i32))) {
+                        { let __arg_1175: i32 = (418i32); self.fn_printesc(host, __arg_1175);  };
+                    } else {
+                        if ((p_chrcode) == ((4239i32))) {
+                            { let __arg_1176: i32 = (415i32); self.fn_printesc(host, __arg_1176);  };
+                        } else {
+                            if ((p_chrcode) == ((4495i32))) {
+                                { let __arg_1177: i32 = (416i32); self.fn_printesc(host, __arg_1177);  };
                             } else {
-                                { let __arg_1179: i32 = (476i32); self.fn_printesc(host, __arg_1179);  };
+                                if ((p_chrcode) == ((4751i32))) {
+                                    { let __arg_1178: i32 = (417i32); self.fn_printesc(host, __arg_1178);  };
+                                } else {
+                                    { let __arg_1179: i32 = (476i32); self.fn_printesc(host, __arg_1179);  };
+                                }
                             }
                         }
                     }
                 }
             }
-        } else if (__case_929 == ((86i32))) {
-            { let __arg_1180: i32 = ((p_chrcode).wrapping_sub((3935i32))); self.fn_printsize(host, __arg_1180);  };
-        } else if (__case_929 == ((99i32))) {
-            if ((p_chrcode) == ((1i32))) {
-                { let __arg_1181: i32 = (952i32); self.fn_printesc(host, __arg_1181);  };
-            } else {
-                { let __arg_1182: i32 = (940i32); self.fn_printesc(host, __arg_1182);  };
+            86i32 => {
+                { let __arg_1180: i32 = ((p_chrcode).wrapping_sub((3935i32))); self.fn_printsize(host, __arg_1180);  };
             }
-        } else if (__case_929 == ((78i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1183: i32 = (1216i32); self.fn_printesc(host, __arg_1183);  };
-            } else {
-                { let __arg_1184: i32 = (1217i32); self.fn_printesc(host, __arg_1184);  };
-            }
-        } else if (__case_929 == ((87i32))) {
-            {
-                { let __arg_1185: i32 = (1225i32); self.fn_print(host, __arg_1185);  };
-                { let __arg_1186: i32 = self.v_fontname[(((p_chrcode) as i64) - (0i64)) as usize]; self.fn_slowprint(host, __arg_1186);  };
-                if ((self.v_fontsize[(((p_chrcode) as i64) - (0i64)) as usize]) != (self.v_fontdsize[(((p_chrcode) as i64) - (0i64)) as usize])) {
-                    { let __arg_1187: i32 = (740i32); self.fn_print(host, __arg_1187);  };
-                    { let __arg_1188: i32 = self.v_fontsize[(((p_chrcode) as i64) - (0i64)) as usize]; self.fn_printscaled(host, __arg_1188);  };
-                    { let __arg_1189: i32 = (396i32); self.fn_print(host, __arg_1189);  };
+            99i32 => {
+                if ((p_chrcode) == ((1i32))) {
+                    { let __arg_1181: i32 = (952i32); self.fn_printesc(host, __arg_1181);  };
+                } else {
+                    { let __arg_1182: i32 = (940i32); self.fn_printesc(host, __arg_1182);  };
                 }
             }
-        } else if (__case_929 == ((100i32))) {
-            let __case_1190: i32 = p_chrcode;
-            if (__case_1190 == ((0i32))) {
-                { let __arg_1191: i32 = (274i32); self.fn_printesc(host, __arg_1191);  };
-            } else if (__case_1190 == ((1i32))) {
-                { let __arg_1192: i32 = (275i32); self.fn_printesc(host, __arg_1192);  };
-            } else if (__case_1190 == ((2i32))) {
-                { let __arg_1193: i32 = (276i32); self.fn_printesc(host, __arg_1193);  };
-            } else {
-                { let __arg_1194: i32 = (1226i32); self.fn_printesc(host, __arg_1194);  };
+            78i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1183: i32 = (1216i32); self.fn_printesc(host, __arg_1183);  };
+                } else {
+                    { let __arg_1184: i32 = (1217i32); self.fn_printesc(host, __arg_1184);  };
+                }
             }
-        } else if (__case_929 == ((60i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1195: i32 = (1228i32); self.fn_printesc(host, __arg_1195);  };
-            } else {
-                { let __arg_1196: i32 = (1227i32); self.fn_printesc(host, __arg_1196);  };
+            87i32 => {
+                {
+                    { let __arg_1185: i32 = (1225i32); self.fn_print(host, __arg_1185);  };
+                    { let __arg_1186: i32 = self.v_fontname[(((p_chrcode) as i64) - (0i64)) as usize]; self.fn_slowprint(host, __arg_1186);  };
+                    if ((self.v_fontsize[(((p_chrcode) as i64) - (0i64)) as usize]) != (self.v_fontdsize[(((p_chrcode) as i64) - (0i64)) as usize])) {
+                        { let __arg_1187: i32 = (740i32); self.fn_print(host, __arg_1187);  };
+                        { let __arg_1188: i32 = self.v_fontsize[(((p_chrcode) as i64) - (0i64)) as usize]; self.fn_printscaled(host, __arg_1188);  };
+                        { let __arg_1189: i32 = (396i32); self.fn_print(host, __arg_1189);  };
+                    }
+                }
             }
-        } else if (__case_929 == ((58i32))) {
-            if ((p_chrcode) == ((0i32))) {
-                { let __arg_1197: i32 = (1229i32); self.fn_printesc(host, __arg_1197);  };
-            } else {
-                { let __arg_1198: i32 = (1230i32); self.fn_printesc(host, __arg_1198);  };
+            100i32 => {
+                let __case_1190: i32 = p_chrcode;
+                match __case_1190 {
+                    0i32 => {
+                        { let __arg_1191: i32 = (274i32); self.fn_printesc(host, __arg_1191);  };
+                    }
+                    1i32 => {
+                        { let __arg_1192: i32 = (275i32); self.fn_printesc(host, __arg_1192);  };
+                    }
+                    2i32 => {
+                        { let __arg_1193: i32 = (276i32); self.fn_printesc(host, __arg_1193);  };
+                    }
+                    _ => {
+                        { let __arg_1194: i32 = (1226i32); self.fn_printesc(host, __arg_1194);  };
+                    }
+                }
             }
-        } else if (__case_929 == ((57i32))) {
-            if ((p_chrcode) == ((4239i32))) {
-                { let __arg_1199: i32 = (1236i32); self.fn_printesc(host, __arg_1199);  };
-            } else {
-                { let __arg_1200: i32 = (1237i32); self.fn_printesc(host, __arg_1200);  };
+            60i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1195: i32 = (1228i32); self.fn_printesc(host, __arg_1195);  };
+                } else {
+                    { let __arg_1196: i32 = (1227i32); self.fn_printesc(host, __arg_1196);  };
+                }
             }
-        } else if (__case_929 == ((19i32))) {
-            let __case_1201: i32 = p_chrcode;
-            if (__case_1201 == ((1i32))) {
-                { let __arg_1202: i32 = (1239i32); self.fn_printesc(host, __arg_1202);  };
-            } else if (__case_1201 == ((2i32))) {
-                { let __arg_1203: i32 = (1240i32); self.fn_printesc(host, __arg_1203);  };
-            } else if (__case_1201 == ((3i32))) {
-                { let __arg_1204: i32 = (1241i32); self.fn_printesc(host, __arg_1204);  };
-            } else {
-                { let __arg_1205: i32 = (1238i32); self.fn_printesc(host, __arg_1205);  };
+            58i32 => {
+                if ((p_chrcode) == ((0i32))) {
+                    { let __arg_1197: i32 = (1229i32); self.fn_printesc(host, __arg_1197);  };
+                } else {
+                    { let __arg_1198: i32 = (1230i32); self.fn_printesc(host, __arg_1198);  };
+                }
             }
-        } else if (__case_929 == ((101i32))) {
-            { let __arg_1206: i32 = (1248i32); self.fn_print(host, __arg_1206);  };
-        } else if (__case_929 == ((111i32))) {
-            { let __arg_1207: i32 = (1249i32); self.fn_print(host, __arg_1207);  };
-        } else if (__case_929 == ((112i32))) {
-            { let __arg_1208: i32 = (1250i32); self.fn_printesc(host, __arg_1208);  };
-        } else if (__case_929 == ((113i32))) {
-            { let __arg_1209: i32 = (1251i32); self.fn_printesc(host, __arg_1209);  };
-        } else if (__case_929 == ((114i32))) {
-            {
-                { let __arg_1210: i32 = (1170i32); self.fn_printesc(host, __arg_1210);  };
-                { let __arg_1211: i32 = (1251i32); self.fn_printesc(host, __arg_1211);  };
+            57i32 => {
+                if ((p_chrcode) == ((4239i32))) {
+                    { let __arg_1199: i32 = (1236i32); self.fn_printesc(host, __arg_1199);  };
+                } else {
+                    { let __arg_1200: i32 = (1237i32); self.fn_printesc(host, __arg_1200);  };
+                }
             }
-        } else if (__case_929 == ((115i32))) {
-            { let __arg_1212: i32 = (1252i32); self.fn_printesc(host, __arg_1212);  };
-        } else if (__case_929 == ((59i32))) {
-            let __case_1213: i32 = p_chrcode;
-            if (__case_1213 == ((0i32))) {
-                { let __arg_1214: i32 = (1284i32); self.fn_printesc(host, __arg_1214);  };
-            } else if (__case_1213 == ((1i32))) {
-                { let __arg_1215: i32 = (593i32); self.fn_printesc(host, __arg_1215);  };
-            } else if (__case_1213 == ((2i32))) {
-                { let __arg_1216: i32 = (1285i32); self.fn_printesc(host, __arg_1216);  };
-            } else if (__case_1213 == ((3i32))) {
-                { let __arg_1217: i32 = (1286i32); self.fn_printesc(host, __arg_1217);  };
-            } else if (__case_1213 == ((4i32))) {
-                { let __arg_1218: i32 = (1287i32); self.fn_printesc(host, __arg_1218);  };
-            } else if (__case_1213 == ((5i32))) {
-                { let __arg_1219: i32 = (1288i32); self.fn_printesc(host, __arg_1219);  };
-            } else {
-                { let __arg_1220: i32 = (1289i32); self.fn_print(host, __arg_1220);  };
+            19i32 => {
+                let __case_1201: i32 = p_chrcode;
+                match __case_1201 {
+                    1i32 => {
+                        { let __arg_1202: i32 = (1239i32); self.fn_printesc(host, __arg_1202);  };
+                    }
+                    2i32 => {
+                        { let __arg_1203: i32 = (1240i32); self.fn_printesc(host, __arg_1203);  };
+                    }
+                    3i32 => {
+                        { let __arg_1204: i32 = (1241i32); self.fn_printesc(host, __arg_1204);  };
+                    }
+                    _ => {
+                        { let __arg_1205: i32 = (1238i32); self.fn_printesc(host, __arg_1205);  };
+                    }
+                }
             }
-        } else {
-            { let __arg_1221: i32 = (566i32); self.fn_print(host, __arg_1221);  };
+            101i32 => {
+                { let __arg_1206: i32 = (1248i32); self.fn_print(host, __arg_1206);  };
+            }
+            111i32 => {
+                { let __arg_1207: i32 = (1249i32); self.fn_print(host, __arg_1207);  };
+            }
+            112i32 => {
+                { let __arg_1208: i32 = (1250i32); self.fn_printesc(host, __arg_1208);  };
+            }
+            113i32 => {
+                { let __arg_1209: i32 = (1251i32); self.fn_printesc(host, __arg_1209);  };
+            }
+            114i32 => {
+                {
+                    { let __arg_1210: i32 = (1170i32); self.fn_printesc(host, __arg_1210);  };
+                    { let __arg_1211: i32 = (1251i32); self.fn_printesc(host, __arg_1211);  };
+                }
+            }
+            115i32 => {
+                { let __arg_1212: i32 = (1252i32); self.fn_printesc(host, __arg_1212);  };
+            }
+            59i32 => {
+                let __case_1213: i32 = p_chrcode;
+                match __case_1213 {
+                    0i32 => {
+                        { let __arg_1214: i32 = (1284i32); self.fn_printesc(host, __arg_1214);  };
+                    }
+                    1i32 => {
+                        { let __arg_1215: i32 = (593i32); self.fn_printesc(host, __arg_1215);  };
+                    }
+                    2i32 => {
+                        { let __arg_1216: i32 = (1285i32); self.fn_printesc(host, __arg_1216);  };
+                    }
+                    3i32 => {
+                        { let __arg_1217: i32 = (1286i32); self.fn_printesc(host, __arg_1217);  };
+                    }
+                    4i32 => {
+                        { let __arg_1218: i32 = (1287i32); self.fn_printesc(host, __arg_1218);  };
+                    }
+                    5i32 => {
+                        { let __arg_1219: i32 = (1288i32); self.fn_printesc(host, __arg_1219);  };
+                    }
+                    _ => {
+                        { let __arg_1220: i32 = (1289i32); self.fn_print(host, __arg_1220);  };
+                    }
+                }
+            }
+            _ => {
+                { let __arg_1221: i32 = (566i32); self.fn_print(host, __arg_1221);  };
+            }
         }
     }
 
@@ -6143,20 +6635,26 @@ impl ProgramState {
     fn fn_eqdestroy(&mut self, host: &mut runtime::Session, mut p_w: Rec_memoryword) {
         let mut l_q: i32 = 0i32;
         let __case_1332: i32 = p_w.get_hh_b0();
-        if (__case_1332 == ((111i32))) || (__case_1332 == ((112i32))) || (__case_1332 == ((113i32))) || (__case_1332 == ((114i32))) {
-            { let __arg_1333: i32 = p_w.get_hh_rh(); self.fn_deletetokenref(host, __arg_1333);  };
-        } else if (__case_1332 == ((117i32))) {
-            { let __arg_1334: i32 = p_w.get_hh_rh(); self.fn_deleteglueref(host, __arg_1334);  };
-        } else if (__case_1332 == ((118i32))) {
-            {
-                l_q = p_w.get_hh_rh();
-                if ((l_q) != ((0i32))) {
-                    { let __arg_1335: i32 = l_q; let __arg_1336: i32 = ((((self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh()).wrapping_add(self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh()))).wrapping_add((1i32))); self.fn_freenode(host, __arg_1335, __arg_1336);  };
+        match __case_1332 {
+            111i32 | 112i32 | 113i32 | 114i32 => {
+                { let __arg_1333: i32 = p_w.get_hh_rh(); self.fn_deletetokenref(host, __arg_1333);  };
+            }
+            117i32 => {
+                { let __arg_1334: i32 = p_w.get_hh_rh(); self.fn_deleteglueref(host, __arg_1334);  };
+            }
+            118i32 => {
+                {
+                    l_q = p_w.get_hh_rh();
+                    if ((l_q) != ((0i32))) {
+                        { let __arg_1335: i32 = l_q; let __arg_1336: i32 = ((((self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh()).wrapping_add(self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh()))).wrapping_add((1i32))); self.fn_freenode(host, __arg_1335, __arg_1336);  };
+                    }
                 }
             }
-        } else if (__case_1332 == ((119i32))) {
-            { let __arg_1337: i32 = p_w.get_hh_rh(); self.fn_flushnodelist(host, __arg_1337);  };
-        } else {
+            119i32 => {
+                { let __arg_1337: i32 = p_w.get_hh_rh(); self.fn_flushnodelist(host, __arg_1337);  };
+            }
+            _ => {
+            }
         }
     }
 
@@ -6673,7 +7171,24 @@ impl ProgramState {
                     { let __arg_1450: i32 = (63i32); self.fn_printnl(host, __arg_1450);  }; __pc = 77;
                 }
                 97 => {
-                    let __case_1451: i32 = self.v_curinput.f_indexfield; __pc = if (__case_1451 == ((0i32))) { 78 } else { if (__case_1451 == ((1i32))) || (__case_1451 == ((2i32))) { 79 } else { if (__case_1451 == ((3i32))) { 82 } else { if (__case_1451 == ((4i32))) { 83 } else { if (__case_1451 == ((5i32))) { 85 } else { if (__case_1451 == ((6i32))) { 86 } else { if (__case_1451 == ((7i32))) { 87 } else { if (__case_1451 == ((8i32))) { 88 } else { if (__case_1451 == ((9i32))) { 89 } else { if (__case_1451 == ((10i32))) { 90 } else { if (__case_1451 == ((11i32))) { 91 } else { if (__case_1451 == ((12i32))) { 92 } else { if (__case_1451 == ((13i32))) { 93 } else { if (__case_1451 == ((14i32))) { 94 } else { if (__case_1451 == ((15i32))) { 95 } else { 96 } } } } } } } } } } } } } } };
+                    let __case_1451: i32 = self.v_curinput.f_indexfield; __pc = match __case_1451 {
+                    0i32 => 78,
+                    1i32 | 2i32 => 79,
+                    3i32 => 82,
+                    4i32 => 83,
+                    5i32 => 85,
+                    6i32 => 86,
+                    7i32 => 87,
+                    8i32 => 88,
+                    9i32 => 89,
+                    10i32 => 90,
+                    11i32 => 91,
+                    12i32 => 92,
+                    13i32 => 93,
+                    14i32 => 94,
+                    15i32 => 95,
+                    _ => 96,
+                    };
                 }
                 100 => {
                     self.v_tally = (0i32);
@@ -6739,12 +7254,16 @@ impl ProgramState {
                     self.fn_begindiagnostic(host);
                     { let __arg_1456: i32 = (337i32); self.fn_printnl(host, __arg_1456);  };
                     let __case_1457: i32 = p_t;
-                    if (__case_1457 == ((14i32))) {
-                        { let __arg_1458: i32 = (350i32); self.fn_printesc(host, __arg_1458);  };
-                    } else if (__case_1457 == ((15i32))) {
-                        { let __arg_1459: i32 = (593i32); self.fn_printesc(host, __arg_1459);  };
-                    } else {
-                        { let __arg_1460: i32 = (72i32); let __arg_1461: i32 = ((p_t).wrapping_add((3407i32))); self.fn_printcmdchr(host, __arg_1460, __arg_1461);  };
+                    match __case_1457 {
+                        14i32 => {
+                            { let __arg_1458: i32 = (350i32); self.fn_printesc(host, __arg_1458);  };
+                        }
+                        15i32 => {
+                            { let __arg_1459: i32 = (593i32); self.fn_printesc(host, __arg_1459);  };
+                        }
+                        _ => {
+                            { let __arg_1460: i32 = (72i32); let __arg_1461: i32 = ((p_t).wrapping_add((3407i32))); self.fn_printcmdchr(host, __arg_1460, __arg_1461);  };
+                        }
                     }
                     { let __arg_1462: i32 = (555i32); self.fn_print(host, __arg_1462);  };
                     { let __arg_1463: i32 = p_p; self.fn_tokenshow(host, __arg_1463);  };
@@ -6914,38 +7433,44 @@ impl ProgramState {
                 { let __arg_1486: i32 = (605i32); self.fn_print(host, __arg_1486);  };
                 l_p = self.fn_getavail(host);
                 let __case_1487: i32 = self.v_scannerstatus;
-                if (__case_1487 == ((2i32))) {
-                    {
-                        { let __arg_1488: i32 = (569i32); self.fn_print(host, __arg_1488);  };
-                        let __val_1489: i32 = (637i32);
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1489);
+                match __case_1487 {
+                    2i32 => {
+                        {
+                            { let __arg_1488: i32 = (569i32); self.fn_print(host, __arg_1488);  };
+                            let __val_1489: i32 = (637i32);
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1489);
+                        }
                     }
-                } else if (__case_1487 == ((3i32))) {
-                    {
-                        { let __arg_1490: i32 = (611i32); self.fn_print(host, __arg_1490);  };
-                        let __val_1491: i32 = self.v_partoken;
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1491);
-                        self.v_longstate = (113i32);
+                    3i32 => {
+                        {
+                            { let __arg_1490: i32 = (611i32); self.fn_print(host, __arg_1490);  };
+                            let __val_1491: i32 = self.v_partoken;
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1491);
+                            self.v_longstate = (113i32);
+                        }
                     }
-                } else if (__case_1487 == ((4i32))) {
-                    {
-                        { let __arg_1492: i32 = (571i32); self.fn_print(host, __arg_1492);  };
-                        let __val_1493: i32 = (637i32);
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1493);
-                        l_q = l_p;
-                        l_p = self.fn_getavail(host);
-                        let __val_1494: i32 = l_q;
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_1494);
-                        let __val_1495: i32 = (6710i32);
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1495);
-                        self.v_alignstate = (((1000000i32)).wrapping_neg());
+                    4i32 => {
+                        {
+                            { let __arg_1492: i32 = (571i32); self.fn_print(host, __arg_1492);  };
+                            let __val_1493: i32 = (637i32);
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1493);
+                            l_q = l_p;
+                            l_p = self.fn_getavail(host);
+                            let __val_1494: i32 = l_q;
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_1494);
+                            let __val_1495: i32 = (6710i32);
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1495);
+                            self.v_alignstate = (((1000000i32)).wrapping_neg());
+                        }
                     }
-                } else if (__case_1487 == ((5i32))) {
-                    {
-                        { let __arg_1496: i32 = (572i32); self.fn_print(host, __arg_1496);  };
-                        let __val_1497: i32 = (637i32);
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1497);
+                    5i32 => {
+                        {
+                            { let __arg_1496: i32 = (572i32); self.fn_print(host, __arg_1496);  };
+                            let __val_1497: i32 = (637i32);
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1497);
+                        }
                     }
+                    _ => {}
                 }
                 { let __arg_1498: i32 = l_p; let __arg_1499: i32 = (4i32); self.fn_begintokenlist(host, __arg_1498, __arg_1499);  };
                 { let __arg_1500: i32 = (606i32); self.fn_print(host, __arg_1500);  };
@@ -7005,7 +7530,23 @@ impl ProgramState {
                 }
                 3 => {
                     self.v_curcmd = self.v_eqtb[((((((3983i32)).wrapping_add(self.v_curchr))) as i64) - (1i64)) as usize].get_hh_rh();
-                    let __case_1519: i32 = ((self.v_curinput.f_statefield).wrapping_add(self.v_curcmd)); __pc = if (__case_1519 == ((10i32))) || (__case_1519 == ((26i32))) || (__case_1519 == ((42i32))) || (__case_1519 == ((27i32))) || (__case_1519 == ((43i32))) { 19 } else { if (__case_1519 == ((1i32))) || (__case_1519 == ((17i32))) || (__case_1519 == ((33i32))) { 103 } else { if (__case_1519 == ((14i32))) || (__case_1519 == ((30i32))) || (__case_1519 == ((46i32))) { 109 } else { if (__case_1519 == ((8i32))) || (__case_1519 == ((24i32))) || (__case_1519 == ((40i32))) { 131 } else { if (__case_1519 == ((16i32))) || (__case_1519 == ((32i32))) || (__case_1519 == ((48i32))) { 141 } else { if (__case_1519 == ((11i32))) { 143 } else { if (__case_1519 == ((6i32))) { 146 } else { if (__case_1519 == ((22i32))) || (__case_1519 == ((15i32))) || (__case_1519 == ((31i32))) || (__case_1519 == ((47i32))) { 148 } else { if (__case_1519 == ((38i32))) { 154 } else { if (__case_1519 == ((2i32))) { 155 } else { if (__case_1519 == ((18i32))) || (__case_1519 == ((34i32))) { 157 } else { if (__case_1519 == ((3i32))) { 158 } else { if (__case_1519 == ((19i32))) || (__case_1519 == ((35i32))) { 160 } else { if (__case_1519 == ((20i32))) || (__case_1519 == ((21i32))) || (__case_1519 == ((23i32))) || (__case_1519 == ((25i32))) || (__case_1519 == ((28i32))) || (__case_1519 == ((29i32))) || (__case_1519 == ((36i32))) || (__case_1519 == ((37i32))) || (__case_1519 == ((39i32))) || (__case_1519 == ((41i32))) || (__case_1519 == ((44i32))) || (__case_1519 == ((45i32))) { 161 } else { 18 } } } } } } } } } } } } } };
+                    let __case_1519: i32 = ((self.v_curinput.f_statefield).wrapping_add(self.v_curcmd)); __pc = match __case_1519 {
+                    10i32 | 26i32 | 42i32 | 27i32 | 43i32 => 19,
+                    1i32 | 17i32 | 33i32 => 103,
+                    14i32 | 30i32 | 46i32 => 109,
+                    8i32 | 24i32 | 40i32 => 131,
+                    16i32 | 32i32 | 48i32 => 141,
+                    11i32 => 143,
+                    6i32 => 146,
+                    22i32 | 15i32 | 31i32 | 47i32 => 148,
+                    38i32 => 154,
+                    2i32 => 155,
+                    18i32 | 34i32 => 157,
+                    3i32 => 158,
+                    19i32 | 35i32 => 160,
+                    20i32 | 21i32 | 23i32 | 25i32 | 28i32 | 29i32 | 36i32 | 37i32 | 39i32 | 41i32 | 44i32 | 45i32 => 161,
+                    _ => 18,
+                    };
                 }
                 4 => {
                     if ((self.v_curinput.f_locfield) <= (self.v_curinput.f_limitfield)) { __pc = 165; } else { __pc = 214; }
@@ -7523,7 +8064,12 @@ impl ProgramState {
                 235 => {
                     self.v_curcmd = ((l_t) / ((256i32)));
                     self.v_curchr = ((l_t) % ((256i32)));
-                    let __case_1529: i32 = self.v_curcmd; __pc = if (__case_1529 == ((1i32))) { 229 } else { if (__case_1529 == ((2i32))) { 230 } else { if (__case_1529 == ((5i32))) { 232 } else { 18 } } };
+                    let __case_1529: i32 = self.v_curcmd; __pc = match __case_1529 {
+                    1i32 => 229,
+                    2i32 => 230,
+                    5i32 => 232,
+                    _ => 18,
+                    };
                 }
                 238 => {
                     l_t = self.v_mem[(((self.v_curinput.f_locfield) as i64) - (0i64)) as usize].get_hh_lh();
@@ -8043,170 +8589,181 @@ impl ProgramState {
                 self.fn_showcurcmdchr(host);
             }
             let __case_1584: i32 = self.v_curcmd;
-            if (__case_1584 == ((110i32))) {
-                {
-                    if ((self.v_curmark[(((self.v_curchr) as i64) - (0i64)) as usize]) != ((0i32))) {
-                        { let __arg_1585: i32 = self.v_curmark[(((self.v_curchr) as i64) - (0i64)) as usize]; let __arg_1586: i32 = (14i32); self.fn_begintokenlist(host, __arg_1585, __arg_1586);  };
+            match __case_1584 {
+                110i32 => {
+                    {
+                        if ((self.v_curmark[(((self.v_curchr) as i64) - (0i64)) as usize]) != ((0i32))) {
+                            { let __arg_1585: i32 = self.v_curmark[(((self.v_curchr) as i64) - (0i64)) as usize]; let __arg_1586: i32 = (14i32); self.fn_begintokenlist(host, __arg_1585, __arg_1586);  };
+                        }
                     }
                 }
-            } else if (__case_1584 == ((102i32))) {
-                {
-                    self.fn_gettoken(host);
-                    l_t = self.v_curtok;
-                    self.fn_gettoken(host);
-                    if ((self.v_curcmd) > ((100i32))) {
-                        self.fn_expand(host);
-                    } else {
+                102i32 => {
+                    {
+                        self.fn_gettoken(host);
+                        l_t = self.v_curtok;
+                        self.fn_gettoken(host);
+                        if ((self.v_curcmd) > ((100i32))) {
+                            self.fn_expand(host);
+                        } else {
+                            self.fn_backinput(host);
+                        }
+                        self.v_curtok = l_t;
                         self.fn_backinput(host);
                     }
-                    self.v_curtok = l_t;
-                    self.fn_backinput(host);
                 }
-            } else if (__case_1584 == ((103i32))) {
-                {
-                    l_savescannerstatus = self.v_scannerstatus;
-                    self.v_scannerstatus = (0i32);
-                    self.fn_gettoken(host);
-                    self.v_scannerstatus = l_savescannerstatus;
-                    l_t = self.v_curtok;
-                    self.fn_backinput(host);
-                    if ((l_t) >= ((4095i32))) {
-                        l_p = self.fn_getavail(host);
-                        let __val_1587: i32 = (6718i32);
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1587);
-                        let __val_1588: i32 = self.v_curinput.f_locfield;
-                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_1588);
-                        self.v_curinput.f_startfield = l_p;
-                        self.v_curinput.f_locfield = l_p;
+                103i32 => {
+                    {
+                        l_savescannerstatus = self.v_scannerstatus;
+                        self.v_scannerstatus = (0i32);
+                        self.fn_gettoken(host);
+                        self.v_scannerstatus = l_savescannerstatus;
+                        l_t = self.v_curtok;
+                        self.fn_backinput(host);
+                        if ((l_t) >= ((4095i32))) {
+                            l_p = self.fn_getavail(host);
+                            let __val_1587: i32 = (6718i32);
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_1587);
+                            let __val_1588: i32 = self.v_curinput.f_locfield;
+                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_1588);
+                            self.v_curinput.f_startfield = l_p;
+                            self.v_curinput.f_locfield = l_p;
+                        }
                     }
                 }
-            } else if (__case_1584 == ((107i32))) {
-                {
-                    l_r = self.fn_getavail(host);
-                    l_p = l_r;
-                    loop {
-                        self.fn_getxtoken(host);
-                        if ((self.v_curcs) == ((0i32))) {
-                            l_q = self.fn_getavail(host);
-                            let __val_1589: i32 = l_q;
-                            self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_1589);
-                            let __val_1590: i32 = self.v_curtok;
-                            self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_lh(__val_1590);
-                            l_p = l_q;
-                        }
-                        if ((self.v_curcs) != ((0i32))) { break; }
-                    }
-                    if ((self.v_curcmd) != ((67i32))) {
-                        {
-                            if ((self.v_interaction) == ((3i32))) {
+                107i32 => {
+                    {
+                        l_r = self.fn_getavail(host);
+                        l_p = l_r;
+                        loop {
+                            self.fn_getxtoken(host);
+                            if ((self.v_curcs) == ((0i32))) {
+                                l_q = self.fn_getavail(host);
+                                let __val_1589: i32 = l_q;
+                                self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_1589);
+                                let __val_1590: i32 = self.v_curtok;
+                                self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_lh(__val_1590);
+                                l_p = l_q;
                             }
-                            { let __arg_1591: i32 = (262i32); self.fn_printnl(host, __arg_1591);  };
-                            { let __arg_1592: i32 = (624i32); self.fn_print(host, __arg_1592);  };
+                            if ((self.v_curcs) != ((0i32))) { break; }
                         }
-                        { let __arg_1593: i32 = (504i32); self.fn_printesc(host, __arg_1593);  };
-                        { let __arg_1594: i32 = (625i32); self.fn_print(host, __arg_1594);  };
-                        {
-                            self.v_helpptr = (2i32);
-                            self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (626i32);
-                            self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (627i32);
-                        }
-                        self.fn_backerror(host);
-                    }
-                    l_j = self.v_first;
-                    l_p = self.v_mem[(((l_r) as i64) - (0i64)) as usize].get_hh_rh();
-                    while ((l_p) != ((0i32))) {
-                        if ((l_j) >= (self.v_maxbufstack)) {
-                            self.v_maxbufstack = ((l_j).wrapping_add((1i32)));
-                            if ((self.v_maxbufstack) == ((500i32))) {
-                                { let __arg_1595: i32 = (256i32); let __arg_1596: i32 = (500i32); self.fn_overflow(host, __arg_1595, __arg_1596);  };
+                        if ((self.v_curcmd) != ((67i32))) {
+                            {
+                                if ((self.v_interaction) == ((3i32))) {
+                                }
+                                { let __arg_1591: i32 = (262i32); self.fn_printnl(host, __arg_1591);  };
+                                { let __arg_1592: i32 = (624i32); self.fn_print(host, __arg_1592);  };
                             }
+                            { let __arg_1593: i32 = (504i32); self.fn_printesc(host, __arg_1593);  };
+                            { let __arg_1594: i32 = (625i32); self.fn_print(host, __arg_1594);  };
+                            {
+                                self.v_helpptr = (2i32);
+                                self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (626i32);
+                                self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (627i32);
+                            }
+                            self.fn_backerror(host);
                         }
-                        self.v_buffer[(((l_j) as i64) - (0i64)) as usize] = ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_lh()) % ((256i32)));
-                        l_j = ((l_j).wrapping_add((1i32)));
-                        l_p = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh();
-                    }
-                    if ((l_j) > (((self.v_first).wrapping_add((1i32))))) {
-                        self.v_nonewcontrolsequence = false;
-                        self.v_curcs = { let __arg_1597: i32 = self.v_first; let __arg_1598: i32 = ((l_j).wrapping_sub(self.v_first)); let __call_1599 = self.fn_idlookup(host, __arg_1597, __arg_1598);  __call_1599 };
-                        self.v_nonewcontrolsequence = true;
-                    } else {
-                        if ((l_j) == (self.v_first)) {
-                            self.v_curcs = (513i32);
+                        l_j = self.v_first;
+                        l_p = self.v_mem[(((l_r) as i64) - (0i64)) as usize].get_hh_rh();
+                        while ((l_p) != ((0i32))) {
+                            if ((l_j) >= (self.v_maxbufstack)) {
+                                self.v_maxbufstack = ((l_j).wrapping_add((1i32)));
+                                if ((self.v_maxbufstack) == ((500i32))) {
+                                    { let __arg_1595: i32 = (256i32); let __arg_1596: i32 = (500i32); self.fn_overflow(host, __arg_1595, __arg_1596);  };
+                                }
+                            }
+                            self.v_buffer[(((l_j) as i64) - (0i64)) as usize] = ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_lh()) % ((256i32)));
+                            l_j = ((l_j).wrapping_add((1i32)));
+                            l_p = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh();
+                        }
+                        if ((l_j) > (((self.v_first).wrapping_add((1i32))))) {
+                            self.v_nonewcontrolsequence = false;
+                            self.v_curcs = { let __arg_1597: i32 = self.v_first; let __arg_1598: i32 = ((l_j).wrapping_sub(self.v_first)); let __call_1599 = self.fn_idlookup(host, __arg_1597, __arg_1598);  __call_1599 };
+                            self.v_nonewcontrolsequence = true;
                         } else {
-                            self.v_curcs = (((257i32)).wrapping_add(self.v_buffer[(((self.v_first) as i64) - (0i64)) as usize]));
+                            if ((l_j) == (self.v_first)) {
+                                self.v_curcs = (513i32);
+                            } else {
+                                self.v_curcs = (((257i32)).wrapping_add(self.v_buffer[(((self.v_first) as i64) - (0i64)) as usize]));
+                            }
+                        }
+                        { let __arg_1600: i32 = l_r; self.fn_flushlist(host, __arg_1600);  };
+                        if ((self.v_eqtb[(((self.v_curcs) as i64) - (1i64)) as usize].get_hh_b0()) == ((101i32))) {
+                            { let __arg_1601: i32 = self.v_curcs; let __arg_1602: i32 = (0i32); let __arg_1603: i32 = (256i32); self.fn_eqdefine(host, __arg_1601, __arg_1602, __arg_1603);  };
+                        }
+                        self.v_curtok = ((self.v_curcs).wrapping_add((4095i32)));
+                        self.fn_backinput(host);
+                    }
+                }
+                108i32 => {
+                    self.fn_convtoks(host);
+                }
+                109i32 => {
+                    self.fn_insthetoks(host);
+                }
+                105i32 => {
+                    self.fn_conditional(host);
+                }
+                106i32 => {
+                    if ((self.v_curchr) > (self.v_iflimit)) {
+                        if ((self.v_iflimit) == ((1i32))) {
+                            self.fn_insertrelax(host);
+                        } else {
+                            {
+                                if ((self.v_interaction) == ((3i32))) {
+                                }
+                                { let __arg_1604: i32 = (262i32); self.fn_printnl(host, __arg_1604);  };
+                                { let __arg_1605: i32 = (776i32); self.fn_print(host, __arg_1605);  };
+                            }
+                            { let __arg_1606: i32 = (106i32); let __arg_1607: i32 = self.v_curchr; self.fn_printcmdchr(host, __arg_1606, __arg_1607);  };
+                            {
+                                self.v_helpptr = (1i32);
+                                self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (777i32);
+                            }
+                            self.fn_error(host);
+                        }
+                    } else {
+                        while ((self.v_curchr) != ((2i32))) {
+                            self.fn_passtext(host);
+                        }
+                        {
+                            l_p = self.v_condptr;
+                            self.v_ifline = self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int();
+                            self.v_curif = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b1();
+                            self.v_iflimit = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0();
+                            self.v_condptr = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh();
+                            { let __arg_1608: i32 = l_p; let __arg_1609: i32 = (2i32); self.fn_freenode(host, __arg_1608, __arg_1609);  };
                         }
                     }
-                    { let __arg_1600: i32 = l_r; self.fn_flushlist(host, __arg_1600);  };
-                    if ((self.v_eqtb[(((self.v_curcs) as i64) - (1i64)) as usize].get_hh_b0()) == ((101i32))) {
-                        { let __arg_1601: i32 = self.v_curcs; let __arg_1602: i32 = (0i32); let __arg_1603: i32 = (256i32); self.fn_eqdefine(host, __arg_1601, __arg_1602, __arg_1603);  };
-                    }
-                    self.v_curtok = ((self.v_curcs).wrapping_add((4095i32)));
-                    self.fn_backinput(host);
                 }
-            } else if (__case_1584 == ((108i32))) {
-                self.fn_convtoks(host);
-            } else if (__case_1584 == ((109i32))) {
-                self.fn_insthetoks(host);
-            } else if (__case_1584 == ((105i32))) {
-                self.fn_conditional(host);
-            } else if (__case_1584 == ((106i32))) {
-                if ((self.v_curchr) > (self.v_iflimit)) {
-                    if ((self.v_iflimit) == ((1i32))) {
-                        self.fn_insertrelax(host);
+                104i32 => {
+                    if ((self.v_curchr) > ((0i32))) {
+                        self.v_forceeof = true;
                     } else {
+                        if self.v_nameinprogress {
+                            self.fn_insertrelax(host);
+                        } else {
+                            self.fn_startinput(host);
+                        }
+                    }
+                }
+                _ => {
+                    {
                         {
                             if ((self.v_interaction) == ((3i32))) {
                             }
-                            { let __arg_1604: i32 = (262i32); self.fn_printnl(host, __arg_1604);  };
-                            { let __arg_1605: i32 = (776i32); self.fn_print(host, __arg_1605);  };
+                            { let __arg_1610: i32 = (262i32); self.fn_printnl(host, __arg_1610);  };
+                            { let __arg_1611: i32 = (618i32); self.fn_print(host, __arg_1611);  };
                         }
-                        { let __arg_1606: i32 = (106i32); let __arg_1607: i32 = self.v_curchr; self.fn_printcmdchr(host, __arg_1606, __arg_1607);  };
                         {
-                            self.v_helpptr = (1i32);
-                            self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (777i32);
+                            self.v_helpptr = (5i32);
+                            self.v_helpline[((((4i32)) as i64) - (0i64)) as usize] = (619i32);
+                            self.v_helpline[((((3i32)) as i64) - (0i64)) as usize] = (620i32);
+                            self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (621i32);
+                            self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (622i32);
+                            self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (623i32);
                         }
                         self.fn_error(host);
                     }
-                } else {
-                    while ((self.v_curchr) != ((2i32))) {
-                        self.fn_passtext(host);
-                    }
-                    {
-                        l_p = self.v_condptr;
-                        self.v_ifline = self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int();
-                        self.v_curif = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b1();
-                        self.v_iflimit = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0();
-                        self.v_condptr = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh();
-                        { let __arg_1608: i32 = l_p; let __arg_1609: i32 = (2i32); self.fn_freenode(host, __arg_1608, __arg_1609);  };
-                    }
-                }
-            } else if (__case_1584 == ((104i32))) {
-                if ((self.v_curchr) > ((0i32))) {
-                    self.v_forceeof = true;
-                } else {
-                    if self.v_nameinprogress {
-                        self.fn_insertrelax(host);
-                    } else {
-                        self.fn_startinput(host);
-                    }
-                }
-            } else {
-                {
-                    {
-                        if ((self.v_interaction) == ((3i32))) {
-                        }
-                        { let __arg_1610: i32 = (262i32); self.fn_printnl(host, __arg_1610);  };
-                        { let __arg_1611: i32 = (618i32); self.fn_print(host, __arg_1611);  };
-                    }
-                    {
-                        self.v_helpptr = (5i32);
-                        self.v_helpline[((((4i32)) as i64) - (0i64)) as usize] = (619i32);
-                        self.v_helpline[((((3i32)) as i64) - (0i64)) as usize] = (620i32);
-                        self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (621i32);
-                        self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (622i32);
-                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (623i32);
-                    }
-                    self.fn_error(host);
                 }
             }
         } else {
@@ -8584,280 +9141,315 @@ impl ProgramState {
         let mut l_p: i32 = 0i32;
         l_m = self.v_curchr;
         let __case_1650: i32 = self.v_curcmd;
-        if (__case_1650 == ((85i32))) {
-            {
-                self.fn_scancharnum(host);
-                if ((l_m) == ((5007i32))) {
-                    self.v_curval = ((self.v_eqtb[((((((5007i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh()).wrapping_sub((0i32)));
-                    self.v_curvallevel = (0i32);
-                } else {
-                    if ((l_m) < ((5007i32))) {
-                        self.v_curval = self.v_eqtb[(((((l_m).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh();
+        match __case_1650 {
+            85i32 => {
+                {
+                    self.fn_scancharnum(host);
+                    if ((l_m) == ((5007i32))) {
+                        self.v_curval = ((self.v_eqtb[((((((5007i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh()).wrapping_sub((0i32)));
                         self.v_curvallevel = (0i32);
                     } else {
-                        self.v_curval = self.v_eqtb[(((((l_m).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_int();
+                        if ((l_m) < ((5007i32))) {
+                            self.v_curval = self.v_eqtb[(((((l_m).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh();
+                            self.v_curvallevel = (0i32);
+                        } else {
+                            self.v_curval = self.v_eqtb[(((((l_m).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_int();
+                            self.v_curvallevel = (0i32);
+                        }
+                    }
+                }
+            }
+            71i32 | 72i32 | 86i32 | 87i32 | 88i32 => {
+                if ((p_level) != ((5i32))) {
+                    {
+                        if ((self.v_interaction) == ((3i32))) {
+                        }
+                        { let __arg_1651: i32 = (262i32); self.fn_printnl(host, __arg_1651);  };
+                        { let __arg_1652: i32 = (663i32); self.fn_print(host, __arg_1652);  };
+                    }
+                    {
+                        self.v_helpptr = (3i32);
+                        self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (664i32);
+                        self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (665i32);
+                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (666i32);
+                    }
+                    self.fn_backerror(host);
+                    {
+                        self.v_curval = (0i32);
+                        self.v_curvallevel = (1i32);
+                    }
+                } else {
+                    if ((self.v_curcmd) <= ((72i32))) {
+                        if ((self.v_curcmd) < ((72i32))) {
+                            self.fn_scaneightbitint(host);
+                            l_m = (((3422i32)).wrapping_add(self.v_curval));
+                        }
+                        {
+                            self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_hh_rh();
+                            self.v_curvallevel = (5i32);
+                        }
+                    } else {
+                        self.fn_backinput(host);
+                        self.fn_scanfontident(host);
+                        {
+                            self.v_curval = (((2624i32)).wrapping_add(self.v_curval));
+                            self.v_curvallevel = (4i32);
+                        }
+                    }
+                }
+            }
+            73i32 => {
+                {
+                    self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_int();
+                    self.v_curvallevel = (0i32);
+                }
+            }
+            74i32 => {
+                {
+                    self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_int();
+                    self.v_curvallevel = (1i32);
+                }
+            }
+            75i32 => {
+                {
+                    self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_hh_rh();
+                    self.v_curvallevel = (2i32);
+                }
+            }
+            76i32 => {
+                {
+                    self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_hh_rh();
+                    self.v_curvallevel = (3i32);
+                }
+            }
+            79i32 => {
+                if ((((self.v_curlist.f_modefield).wrapping_abs())) != (l_m)) {
+                    {
+                        if ((self.v_interaction) == ((3i32))) {
+                        }
+                        { let __arg_1653: i32 = (262i32); self.fn_printnl(host, __arg_1653);  };
+                        { let __arg_1654: i32 = (679i32); self.fn_print(host, __arg_1654);  };
+                    }
+                    { let __arg_1655: i32 = (79i32); let __arg_1656: i32 = l_m; self.fn_printcmdchr(host, __arg_1655, __arg_1656);  };
+                    {
+                        self.v_helpptr = (4i32);
+                        self.v_helpline[((((3i32)) as i64) - (0i64)) as usize] = (680i32);
+                        self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (681i32);
+                        self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (682i32);
+                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (683i32);
+                    }
+                    self.fn_error(host);
+                    if ((p_level) != ((5i32))) {
+                        self.v_curval = (0i32);
+                        self.v_curvallevel = (1i32);
+                    } else {
+                        self.v_curval = (0i32);
+                        self.v_curvallevel = (0i32);
+                    }
+                } else {
+                    if ((l_m) == ((1i32))) {
+                        self.v_curval = self.v_curlist.f_auxfield.get_int();
+                        self.v_curvallevel = (1i32);
+                    } else {
+                        self.v_curval = self.v_curlist.f_auxfield.get_hh_lh();
                         self.v_curvallevel = (0i32);
                     }
                 }
             }
-        } else if (__case_1650 == ((71i32))) || (__case_1650 == ((72i32))) || (__case_1650 == ((86i32))) || (__case_1650 == ((87i32))) || (__case_1650 == ((88i32))) {
-            if ((p_level) != ((5i32))) {
-                {
-                    if ((self.v_interaction) == ((3i32))) {
-                    }
-                    { let __arg_1651: i32 = (262i32); self.fn_printnl(host, __arg_1651);  };
-                    { let __arg_1652: i32 = (663i32); self.fn_print(host, __arg_1652);  };
-                }
-                {
-                    self.v_helpptr = (3i32);
-                    self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (664i32);
-                    self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (665i32);
-                    self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (666i32);
-                }
-                self.fn_backerror(host);
-                {
+            80i32 => {
+                if ((self.v_curlist.f_modefield) == ((0i32))) {
                     self.v_curval = (0i32);
-                    self.v_curvallevel = (1i32);
-                }
-            } else {
-                if ((self.v_curcmd) <= ((72i32))) {
-                    if ((self.v_curcmd) < ((72i32))) {
-                        self.fn_scaneightbitint(host);
-                        l_m = (((3422i32)).wrapping_add(self.v_curval));
+                    self.v_curvallevel = (0i32);
+                } else {
+                    self.v_nest[(((self.v_nestptr) as i64) - (0i64)) as usize] = (self.v_curlist).clone();
+                    l_p = self.v_nestptr;
+                    while ((((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_modefield).wrapping_abs())) != ((1i32))) {
+                        l_p = ((l_p).wrapping_sub((1i32)));
                     }
                     {
-                        self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_hh_rh();
-                        self.v_curvallevel = (5i32);
-                    }
-                } else {
-                    self.fn_backinput(host);
-                    self.fn_scanfontident(host);
-                    {
-                        self.v_curval = (((2624i32)).wrapping_add(self.v_curval));
-                        self.v_curvallevel = (4i32);
+                        self.v_curval = self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield;
+                        self.v_curvallevel = (0i32);
                     }
                 }
             }
-        } else if (__case_1650 == ((73i32))) {
-            {
-                self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_int();
-                self.v_curvallevel = (0i32);
-            }
-        } else if (__case_1650 == ((74i32))) {
-            {
-                self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_int();
-                self.v_curvallevel = (1i32);
-            }
-        } else if (__case_1650 == ((75i32))) {
-            {
-                self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_hh_rh();
-                self.v_curvallevel = (2i32);
-            }
-        } else if (__case_1650 == ((76i32))) {
-            {
-                self.v_curval = self.v_eqtb[(((l_m) as i64) - (1i64)) as usize].get_hh_rh();
-                self.v_curvallevel = (3i32);
-            }
-        } else if (__case_1650 == ((79i32))) {
-            if ((((self.v_curlist.f_modefield).wrapping_abs())) != (l_m)) {
+            82i32 => {
                 {
-                    if ((self.v_interaction) == ((3i32))) {
-                    }
-                    { let __arg_1653: i32 = (262i32); self.fn_printnl(host, __arg_1653);  };
-                    { let __arg_1654: i32 = (679i32); self.fn_print(host, __arg_1654);  };
-                }
-                { let __arg_1655: i32 = (79i32); let __arg_1656: i32 = l_m; self.fn_printcmdchr(host, __arg_1655, __arg_1656);  };
-                {
-                    self.v_helpptr = (4i32);
-                    self.v_helpline[((((3i32)) as i64) - (0i64)) as usize] = (680i32);
-                    self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (681i32);
-                    self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (682i32);
-                    self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (683i32);
-                }
-                self.fn_error(host);
-                if ((p_level) != ((5i32))) {
-                    self.v_curval = (0i32);
-                    self.v_curvallevel = (1i32);
-                } else {
-                    self.v_curval = (0i32);
-                    self.v_curvallevel = (0i32);
-                }
-            } else {
-                if ((l_m) == ((1i32))) {
-                    self.v_curval = self.v_curlist.f_auxfield.get_int();
-                    self.v_curvallevel = (1i32);
-                } else {
-                    self.v_curval = self.v_curlist.f_auxfield.get_hh_lh();
-                    self.v_curvallevel = (0i32);
-                }
-            }
-        } else if (__case_1650 == ((80i32))) {
-            if ((self.v_curlist.f_modefield) == ((0i32))) {
-                self.v_curval = (0i32);
-                self.v_curvallevel = (0i32);
-            } else {
-                self.v_nest[(((self.v_nestptr) as i64) - (0i64)) as usize] = (self.v_curlist).clone();
-                l_p = self.v_nestptr;
-                while ((((self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_modefield).wrapping_abs())) != ((1i32))) {
-                    l_p = ((l_p).wrapping_sub((1i32)));
-                }
-                {
-                    self.v_curval = self.v_nest[(((l_p) as i64) - (0i64)) as usize].f_pgfield;
-                    self.v_curvallevel = (0i32);
-                }
-            }
-        } else if (__case_1650 == ((82i32))) {
-            {
-                if ((l_m) == ((0i32))) {
-                    self.v_curval = self.v_deadcycles;
-                } else {
-                    self.v_curval = self.v_insertpenalties;
-                }
-                self.v_curvallevel = (0i32);
-            }
-        } else if (__case_1650 == ((81i32))) {
-            {
-                if ((((self.v_pagecontents) == ((0i32)))) && ((!self.v_outputactive))) {
                     if ((l_m) == ((0i32))) {
-                        self.v_curval = (1073741823i32);
+                        self.v_curval = self.v_deadcycles;
+                    } else {
+                        self.v_curval = self.v_insertpenalties;
+                    }
+                    self.v_curvallevel = (0i32);
+                }
+            }
+            81i32 => {
+                {
+                    if ((((self.v_pagecontents) == ((0i32)))) && ((!self.v_outputactive))) {
+                        if ((l_m) == ((0i32))) {
+                            self.v_curval = (1073741823i32);
+                        } else {
+                            self.v_curval = (0i32);
+                        }
+                    } else {
+                        self.v_curval = self.v_pagesofar[(((l_m) as i64) - (0i64)) as usize];
+                    }
+                    self.v_curvallevel = (1i32);
+                }
+            }
+            84i32 => {
+                {
+                    if ((self.v_eqtb[((((3412i32)) as i64) - (1i64)) as usize].get_hh_rh()) == ((0i32))) {
+                        self.v_curval = (0i32);
+                    } else {
+                        self.v_curval = self.v_mem[(((self.v_eqtb[((((3412i32)) as i64) - (1i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].get_hh_lh();
+                    }
+                    self.v_curvallevel = (0i32);
+                }
+            }
+            83i32 => {
+                {
+                    self.fn_scaneightbitint(host);
+                    if ((self.v_eqtb[((((((3678i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh()) == ((0i32))) {
+                        self.v_curval = (0i32);
+                    } else {
+                        self.v_curval = self.v_mem[(((((self.v_eqtb[((((((3678i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh()).wrapping_add(l_m))) as i64) - (0i64)) as usize].get_int();
+                    }
+                    self.v_curvallevel = (1i32);
+                }
+            }
+            68i32 | 69i32 => {
+                {
+                    self.v_curval = self.v_curchr;
+                    self.v_curvallevel = (0i32);
+                }
+            }
+            77i32 => {
+                {
+                    { let __arg_1657: bool = false; self.fn_findfontdimen(host, __arg_1657);  };
+                    let __val_1658: i32 = (0i32);
+                    self.v_fontinfo[(((self.v_fmemptr) as i64) - (0i64)) as usize].set_int(__val_1658);
+                    {
+                        self.v_curval = self.v_fontinfo[(((self.v_curval) as i64) - (0i64)) as usize].get_int();
+                        self.v_curvallevel = (1i32);
+                    }
+                }
+            }
+            78i32 => {
+                {
+                    self.fn_scanfontident(host);
+                    if ((l_m) == ((0i32))) {
+                        self.v_curval = self.v_hyphenchar[(((self.v_curval) as i64) - (0i64)) as usize];
+                        self.v_curvallevel = (0i32);
+                    } else {
+                        self.v_curval = self.v_skewchar[(((self.v_curval) as i64) - (0i64)) as usize];
+                        self.v_curvallevel = (0i32);
+                    }
+                }
+            }
+            89i32 => {
+                {
+                    self.fn_scaneightbitint(host);
+                    let __case_1659: i32 = l_m;
+                    match __case_1659 {
+                        0i32 => {
+                            self.v_curval = self.v_eqtb[((((((5318i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_int();
+                        }
+                        1i32 => {
+                            self.v_curval = self.v_eqtb[((((((5851i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_int();
+                        }
+                        2i32 => {
+                            self.v_curval = self.v_eqtb[((((((2900i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh();
+                        }
+                        3i32 => {
+                            self.v_curval = self.v_eqtb[((((((3156i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh();
+                        }
+                        _ => {}
+                    }
+                    self.v_curvallevel = l_m;
+                }
+            }
+            70i32 => {
+                if ((self.v_curchr) > ((2i32))) {
+                    if ((self.v_curchr) == ((3i32))) {
+                        self.v_curval = self.v_line;
+                    } else {
+                        self.v_curval = self.v_lastbadness;
+                    }
+                    self.v_curvallevel = (0i32);
+                } else {
+                    if ((self.v_curchr) == ((2i32))) {
+                        self.v_curval = (0i32);
                     } else {
                         self.v_curval = (0i32);
                     }
-                } else {
-                    self.v_curval = self.v_pagesofar[(((l_m) as i64) - (0i64)) as usize];
-                }
-                self.v_curvallevel = (1i32);
-            }
-        } else if (__case_1650 == ((84i32))) {
-            {
-                if ((self.v_eqtb[((((3412i32)) as i64) - (1i64)) as usize].get_hh_rh()) == ((0i32))) {
-                    self.v_curval = (0i32);
-                } else {
-                    self.v_curval = self.v_mem[(((self.v_eqtb[((((3412i32)) as i64) - (1i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize].get_hh_lh();
-                }
-                self.v_curvallevel = (0i32);
-            }
-        } else if (__case_1650 == ((83i32))) {
-            {
-                self.fn_scaneightbitint(host);
-                if ((self.v_eqtb[((((((3678i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh()) == ((0i32))) {
-                    self.v_curval = (0i32);
-                } else {
-                    self.v_curval = self.v_mem[(((((self.v_eqtb[((((((3678i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh()).wrapping_add(l_m))) as i64) - (0i64)) as usize].get_int();
-                }
-                self.v_curvallevel = (1i32);
-            }
-        } else if (__case_1650 == ((68i32))) || (__case_1650 == ((69i32))) {
-            {
-                self.v_curval = self.v_curchr;
-                self.v_curvallevel = (0i32);
-            }
-        } else if (__case_1650 == ((77i32))) {
-            {
-                { let __arg_1657: bool = false; self.fn_findfontdimen(host, __arg_1657);  };
-                let __val_1658: i32 = (0i32);
-                self.v_fontinfo[(((self.v_fmemptr) as i64) - (0i64)) as usize].set_int(__val_1658);
-                {
-                    self.v_curval = self.v_fontinfo[(((self.v_curval) as i64) - (0i64)) as usize].get_int();
-                    self.v_curvallevel = (1i32);
-                }
-            }
-        } else if (__case_1650 == ((78i32))) {
-            {
-                self.fn_scanfontident(host);
-                if ((l_m) == ((0i32))) {
-                    self.v_curval = self.v_hyphenchar[(((self.v_curval) as i64) - (0i64)) as usize];
-                    self.v_curvallevel = (0i32);
-                } else {
-                    self.v_curval = self.v_skewchar[(((self.v_curval) as i64) - (0i64)) as usize];
-                    self.v_curvallevel = (0i32);
-                }
-            }
-        } else if (__case_1650 == ((89i32))) {
-            {
-                self.fn_scaneightbitint(host);
-                let __case_1659: i32 = l_m;
-                if (__case_1659 == ((0i32))) {
-                    self.v_curval = self.v_eqtb[((((((5318i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_int();
-                } else if (__case_1659 == ((1i32))) {
-                    self.v_curval = self.v_eqtb[((((((5851i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_int();
-                } else if (__case_1659 == ((2i32))) {
-                    self.v_curval = self.v_eqtb[((((((2900i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh();
-                } else if (__case_1659 == ((3i32))) {
-                    self.v_curval = self.v_eqtb[((((((3156i32)).wrapping_add(self.v_curval))) as i64) - (1i64)) as usize].get_hh_rh();
-                }
-                self.v_curvallevel = l_m;
-            }
-        } else if (__case_1650 == ((70i32))) {
-            if ((self.v_curchr) > ((2i32))) {
-                if ((self.v_curchr) == ((3i32))) {
-                    self.v_curval = self.v_line;
-                } else {
-                    self.v_curval = self.v_lastbadness;
-                }
-                self.v_curvallevel = (0i32);
-            } else {
-                if ((self.v_curchr) == ((2i32))) {
-                    self.v_curval = (0i32);
-                } else {
-                    self.v_curval = (0i32);
-                }
-                self.v_curvallevel = self.v_curchr;
-                if (((!((self.v_curlist.f_tailfield) >= (self.v_himemmin)))) && (((self.v_curlist.f_modefield) != ((0i32))))) {
-                    let __case_1660: i32 = self.v_curchr;
-                    if (__case_1660 == ((0i32))) {
-                        if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((12i32))) {
-                            self.v_curval = self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int();
-                        }
-                    } else if (__case_1660 == ((1i32))) {
-                        if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((11i32))) {
-                            self.v_curval = self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int();
-                        }
-                    } else if (__case_1660 == ((2i32))) {
-                        if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((10i32))) {
-                            self.v_curval = self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
-                            if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b1()) == ((99i32))) {
-                                self.v_curvallevel = (3i32);
+                    self.v_curvallevel = self.v_curchr;
+                    if (((!((self.v_curlist.f_tailfield) >= (self.v_himemmin)))) && (((self.v_curlist.f_modefield) != ((0i32))))) {
+                        let __case_1660: i32 = self.v_curchr;
+                        match __case_1660 {
+                            0i32 => {
+                                if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((12i32))) {
+                                    self.v_curval = self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int();
+                                }
                             }
+                            1i32 => {
+                                if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((11i32))) {
+                                    self.v_curval = self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int();
+                                }
+                            }
+                            2i32 => {
+                                if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((10i32))) {
+                                    self.v_curval = self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
+                                    if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b1()) == ((99i32))) {
+                                        self.v_curvallevel = (3i32);
+                                    }
+                                }
+                            }
+                            _ => {}
                         }
-                    }
-                } else {
-                    if ((((self.v_curlist.f_modefield) == ((1i32)))) && (((self.v_curlist.f_tailfield) == (self.v_curlist.f_headfield)))) {
-                        let __case_1661: i32 = self.v_curchr;
-                        if (__case_1661 == ((0i32))) {
-                            self.v_curval = self.v_lastpenalty;
-                        } else if (__case_1661 == ((1i32))) {
-                            self.v_curval = self.v_lastkern;
-                        } else if (__case_1661 == ((2i32))) {
-                            if ((self.v_lastglue) != ((65535i32))) {
-                                self.v_curval = self.v_lastglue;
+                    } else {
+                        if ((((self.v_curlist.f_modefield) == ((1i32)))) && (((self.v_curlist.f_tailfield) == (self.v_curlist.f_headfield)))) {
+                            let __case_1661: i32 = self.v_curchr;
+                            match __case_1661 {
+                                0i32 => {
+                                    self.v_curval = self.v_lastpenalty;
+                                }
+                                1i32 => {
+                                    self.v_curval = self.v_lastkern;
+                                }
+                                2i32 => {
+                                    if ((self.v_lastglue) != ((65535i32))) {
+                                        self.v_curval = self.v_lastglue;
+                                    }
+                                }
+                                _ => {}
                             }
                         }
                     }
                 }
             }
-        } else {
-            {
+            _ => {
                 {
-                    if ((self.v_interaction) == ((3i32))) {
+                    {
+                        if ((self.v_interaction) == ((3i32))) {
+                        }
+                        { let __arg_1662: i32 = (262i32); self.fn_printnl(host, __arg_1662);  };
+                        { let __arg_1663: i32 = (684i32); self.fn_print(host, __arg_1663);  };
                     }
-                    { let __arg_1662: i32 = (262i32); self.fn_printnl(host, __arg_1662);  };
-                    { let __arg_1663: i32 = (684i32); self.fn_print(host, __arg_1663);  };
-                }
-                { let __arg_1664: i32 = self.v_curcmd; let __arg_1665: i32 = self.v_curchr; self.fn_printcmdchr(host, __arg_1664, __arg_1665);  };
-                { let __arg_1666: i32 = (685i32); self.fn_print(host, __arg_1666);  };
-                { let __arg_1667: i32 = (536i32); self.fn_printesc(host, __arg_1667);  };
-                {
-                    self.v_helpptr = (1i32);
-                    self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (683i32);
-                }
-                self.fn_error(host);
-                if ((p_level) != ((5i32))) {
-                    self.v_curval = (0i32);
-                    self.v_curvallevel = (1i32);
-                } else {
-                    self.v_curval = (0i32);
-                    self.v_curvallevel = (0i32);
+                    { let __arg_1664: i32 = self.v_curcmd; let __arg_1665: i32 = self.v_curchr; self.fn_printcmdchr(host, __arg_1664, __arg_1665);  };
+                    { let __arg_1666: i32 = (685i32); self.fn_print(host, __arg_1666);  };
+                    { let __arg_1667: i32 = (536i32); self.fn_printesc(host, __arg_1667);  };
+                    {
+                        self.v_helpptr = (1i32);
+                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (683i32);
+                    }
+                    self.fn_error(host);
+                    if ((p_level) != ((5i32))) {
+                        self.v_curval = (0i32);
+                        self.v_curvallevel = (1i32);
+                    } else {
+                        self.v_curval = (0i32);
+                        self.v_curvallevel = (0i32);
+                    }
                 }
             }
         }
@@ -9768,23 +10360,29 @@ impl ProgramState {
             self.v_selector = (21i32);
             l_b = self.v_poolptr;
             let __case_1816: i32 = self.v_curvallevel;
-            if (__case_1816 == ((0i32))) {
-                { let __arg_1817: i32 = self.v_curval; self.fn_printint(host, __arg_1817);  };
-            } else if (__case_1816 == ((1i32))) {
-                {
-                    { let __arg_1818: i32 = self.v_curval; self.fn_printscaled(host, __arg_1818);  };
-                    { let __arg_1819: i32 = (396i32); self.fn_print(host, __arg_1819);  };
+            match __case_1816 {
+                0i32 => {
+                    { let __arg_1817: i32 = self.v_curval; self.fn_printint(host, __arg_1817);  };
                 }
-            } else if (__case_1816 == ((2i32))) {
-                {
-                    { let __arg_1820: i32 = self.v_curval; let __arg_1821: i32 = (396i32); self.fn_printspec(host, __arg_1820, __arg_1821);  };
-                    { let __arg_1822: i32 = self.v_curval; self.fn_deleteglueref(host, __arg_1822);  };
+                1i32 => {
+                    {
+                        { let __arg_1818: i32 = self.v_curval; self.fn_printscaled(host, __arg_1818);  };
+                        { let __arg_1819: i32 = (396i32); self.fn_print(host, __arg_1819);  };
+                    }
                 }
-            } else if (__case_1816 == ((3i32))) {
-                {
-                    { let __arg_1823: i32 = self.v_curval; let __arg_1824: i32 = (336i32); self.fn_printspec(host, __arg_1823, __arg_1824);  };
-                    { let __arg_1825: i32 = self.v_curval; self.fn_deleteglueref(host, __arg_1825);  };
+                2i32 => {
+                    {
+                        { let __arg_1820: i32 = self.v_curval; let __arg_1821: i32 = (396i32); self.fn_printspec(host, __arg_1820, __arg_1821);  };
+                        { let __arg_1822: i32 = self.v_curval; self.fn_deleteglueref(host, __arg_1822);  };
+                    }
                 }
+                3i32 => {
+                    {
+                        { let __arg_1823: i32 = self.v_curval; let __arg_1824: i32 = (336i32); self.fn_printspec(host, __arg_1823, __arg_1824);  };
+                        { let __arg_1825: i32 = self.v_curval; self.fn_deleteglueref(host, __arg_1825);  };
+                    }
+                }
+                _ => {}
             }
             self.v_selector = l_oldsetting;
             __ret = { let __arg_1826: i32 = l_b; let __call_1827 = self.fn_strtoks(host, __arg_1826);  __call_1827 };
@@ -9805,49 +10403,63 @@ impl ProgramState {
         let mut l_b: i32 = 0i32;
         l_c = self.v_curchr;
         let __case_1831: i32 = l_c;
-        if (__case_1831 == ((0i32))) || (__case_1831 == ((1i32))) {
-            self.fn_scanint(host);
-        } else if (__case_1831 == ((2i32))) || (__case_1831 == ((3i32))) {
-            {
-                l_savescannerstatus = self.v_scannerstatus;
-                self.v_scannerstatus = (0i32);
-                self.fn_gettoken(host);
-                self.v_scannerstatus = l_savescannerstatus;
+        match __case_1831 {
+            0i32 | 1i32 => {
+                self.fn_scanint(host);
             }
-        } else if (__case_1831 == ((4i32))) {
-            self.fn_scanfontident(host);
-        } else if (__case_1831 == ((5i32))) {
-            if ((self.v_jobname) == ((0i32))) {
-                self.fn_openlogfile(host);
+            2i32 | 3i32 => {
+                {
+                    l_savescannerstatus = self.v_scannerstatus;
+                    self.v_scannerstatus = (0i32);
+                    self.fn_gettoken(host);
+                    self.v_scannerstatus = l_savescannerstatus;
+                }
             }
+            4i32 => {
+                self.fn_scanfontident(host);
+            }
+            5i32 => {
+                if ((self.v_jobname) == ((0i32))) {
+                    self.fn_openlogfile(host);
+                }
+            }
+            _ => {}
         }
         l_oldsetting = self.v_selector;
         self.v_selector = (21i32);
         l_b = self.v_poolptr;
         let __case_1832: i32 = l_c;
-        if (__case_1832 == ((0i32))) {
-            { let __arg_1833: i32 = self.v_curval; self.fn_printint(host, __arg_1833);  };
-        } else if (__case_1832 == ((1i32))) {
-            { let __arg_1834: i32 = self.v_curval; self.fn_printromanint(host, __arg_1834);  };
-        } else if (__case_1832 == ((2i32))) {
-            if ((self.v_curcs) != ((0i32))) {
-                { let __arg_1835: i32 = self.v_curcs; self.fn_sprintcs(host, __arg_1835);  };
-            } else {
-                { let __arg_1836: i32 = self.v_curchr; self.fn_printchar(host, __arg_1836);  };
+        match __case_1832 {
+            0i32 => {
+                { let __arg_1833: i32 = self.v_curval; self.fn_printint(host, __arg_1833);  };
             }
-        } else if (__case_1832 == ((3i32))) {
-            self.fn_printmeaning(host);
-        } else if (__case_1832 == ((4i32))) {
-            {
-                { let __arg_1837: i32 = self.v_fontname[(((self.v_curval) as i64) - (0i64)) as usize]; self.fn_print(host, __arg_1837);  };
-                if ((self.v_fontsize[(((self.v_curval) as i64) - (0i64)) as usize]) != (self.v_fontdsize[(((self.v_curval) as i64) - (0i64)) as usize])) {
-                    { let __arg_1838: i32 = (740i32); self.fn_print(host, __arg_1838);  };
-                    { let __arg_1839: i32 = self.v_fontsize[(((self.v_curval) as i64) - (0i64)) as usize]; self.fn_printscaled(host, __arg_1839);  };
-                    { let __arg_1840: i32 = (396i32); self.fn_print(host, __arg_1840);  };
+            1i32 => {
+                { let __arg_1834: i32 = self.v_curval; self.fn_printromanint(host, __arg_1834);  };
+            }
+            2i32 => {
+                if ((self.v_curcs) != ((0i32))) {
+                    { let __arg_1835: i32 = self.v_curcs; self.fn_sprintcs(host, __arg_1835);  };
+                } else {
+                    { let __arg_1836: i32 = self.v_curchr; self.fn_printchar(host, __arg_1836);  };
                 }
             }
-        } else if (__case_1832 == ((5i32))) {
-            { let __arg_1841: i32 = self.v_jobname; self.fn_print(host, __arg_1841);  };
+            3i32 => {
+                self.fn_printmeaning(host);
+            }
+            4i32 => {
+                {
+                    { let __arg_1837: i32 = self.v_fontname[(((self.v_curval) as i64) - (0i64)) as usize]; self.fn_print(host, __arg_1837);  };
+                    if ((self.v_fontsize[(((self.v_curval) as i64) - (0i64)) as usize]) != (self.v_fontdsize[(((self.v_curval) as i64) - (0i64)) as usize])) {
+                        { let __arg_1838: i32 = (740i32); self.fn_print(host, __arg_1838);  };
+                        { let __arg_1839: i32 = self.v_fontsize[(((self.v_curval) as i64) - (0i64)) as usize]; self.fn_printscaled(host, __arg_1839);  };
+                        { let __arg_1840: i32 = (396i32); self.fn_print(host, __arg_1840);  };
+                    }
+                }
+            }
+            5i32 => {
+                { let __arg_1841: i32 = self.v_jobname; self.fn_print(host, __arg_1841);  };
+            }
+            _ => {}
         }
         self.v_selector = l_oldsetting;
         let __val_1844: i32 = { let __arg_1842: i32 = l_b; let __call_1843 = self.fn_strtoks(host, __arg_1842);  __call_1843 };
@@ -10503,7 +11115,12 @@ impl ProgramState {
                     l_b = ((l_n) > (self.v_curval)); __pc = 38;
                 }
                 63 => {
-                    let __case_1904: i32 = l_r; __pc = if (__case_1904 == ((60i32))) { 60 } else { if (__case_1904 == ((61i32))) { 61 } else { if (__case_1904 == ((62i32))) { 62 } else { 38 } } };
+                    let __case_1904: i32 = l_r; __pc = match __case_1904 {
+                    60i32 => 60,
+                    61i32 => 61,
+                    62i32 => 62,
+                    _ => 38,
+                    };
                 }
                 64 => {
                     self.fn_scanint(host); __pc = 63;
@@ -10702,7 +11319,22 @@ impl ProgramState {
                     self.v_ifline = self.v_line;
                     l_savecondptr = self.v_condptr;
                     l_thisif = self.v_curchr;
-                    let __case_1923: i32 = l_thisif; __pc = if (__case_1923 == ((0i32))) || (__case_1923 == ((1i32))) { 59 } else { if (__case_1923 == ((2i32))) || (__case_1923 == ((3i32))) { 82 } else { if (__case_1923 == ((4i32))) { 84 } else { if (__case_1923 == ((5i32))) { 85 } else { if (__case_1923 == ((6i32))) { 86 } else { if (__case_1923 == ((7i32))) { 87 } else { if (__case_1923 == ((8i32))) { 88 } else { if (__case_1923 == ((9i32))) || (__case_1923 == ((10i32))) || (__case_1923 == ((11i32))) { 97 } else { if (__case_1923 == ((12i32))) { 119 } else { if (__case_1923 == ((13i32))) { 121 } else { if (__case_1923 == ((14i32))) { 122 } else { if (__case_1923 == ((15i32))) { 123 } else { if (__case_1923 == ((16i32))) { 146 } else { 38 } } } } } } } } } } } } };
+                    let __case_1923: i32 = l_thisif; __pc = match __case_1923 {
+                    0i32 | 1i32 => 59,
+                    2i32 | 3i32 => 82,
+                    4i32 => 84,
+                    5i32 => 85,
+                    6i32 => 86,
+                    7i32 => 87,
+                    8i32 => 88,
+                    9i32 | 10i32 | 11i32 => 97,
+                    12i32 => 119,
+                    13i32 => 121,
+                    14i32 => 122,
+                    15i32 => 123,
+                    16i32 => 146,
+                    _ => 38,
+                    };
                 }
             _ => unreachable!(),
             }
@@ -11762,7 +12394,12 @@ impl ProgramState {
                     if ((((l_d) < (l_bc))) || (((l_d) > (l_ec)))) { __pc = 238; } else { __pc = 233; }
                 }
                 240 => {
-                    let __case_2049: i32 = ((l_c) % ((4i32))); __pc = if (__case_2049 == ((1i32))) { 228 } else { if (__case_2049 == ((3i32))) { 230 } else { if (__case_2049 == ((2i32))) { 239 } else { 226 } } };
+                    let __case_2049: i32 = ((l_c) % ((4i32))); __pc = match __case_2049 {
+                    1i32 => 228,
+                    3i32 => 230,
+                    2i32 => 239,
+                    _ => 226,
+                    };
                 }
                 241 => {
                     __pc = 1;
@@ -12327,7 +12964,11 @@ impl ProgramState {
                 }
                 10 => {
                     l_q = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh();
-                    let __case_2100: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh(); __pc = if (__case_2100 == ((3i32))) { 7 } else { if (__case_2100 == ((4i32))) { 8 } else { 6 } };
+                    let __case_2100: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh(); __pc = match __case_2100 {
+                    3i32 => 7,
+                    4i32 => 8,
+                    _ => 6,
+                    };
                 }
                 11 => {
                     self.fn_dviswap(host); __pc = 6;
@@ -12350,7 +12991,11 @@ impl ProgramState {
                 }
                 19 => {
                     l_q = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh();
-                    let __case_2103: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh(); __pc = if (__case_2103 == ((3i32))) { 16 } else { if (__case_2103 == ((5i32))) { 17 } else { 15 } };
+                    let __case_2103: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_lh(); __pc = match __case_2103 {
+                    3i32 => 16,
+                    5i32 => 17,
+                    _ => 15,
+                    };
                 }
                 20 => {
                     self.fn_dviswap(host); __pc = 15;
@@ -12495,7 +13140,12 @@ impl ProgramState {
                     __pc = 4;
                 }
                 90 => {
-                    let __case_2109: i32 = ((l_mstate).wrapping_add(self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_lh())); __pc = if (__case_2109 == ((3i32))) || (__case_2109 == ((4i32))) || (__case_2109 == ((15i32))) || (__case_2109 == ((16i32))) { 80 } else { if (__case_2109 == ((5i32))) || (__case_2109 == ((9i32))) || (__case_2109 == ((11i32))) { 88 } else { if (__case_2109 == ((1i32))) || (__case_2109 == ((2i32))) || (__case_2109 == ((8i32))) || (__case_2109 == ((13i32))) { 89 } else { 72 } } };
+                    let __case_2109: i32 = ((l_mstate).wrapping_add(self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_lh())); __pc = match __case_2109 {
+                    3i32 | 4i32 | 15i32 | 16i32 => 80,
+                    5i32 | 9i32 | 11i32 => 88,
+                    1i32 | 2i32 | 8i32 | 13i32 => 89,
+                    _ => 72,
+                    };
                 }
                 91 => {
                     l_mstate = (6i32); __pc = 72;
@@ -12507,7 +13157,12 @@ impl ProgramState {
                     __pc = 5;
                 }
                 94 => {
-                    let __case_2110: i32 = ((l_mstate).wrapping_add(self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_lh())); __pc = if (__case_2110 == ((1i32))) { 91 } else { if (__case_2110 == ((2i32))) { 92 } else { if (__case_2110 == ((8i32))) || (__case_2110 == ((13i32))) { 93 } else { 72 } } };
+                    let __case_2110: i32 = ((l_mstate).wrapping_add(self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_lh())); __pc = match __case_2110 {
+                    1i32 => 91,
+                    2i32 => 92,
+                    8i32 | 13i32 => 93,
+                    _ => 72,
+                    };
                 }
                 95 => {
                     if ((self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) == (p_w)) { __pc = 90; } else { __pc = 94; }
@@ -12706,39 +13361,44 @@ impl ProgramState {
     fn fn_outwhat(&mut self, host: &mut runtime::Session, mut p_p: i32) {
         let mut l_j: i32 = 0i32;
         let __case_2151: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1();
-        if (__case_2151 == ((0i32))) || (__case_2151 == ((1i32))) || (__case_2151 == ((2i32))) {
-            if (!self.v_doingleaders) {
-                l_j = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
-                if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1()) == ((1i32))) {
-                    { let __arg_2152: i32 = p_p; self.fn_writeout(host, __arg_2152);  };
-                } else {
-                    if self.v_writeopen[(((l_j) as i64) - (0i64)) as usize] {
-                        { let mut __arg_2153: runtime::TextFile = (self.v_writefile[(((l_j) as i64) - (0i64)) as usize]).clone(); self.fn_aclose(host, &mut __arg_2153); self.v_writefile[(((l_j) as i64) - (0i64)) as usize] = __arg_2153; };
-                    }
-                    if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1()) == ((2i32))) {
-                        self.v_writeopen[(((l_j) as i64) - (0i64)) as usize] = false;
+        match __case_2151 {
+            0i32 | 1i32 | 2i32 => {
+                if (!self.v_doingleaders) {
+                    l_j = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
+                    if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1()) == ((1i32))) {
+                        { let __arg_2152: i32 = p_p; self.fn_writeout(host, __arg_2152);  };
                     } else {
-                        if ((l_j) < ((16i32))) {
-                            self.v_curname = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh();
-                            self.v_curarea = self.v_mem[(((((p_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_hh_lh();
-                            self.v_curext = self.v_mem[(((((p_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_hh_rh();
-                            if ((self.v_curext) == ((337i32))) {
-                                self.v_curext = (790i32);
+                        if self.v_writeopen[(((l_j) as i64) - (0i64)) as usize] {
+                            { let mut __arg_2153: runtime::TextFile = (self.v_writefile[(((l_j) as i64) - (0i64)) as usize]).clone(); self.fn_aclose(host, &mut __arg_2153); self.v_writefile[(((l_j) as i64) - (0i64)) as usize] = __arg_2153; };
+                        }
+                        if ((self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b1()) == ((2i32))) {
+                            self.v_writeopen[(((l_j) as i64) - (0i64)) as usize] = false;
+                        } else {
+                            if ((l_j) < ((16i32))) {
+                                self.v_curname = self.v_mem[(((((p_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh();
+                                self.v_curarea = self.v_mem[(((((p_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_hh_lh();
+                                self.v_curext = self.v_mem[(((((p_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_hh_rh();
+                                if ((self.v_curext) == ((337i32))) {
+                                    self.v_curext = (790i32);
+                                }
+                                { let __arg_2154: i32 = self.v_curname; let __arg_2155: i32 = self.v_curarea; let __arg_2156: i32 = self.v_curext; self.fn_packfilename(host, __arg_2154, __arg_2155, __arg_2156);  };
+                                while (!{ let mut __arg_2157: runtime::TextFile = (self.v_writefile[(((l_j) as i64) - (0i64)) as usize]).clone(); let __call_2158 = self.fn_aopenout(host, &mut __arg_2157); self.v_writefile[(((l_j) as i64) - (0i64)) as usize] = __arg_2157; __call_2158 }) {
+                                    { let __arg_2159: i32 = (1299i32); let __arg_2160: i32 = (790i32); self.fn_promptfilename(host, __arg_2159, __arg_2160);  };
+                                }
+                                self.v_writeopen[(((l_j) as i64) - (0i64)) as usize] = true;
                             }
-                            { let __arg_2154: i32 = self.v_curname; let __arg_2155: i32 = self.v_curarea; let __arg_2156: i32 = self.v_curext; self.fn_packfilename(host, __arg_2154, __arg_2155, __arg_2156);  };
-                            while (!{ let mut __arg_2157: runtime::TextFile = (self.v_writefile[(((l_j) as i64) - (0i64)) as usize]).clone(); let __call_2158 = self.fn_aopenout(host, &mut __arg_2157); self.v_writefile[(((l_j) as i64) - (0i64)) as usize] = __arg_2157; __call_2158 }) {
-                                { let __arg_2159: i32 = (1299i32); let __arg_2160: i32 = (790i32); self.fn_promptfilename(host, __arg_2159, __arg_2160);  };
-                            }
-                            self.v_writeopen[(((l_j) as i64) - (0i64)) as usize] = true;
                         }
                     }
                 }
             }
-        } else if (__case_2151 == ((3i32))) {
-            { let __arg_2161: i32 = p_p; self.fn_specialout(host, __arg_2161);  };
-        } else if (__case_2151 == ((4i32))) {
-        } else {
-            { let __arg_2162: i32 = (1298i32); self.fn_confusion(host, __arg_2162);  };
+            3i32 => {
+                { let __arg_2161: i32 = p_p; self.fn_specialout(host, __arg_2161);  };
+            }
+            4i32 => {
+            }
+            _ => {
+                { let __arg_2162: i32 = (1298i32); self.fn_confusion(host, __arg_2162);  };
+            }
         }
     }
 
@@ -13102,7 +13762,15 @@ impl ProgramState {
                     __pc = 4;
                 }
                 164 => {
-                    let __case_2182: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_2182 == ((0i32))) || (__case_2182 == ((1i32))) { 86 } else { if (__case_2182 == ((2i32))) { 90 } else { if (__case_2182 == ((8i32))) { 91 } else { if (__case_2182 == ((10i32))) { 158 } else { if (__case_2182 == ((11i32))) || (__case_2182 == ((9i32))) { 159 } else { if (__case_2182 == ((6i32))) { 163 } else { 72 } } } } } };
+                    let __case_2182: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_2182 {
+                    0i32 | 1i32 => 86,
+                    2i32 => 90,
+                    8i32 => 91,
+                    10i32 => 158,
+                    11i32 | 9i32 => 159,
+                    6i32 => 163,
+                    _ => 72,
+                    };
                 }
                 168 => {
                     l_saveloc = ((self.v_dvioffset).wrapping_add(self.v_dviptr));
@@ -13408,7 +14076,14 @@ impl ProgramState {
                     self.v_curv = ((self.v_curv).wrapping_add(self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int())); __pc = 30;
                 }
                 122 => {
-                    let __case_2199: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_2199 == ((0i32))) || (__case_2199 == ((1i32))) { 47 } else { if (__case_2199 == ((2i32))) { 51 } else { if (__case_2199 == ((8i32))) { 52 } else { if (__case_2199 == ((10i32))) { 120 } else { if (__case_2199 == ((11i32))) { 121 } else { 30 } } } } };
+                    let __case_2199: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_2199 {
+                    0i32 | 1i32 => 47,
+                    2i32 => 51,
+                    8i32 => 52,
+                    10i32 => 120,
+                    11i32 => 121,
+                    _ => 30,
+                    };
                 }
                 123 => {
                     if ((l_p) >= (self.v_himemmin)) { __pc = 10; } else { __pc = 122; }
@@ -14156,7 +14831,15 @@ impl ProgramState {
                     __pc = 2;
                 }
                 138 => {
-                    let __case_2314: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_2314 == ((0i32))) || (__case_2314 == ((1i32))) || (__case_2314 == ((2i32))) || (__case_2314 == ((13i32))) { 106 } else { if (__case_2314 == ((3i32))) || (__case_2314 == ((4i32))) || (__case_2314 == ((5i32))) { 120 } else { if (__case_2314 == ((8i32))) { 98 } else { if (__case_2314 == ((10i32))) { 132 } else { if (__case_2314 == ((11i32))) || (__case_2314 == ((9i32))) { 133 } else { if (__case_2314 == ((6i32))) { 137 } else { 98 } } } } } };
+                    let __case_2314: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_2314 {
+                    0i32 | 1i32 | 2i32 | 13i32 => 106,
+                    3i32 | 4i32 | 5i32 => 120,
+                    8i32 => 98,
+                    10i32 => 132,
+                    11i32 | 9i32 => 133,
+                    6i32 => 137,
+                    _ => 98,
+                    };
                 }
                 139 => {
                     if ((p_p) != ((0i32))) { __pc = 138; } else { __pc = 97; }
@@ -14485,7 +15168,13 @@ impl ProgramState {
                     l_d = (0i32); __pc = 88;
                 }
                 111 => {
-                    let __case_2363: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_2363 == ((0i32))) || (__case_2363 == ((1i32))) || (__case_2363 == ((2i32))) || (__case_2363 == ((13i32))) { 96 } else { if (__case_2363 == ((8i32))) { 88 } else { if (__case_2363 == ((10i32))) { 108 } else { if (__case_2363 == ((11i32))) { 110 } else { 88 } } } };
+                    let __case_2363: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_2363 {
+                    0i32 | 1i32 | 2i32 | 13i32 => 96,
+                    8i32 => 88,
+                    10i32 => 108,
+                    11i32 => 110,
+                    _ => 88,
+                    };
                 }
                 112 => {
                     if ((p_p) >= (self.v_himemmin)) { __pc = 89; } else { __pc = 111; }
@@ -15070,7 +15759,12 @@ impl ProgramState {
                     __pc = 1;
                 }
                 34 => {
-                    let __case_2558: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh(); __pc = if (__case_2558 == ((1i32))) { 28 } else { if (__case_2558 == ((2i32))) { 30 } else { if (__case_2558 == ((3i32))) { 31 } else { 33 } } };
+                    let __case_2558: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_rh(); __pc = match __case_2558 {
+                    1i32 => 28,
+                    2i32 => 30,
+                    3i32 => 31,
+                    _ => 33,
+                    };
                 }
             _ => unreachable!(),
             }
@@ -15666,7 +16360,12 @@ impl ProgramState {
                     { let __arg_2787: i32 = l_p; let __arg_2788: i32 = (4i32); self.fn_freenode(host, __arg_2787, __arg_2788);  }; __pc = 15;
                 }
                 31 => {
-                    let __case_2791: i32 = self.v_curi.f_b2; __pc = if (__case_2791 == ((1i32))) || (__case_2791 == ((5i32))) { 16 } else { if (__case_2791 == ((2i32))) || (__case_2791 == ((6i32))) { 17 } else { if (__case_2791 == ((3i32))) || (__case_2791 == ((7i32))) || (__case_2791 == ((11i32))) { 25 } else { 30 } } };
+                    let __case_2791: i32 = self.v_curi.f_b2; __pc = match __case_2791 {
+                    1i32 | 5i32 => 16,
+                    2i32 | 6i32 => 17,
+                    3i32 | 7i32 | 11i32 => 25,
+                    _ => 30,
+                    };
                 }
                 32 => {
                     self.fn_pauseforinstructions(host); __pc = 31;
@@ -15878,7 +16577,27 @@ impl ProgramState {
                 }
                 1 => {
                     l_delta = (0i32);
-                    let __case_2932: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_2932 == ((18i32))) { 123 } else { if (__case_2932 == ((19i32))) || (__case_2932 == ((21i32))) || (__case_2932 == ((22i32))) || (__case_2932 == ((31i32))) { 127 } else { if (__case_2932 == ((30i32))) { 128 } else { if (__case_2932 == ((25i32))) { 130 } else { if (__case_2932 == ((17i32))) { 133 } else { if (__case_2932 == ((16i32))) { 134 } else { if (__case_2932 == ((20i32))) || (__case_2932 == ((23i32))) { 120 } else { if (__case_2932 == ((24i32))) { 135 } else { if (__case_2932 == ((27i32))) { 136 } else { if (__case_2932 == ((26i32))) { 137 } else { if (__case_2932 == ((28i32))) { 138 } else { if (__case_2932 == ((29i32))) { 139 } else { if (__case_2932 == ((14i32))) { 145 } else { if (__case_2932 == ((15i32))) { 169 } else { if (__case_2932 == ((3i32))) || (__case_2932 == ((4i32))) || (__case_2932 == ((5i32))) || (__case_2932 == ((8i32))) || (__case_2932 == ((12i32))) || (__case_2932 == ((7i32))) { 170 } else { if (__case_2932 == ((2i32))) { 175 } else { if (__case_2932 == ((10i32))) { 189 } else { if (__case_2932 == ((11i32))) { 191 } else { 192 } } } } } } } } } } } } } } } } } };
+                    let __case_2932: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_2932 {
+                    18i32 => 123,
+                    19i32 | 21i32 | 22i32 | 31i32 => 127,
+                    30i32 => 128,
+                    25i32 => 130,
+                    17i32 => 133,
+                    16i32 => 134,
+                    20i32 | 23i32 => 120,
+                    24i32 => 135,
+                    27i32 => 136,
+                    26i32 => 137,
+                    28i32 => 138,
+                    29i32 => 139,
+                    14i32 => 145,
+                    15i32 => 169,
+                    3i32 | 4i32 | 5i32 | 8i32 | 12i32 | 7i32 => 170,
+                    2i32 => 175,
+                    10i32 => 189,
+                    11i32 => 191,
+                    _ => 192,
+                    };
                 }
                 2 => {
                     __pc = 7;
@@ -15989,7 +16708,14 @@ impl ProgramState {
                     { let __arg_2846: i32 = (892i32); self.fn_confusion(host, __arg_2846);  }; __pc = 31;
                 }
                 44 => {
-                    let __case_2847: i32 = self.v_strpool[(((((((((l_rtype).wrapping_mul((8i32)))).wrapping_add(l_t))).wrapping_add(self.v_magicoffset))) as i64) - (0i64)) as usize]; __pc = if (__case_2847 == ((48i32))) { 32 } else { if (__case_2847 == ((49i32))) { 35 } else { if (__case_2847 == ((50i32))) { 36 } else { if (__case_2847 == ((51i32))) { 39 } else { if (__case_2847 == ((52i32))) { 42 } else { 43 } } } } };
+                    let __case_2847: i32 = self.v_strpool[(((((((((l_rtype).wrapping_mul((8i32)))).wrapping_add(l_t))).wrapping_add(self.v_magicoffset))) as i64) - (0i64)) as usize]; __pc = match __case_2847 {
+                    48i32 => 32,
+                    49i32 => 35,
+                    50i32 => 36,
+                    51i32 => 39,
+                    52i32 => 42,
+                    _ => 43,
+                    };
                 }
                 45 => {
                     if ((l_rtype) > ((0i32))) { __pc = 44; } else { __pc = 24; }
@@ -16048,7 +16774,19 @@ impl ProgramState {
                     l_t = (16i32);
                     l_s = (4i32);
                     l_pen = (10000i32);
-                    let __case_2859: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_2859 == ((17i32))) || (__case_2859 == ((20i32))) || (__case_2859 == ((21i32))) || (__case_2859 == ((22i32))) || (__case_2859 == ((23i32))) { 46 } else { if (__case_2859 == ((18i32))) { 48 } else { if (__case_2859 == ((19i32))) { 50 } else { if (__case_2859 == ((16i32))) || (__case_2859 == ((29i32))) || (__case_2859 == ((27i32))) || (__case_2859 == ((26i32))) { 45 } else { if (__case_2859 == ((24i32))) { 51 } else { if (__case_2859 == ((28i32))) { 52 } else { if (__case_2859 == ((25i32))) { 53 } else { if (__case_2859 == ((30i32))) || (__case_2859 == ((31i32))) { 54 } else { if (__case_2859 == ((14i32))) { 61 } else { if (__case_2859 == ((8i32))) || (__case_2859 == ((12i32))) || (__case_2859 == ((2i32))) || (__case_2859 == ((7i32))) || (__case_2859 == ((5i32))) || (__case_2859 == ((3i32))) || (__case_2859 == ((4i32))) || (__case_2859 == ((10i32))) || (__case_2859 == ((11i32))) { 66 } else { 67 } } } } } } } } } };
+                    let __case_2859: i32 = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_2859 {
+                    17i32 | 20i32 | 21i32 | 22i32 | 23i32 => 46,
+                    18i32 => 48,
+                    19i32 => 50,
+                    16i32 | 29i32 | 27i32 | 26i32 => 45,
+                    24i32 => 51,
+                    28i32 => 52,
+                    25i32 => 53,
+                    30i32 | 31i32 => 54,
+                    14i32 => 61,
+                    8i32 | 12i32 | 2i32 | 7i32 | 5i32 | 3i32 | 4i32 | 10i32 | 11i32 => 66,
+                    _ => 67,
+                    };
                 }
                 72 => {
                     self.v_curmu = { let __arg_2860: i32 = self.v_fontinfo[((((((6i32)).wrapping_add(self.v_parambase[(((self.v_eqtb[((((((3937i32)).wrapping_add(self.v_cursize))) as i64) - (1i64)) as usize].get_hh_rh()) as i64) - (0i64)) as usize]))) as i64) - (0i64)) as usize].get_int(); let __arg_2861: i32 = (18i32); let __call_2862 = self.fn_xovern(host, __arg_2860, __arg_2861);  __call_2862 }; __pc = 7;
@@ -16152,7 +16890,13 @@ impl ProgramState {
                     { let __arg_2888: i32 = (889i32); self.fn_confusion(host, __arg_2888);  }; __pc = 96;
                 }
                 120 => {
-                    let __case_2889: i32 = self.v_mem[(((((l_q).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); __pc = if (__case_2889 == ((1i32))) || (__case_2889 == ((4i32))) { 106 } else { if (__case_2889 == ((0i32))) { 107 } else { if (__case_2889 == ((2i32))) { 108 } else { if (__case_2889 == ((3i32))) { 118 } else { 119 } } } };
+                    let __case_2889: i32 = self.v_mem[(((((l_q).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_rh(); __pc = match __case_2889 {
+                    1i32 | 4i32 => 106,
+                    0i32 => 107,
+                    2i32 => 108,
+                    3i32 => 118,
+                    _ => 119,
+                    };
                 }
                 122 => {
                     let __val_2890: i32 = (16i32);
@@ -16160,7 +16904,10 @@ impl ProgramState {
                     __pc = 1;
                 }
                 123 => {
-                    let __case_2891: i32 = l_rtype; __pc = if (__case_2891 == ((18i32))) || (__case_2891 == ((17i32))) || (__case_2891 == ((19i32))) || (__case_2891 == ((20i32))) || (__case_2891 == ((22i32))) || (__case_2891 == ((30i32))) { 122 } else { 120 };
+                    let __case_2891: i32 = l_rtype; __pc = match __case_2891 {
+                    18i32 | 17i32 | 19i32 | 20i32 | 22i32 | 30i32 => 122,
+                    _ => 120,
+                    };
                 }
                 124 => {
                     __pc = 3;
@@ -16275,7 +17022,13 @@ impl ProgramState {
                     self.v_mem[(((((l_q).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_2918); __pc = 160;
                 }
                 169 => {
-                    let __case_2919: i32 = ((self.v_curstyle) / ((2i32))); __pc = if (__case_2919 == ((0i32))) { 162 } else { if (__case_2919 == ((1i32))) { 164 } else { if (__case_2919 == ((2i32))) { 166 } else { if (__case_2919 == ((3i32))) { 168 } else { 160 } } } };
+                    let __case_2919: i32 = ((self.v_curstyle) / ((2i32))); __pc = match __case_2919 {
+                    0i32 => 162,
+                    1i32 => 164,
+                    2i32 => 166,
+                    3i32 => 168,
+                    _ => 160,
+                    };
                 }
                 170 => {
                     __pc = 4;
@@ -18066,7 +18819,13 @@ impl ProgramState {
                     __pc = 3;
                 }
                 258 => {
-                    let __case_3302: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3302 == ((10i32))) { 252 } else { if (__case_3302 == ((12i32))) { 248 } else { if (__case_3302 == ((9i32))) { 253 } else { if (__case_3302 == ((11i32))) { 256 } else { 257 } } } };
+                    let __case_3302: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3302 {
+                    10i32 => 252,
+                    12i32 => 248,
+                    9i32 => 253,
+                    11i32 => 256,
+                    _ => 257,
+                    };
                 }
                 259 => {
                     __pc = 3;
@@ -18102,7 +18861,11 @@ impl ProgramState {
                     { let __arg_3303: i32 = (923i32); self.fn_confusion(host, __arg_3303);  }; __pc = 265;
                 }
                 272 => {
-                    let __case_3304: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3304 == ((6i32))) { 269 } else { if (__case_3304 == ((0i32))) || (__case_3304 == ((1i32))) || (__case_3304 == ((2i32))) || (__case_3304 == ((11i32))) { 270 } else { 271 } };
+                    let __case_3304: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3304 {
+                    6i32 => 269,
+                    0i32 | 1i32 | 2i32 | 11i32 => 270,
+                    _ => 271,
+                    };
                 }
                 273 => {
                     if ((l_s) >= (self.v_himemmin)) { __pc = 267; } else { __pc = 272; }
@@ -18125,7 +18888,11 @@ impl ProgramState {
                     { let __arg_3305: i32 = (922i32); self.fn_confusion(host, __arg_3305);  }; __pc = 274;
                 }
                 281 => {
-                    let __case_3306: i32 = self.v_mem[(((l_v) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3306 == ((6i32))) { 278 } else { if (__case_3306 == ((0i32))) || (__case_3306 == ((1i32))) || (__case_3306 == ((2i32))) || (__case_3306 == ((11i32))) { 279 } else { 280 } };
+                    let __case_3306: i32 = self.v_mem[(((l_v) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3306 {
+                    6i32 => 278,
+                    0i32 | 1i32 | 2i32 | 11i32 => 279,
+                    _ => 280,
+                    };
                 }
                 284 => {
                     l_t = ((l_t).wrapping_sub((1i32)));
@@ -18785,7 +19552,13 @@ impl ProgramState {
                     if ((self.v_ligstack) > ((0i32))) { __pc = 103; } else { __pc = 116; }
                 }
                 120 => {
-                    let __case_3379: i32 = l_q.f_b2; __pc = if (__case_3379 == ((1i32))) || (__case_3379 == ((5i32))) { 59 } else { if (__case_3379 == ((2i32))) || (__case_3379 == ((6i32))) { 69 } else { if (__case_3379 == ((3i32))) { 73 } else { if (__case_3379 == ((7i32))) || (__case_3379 == ((11i32))) { 88 } else { 119 } } } };
+                    let __case_3379: i32 = l_q.f_b2; __pc = match __case_3379 {
+                    1i32 | 5i32 => 59,
+                    2i32 | 6i32 => 69,
+                    3i32 => 73,
+                    7i32 | 11i32 => 88,
+                    _ => 119,
+                    };
                 }
                 121 => {
                     self.fn_pauseforinstructions(host); __pc = 120;
@@ -19878,7 +20651,11 @@ impl ProgramState {
                 }
                 81 => {
                     self.fn_getxtoken(host);
-                    let __case_3479: i32 = self.v_curcmd; __pc = if (__case_3479 == ((11i32))) || (__case_3479 == ((12i32))) { 22 } else { if (__case_3479 == ((10i32))) || (__case_3479 == ((2i32))) { 72 } else { 79 } };
+                    let __case_3479: i32 = self.v_curcmd; __pc = match __case_3479 {
+                    11i32 | 12i32 => 22,
+                    10i32 | 2i32 => 72,
+                    _ => 79,
+                    };
                 }
                 85 => {
                     self.fn_scanleftbrace(host);
@@ -20262,7 +21039,12 @@ impl ProgramState {
                     __pc = 3;
                 }
                 93 => {
-                    let __case_3530: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3530 == ((6i32))) { 88 } else { if (__case_3530 == ((11i32))) { 90 } else { if (__case_3530 == ((8i32))) || (__case_3530 == ((10i32))) || (__case_3530 == ((12i32))) || (__case_3530 == ((3i32))) || (__case_3530 == ((5i32))) || (__case_3530 == ((4i32))) { 91 } else { 92 } } };
+                    let __case_3530: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3530 {
+                    6i32 => 88,
+                    11i32 => 90,
+                    8i32 | 10i32 | 12i32 | 3i32 | 5i32 | 4i32 => 91,
+                    _ => 92,
+                    };
                 }
                 94 => {
                     if (!((l_s) >= (self.v_himemmin))) { __pc = 93; } else { __pc = 88; }
@@ -20533,7 +21315,11 @@ impl ProgramState {
                     { let __arg_3542: i32 = (937i32); self.fn_confusion(host, __arg_3542);  }; __pc = 203;
                 }
                 210 => {
-                    let __case_3543: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3543 == ((6i32))) { 207 } else { if (__case_3543 == ((0i32))) || (__case_3543 == ((1i32))) || (__case_3543 == ((2i32))) || (__case_3543 == ((11i32))) { 208 } else { 209 } };
+                    let __case_3543: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3543 {
+                    6i32 => 207,
+                    0i32 | 1i32 | 2i32 | 11i32 => 208,
+                    _ => 209,
+                    };
                 }
                 211 => {
                     if ((l_s) >= (self.v_himemmin)) { __pc = 205; } else { __pc = 210; }
@@ -20569,7 +21355,11 @@ impl ProgramState {
                     { let __arg_3548: i32 = (936i32); self.fn_confusion(host, __arg_3548);  }; __pc = 219;
                 }
                 226 => {
-                    let __case_3549: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3549 == ((6i32))) { 223 } else { if (__case_3549 == ((0i32))) || (__case_3549 == ((1i32))) || (__case_3549 == ((2i32))) || (__case_3549 == ((11i32))) { 224 } else { 225 } };
+                    let __case_3549: i32 = self.v_mem[(((l_s) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3549 {
+                    6i32 => 223,
+                    0i32 | 1i32 | 2i32 | 11i32 => 224,
+                    _ => 225,
+                    };
                 }
                 227 => {
                     if ((l_s) >= (self.v_himemmin)) { __pc = 221; } else { __pc = 226; }
@@ -20599,7 +21389,18 @@ impl ProgramState {
                     { let __arg_3554: i32 = (935i32); self.fn_confusion(host, __arg_3554);  }; __pc = 80;
                 }
                 238 => {
-                    let __case_3555: i32 = self.v_mem[(((self.v_curp) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3555 == ((0i32))) || (__case_3555 == ((1i32))) || (__case_3555 == ((2i32))) { 81 } else { if (__case_3555 == ((8i32))) { 85 } else { if (__case_3555 == ((10i32))) { 189 } else { if (__case_3555 == ((11i32))) { 195 } else { if (__case_3555 == ((6i32))) { 197 } else { if (__case_3555 == ((7i32))) { 230 } else { if (__case_3555 == ((9i32))) { 235 } else { if (__case_3555 == ((12i32))) { 236 } else { if (__case_3555 == ((4i32))) || (__case_3555 == ((3i32))) || (__case_3555 == ((5i32))) { 80 } else { 237 } } } } } } } } };
+                    let __case_3555: i32 = self.v_mem[(((self.v_curp) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3555 {
+                    0i32 | 1i32 | 2i32 => 81,
+                    8i32 => 85,
+                    10i32 => 189,
+                    11i32 => 195,
+                    6i32 => 197,
+                    7i32 => 230,
+                    9i32 => 235,
+                    12i32 => 236,
+                    4i32 | 3i32 | 5i32 => 80,
+                    _ => 237,
+                    };
                 }
                 242 => {
                     l_f = self.v_mem[(((self.v_curp) as i64) - (0i64)) as usize].get_hh_b0();
@@ -20829,7 +21630,12 @@ impl ProgramState {
                     break;
                 }
                 2 => {
-                    let __case_3599: i32 = self.v_curcmd; __pc = if (__case_3599 == ((11i32))) || (__case_3599 == ((12i32))) || (__case_3599 == ((68i32))) { 22 } else { if (__case_3599 == ((16i32))) { 26 } else { if (__case_3599 == ((10i32))) || (__case_3599 == ((2i32))) { 72 } else { 81 } } };
+                    let __case_3599: i32 = self.v_curcmd; __pc = match __case_3599 {
+                    11i32 | 12i32 | 68i32 => 22,
+                    16i32 => 26,
+                    10i32 | 2i32 => 72,
+                    _ => 81,
+                    };
                 }
                 3 => {
                     l_q = self.v_hyphlist[(((l_h) as i64) - (0i64)) as usize];
@@ -21027,39 +21833,44 @@ impl ProgramState {
         self.v_mem[((((29997i32)) as i64) - (0i64)) as usize].set_hh_rh(__val_3600);
         while ((p_p) != ((0i32))) {
             let __case_3601: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0();
-            if (__case_3601 == ((0i32))) || (__case_3601 == ((1i32))) || (__case_3601 == ((2i32))) {
-                {
-                    l_q = { let __arg_3602: i32 = (10i32); let __call_3603 = self.fn_newskipparam(host, __arg_3602);  __call_3603 };
-                    let __val_3604: i32 = l_q;
-                    self.v_mem[(((l_prevp) as i64) - (0i64)) as usize].set_hh_rh(__val_3604);
-                    let __val_3605: i32 = p_p;
-                    self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_3605);
-                    if ((self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) > (self.v_mem[(((((p_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int())) {
-                        let __val_3606: i32 = ((self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_sub(self.v_mem[(((((p_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int()));
-                        self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_3606);
-                    } else {
-                        let __val_3607: i32 = (0i32);
-                        self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_3607);
+            match __case_3601 {
+                0i32 | 1i32 | 2i32 => {
+                    {
+                        l_q = { let __arg_3602: i32 = (10i32); let __call_3603 = self.fn_newskipparam(host, __arg_3602);  __call_3603 };
+                        let __val_3604: i32 = l_q;
+                        self.v_mem[(((l_prevp) as i64) - (0i64)) as usize].set_hh_rh(__val_3604);
+                        let __val_3605: i32 = p_p;
+                        self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_3605);
+                        if ((self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()) > (self.v_mem[(((((p_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int())) {
+                            let __val_3606: i32 = ((self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_sub(self.v_mem[(((((p_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int()));
+                            self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_3606);
+                        } else {
+                            let __val_3607: i32 = (0i32);
+                            self.v_mem[(((((self.v_tempptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_3607);
+                        }
+                        p_p = (0i32);
                     }
-                    p_p = (0i32);
                 }
-            } else if (__case_3601 == ((8i32))) || (__case_3601 == ((4i32))) || (__case_3601 == ((3i32))) {
-                {
-                    l_prevp = p_p;
-                    p_p = self.v_mem[(((l_prevp) as i64) - (0i64)) as usize].get_hh_rh();
+                8i32 | 4i32 | 3i32 => {
+                    {
+                        l_prevp = p_p;
+                        p_p = self.v_mem[(((l_prevp) as i64) - (0i64)) as usize].get_hh_rh();
+                    }
                 }
-            } else if (__case_3601 == ((10i32))) || (__case_3601 == ((11i32))) || (__case_3601 == ((12i32))) {
-                {
-                    l_q = p_p;
-                    p_p = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh();
-                    let __val_3608: i32 = (0i32);
-                    self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_3608);
-                    let __val_3609: i32 = p_p;
-                    self.v_mem[(((l_prevp) as i64) - (0i64)) as usize].set_hh_rh(__val_3609);
-                    { let __arg_3610: i32 = l_q; self.fn_flushnodelist(host, __arg_3610);  };
+                10i32 | 11i32 | 12i32 => {
+                    {
+                        l_q = p_p;
+                        p_p = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh();
+                        let __val_3608: i32 = (0i32);
+                        self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_3608);
+                        let __val_3609: i32 = p_p;
+                        self.v_mem[(((l_prevp) as i64) - (0i64)) as usize].set_hh_rh(__val_3609);
+                        { let __arg_3610: i32 = l_q; self.fn_flushnodelist(host, __arg_3610);  };
+                    }
                 }
-            } else {
-                { let __arg_3611: i32 = (958i32); self.fn_confusion(host, __arg_3611);  };
+                _ => {
+                    { let __arg_3611: i32 = (958i32); self.fn_confusion(host, __arg_3611);  };
+                }
             }
         }
         __ret = self.v_mem[((((29997i32)) as i64) - (0i64)) as usize].get_hh_rh();
@@ -21244,7 +22055,15 @@ impl ProgramState {
                     { let __arg_3625: i32 = (959i32); self.fn_confusion(host, __arg_3625);  }; __pc = 54;
                 }
                 72 => {
-                    let __case_3626: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3626 == ((0i32))) || (__case_3626 == ((1i32))) || (__case_3626 == ((2i32))) { 58 } else { if (__case_3626 == ((8i32))) { 59 } else { if (__case_3626 == ((10i32))) { 62 } else { if (__case_3626 == ((11i32))) { 68 } else { if (__case_3626 == ((12i32))) { 69 } else { if (__case_3626 == ((4i32))) || (__case_3626 == ((3i32))) { 70 } else { 71 } } } } } };
+                    let __case_3626: i32 = self.v_mem[(((p_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3626 {
+                    0i32 | 1i32 | 2i32 => 58,
+                    8i32 => 59,
+                    10i32 => 62,
+                    11i32 => 68,
+                    12i32 => 69,
+                    4i32 | 3i32 => 70,
+                    _ => 71,
+                    };
                 }
                 73 => {
                     if ((p_p) == ((0i32))) { __pc = 55; } else { __pc = 72; }
@@ -22337,7 +23156,16 @@ impl ProgramState {
                     { let __arg_3861: i32 = (992i32); self.fn_confusion(host, __arg_3861);  }; __pc = 95;
                 }
                 210 => {
-                    let __case_3862: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_3862 == ((0i32))) || (__case_3862 == ((1i32))) || (__case_3862 == ((2i32))) { 109 } else { if (__case_3862 == ((8i32))) { 110 } else { if (__case_3862 == ((10i32))) { 115 } else { if (__case_3862 == ((11i32))) { 122 } else { if (__case_3862 == ((12i32))) { 125 } else { if (__case_3862 == ((4i32))) { 126 } else { if (__case_3862 == ((3i32))) { 208 } else { 209 } } } } } } };
+                    let __case_3862: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_3862 {
+                    0i32 | 1i32 | 2i32 => 109,
+                    8i32 => 110,
+                    10i32 => 115,
+                    11i32 => 122,
+                    12i32 => 125,
+                    4i32 => 126,
+                    3i32 => 208,
+                    _ => 209,
+                    };
                 }
                 212 => {
                     self.v_lastglue = self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh_lh();
@@ -22513,18 +23341,26 @@ impl ProgramState {
         let mut l_s: i32 = 0i32;
         l_s = self.v_curchr;
         let __case_3905: i32 = l_s;
-        if (__case_3905 == ((0i32))) {
-            self.v_curval = (4i32);
-        } else if (__case_3905 == ((1i32))) {
-            self.v_curval = (8i32);
-        } else if (__case_3905 == ((2i32))) {
-            self.v_curval = (12i32);
-        } else if (__case_3905 == ((3i32))) {
-            self.v_curval = (16i32);
-        } else if (__case_3905 == ((4i32))) {
-            { let __arg_3906: i32 = (2i32); self.fn_scanglue(host, __arg_3906);  };
-        } else if (__case_3905 == ((5i32))) {
-            { let __arg_3907: i32 = (3i32); self.fn_scanglue(host, __arg_3907);  };
+        match __case_3905 {
+            0i32 => {
+                self.v_curval = (4i32);
+            }
+            1i32 => {
+                self.v_curval = (8i32);
+            }
+            2i32 => {
+                self.v_curval = (12i32);
+            }
+            3i32 => {
+                self.v_curval = (16i32);
+            }
+            4i32 => {
+                { let __arg_3906: i32 = (2i32); self.fn_scanglue(host, __arg_3906);  };
+            }
+            5i32 => {
+                { let __arg_3907: i32 = (3i32); self.fn_scanglue(host, __arg_3907);  };
+            }
+            _ => {}
         }
         {
             let __val_3910: i32 = { let __arg_3908: i32 = self.v_curval; let __call_3909 = self.fn_newglue(host, __arg_3908);  __call_3909 };
@@ -22581,34 +23417,39 @@ impl ProgramState {
                 { let __arg_3926: i32 = (624i32); self.fn_print(host, __arg_3926);  };
             }
             let __case_3927: i32 = self.v_curgroup;
-            if (__case_3927 == ((14i32))) {
-                {
-                    let __val_3928: i32 = (6711i32);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3928);
-                    { let __arg_3929: i32 = (515i32); self.fn_printesc(host, __arg_3929);  };
+            match __case_3927 {
+                14i32 => {
+                    {
+                        let __val_3928: i32 = (6711i32);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3928);
+                        { let __arg_3929: i32 = (515i32); self.fn_printesc(host, __arg_3929);  };
+                    }
                 }
-            } else if (__case_3927 == ((15i32))) {
-                {
-                    let __val_3930: i32 = (804i32);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3930);
-                    { let __arg_3931: i32 = (36i32); self.fn_printchar(host, __arg_3931);  };
+                15i32 => {
+                    {
+                        let __val_3930: i32 = (804i32);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3930);
+                        { let __arg_3931: i32 = (36i32); self.fn_printchar(host, __arg_3931);  };
+                    }
                 }
-            } else if (__case_3927 == ((16i32))) {
-                {
-                    let __val_3932: i32 = (6712i32);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3932);
-                    let __val_3933: i32 = self.fn_getavail(host);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_3933);
-                    l_p = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh();
-                    let __val_3934: i32 = (3118i32);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3934);
-                    { let __arg_3935: i32 = (1041i32); self.fn_printesc(host, __arg_3935);  };
+                16i32 => {
+                    {
+                        let __val_3932: i32 = (6712i32);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3932);
+                        let __val_3933: i32 = self.fn_getavail(host);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_3933);
+                        l_p = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh();
+                        let __val_3934: i32 = (3118i32);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3934);
+                        { let __arg_3935: i32 = (1041i32); self.fn_printesc(host, __arg_3935);  };
+                    }
                 }
-            } else {
-                {
-                    let __val_3936: i32 = (637i32);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3936);
-                    { let __arg_3937: i32 = (125i32); self.fn_printchar(host, __arg_3937);  };
+                _ => {
+                    {
+                        let __val_3936: i32 = (637i32);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_lh(__val_3936);
+                        { let __arg_3937: i32 = (125i32); self.fn_printchar(host, __arg_3937);  };
+                    }
                 }
             }
             { let __arg_3938: i32 = (625i32); self.fn_print(host, __arg_3938);  };
@@ -22633,12 +23474,17 @@ impl ProgramState {
             { let __arg_3942: i32 = (1047i32); self.fn_print(host, __arg_3942);  };
         }
         let __case_3943: i32 = self.v_curgroup;
-        if (__case_3943 == ((14i32))) {
-            { let __arg_3944: i32 = (515i32); self.fn_printesc(host, __arg_3944);  };
-        } else if (__case_3943 == ((15i32))) {
-            { let __arg_3945: i32 = (36i32); self.fn_printchar(host, __arg_3945);  };
-        } else if (__case_3943 == ((16i32))) {
-            { let __arg_3946: i32 = (876i32); self.fn_printesc(host, __arg_3946);  };
+        match __case_3943 {
+            14i32 => {
+                { let __arg_3944: i32 = (515i32); self.fn_printesc(host, __arg_3944);  };
+            }
+            15i32 => {
+                { let __arg_3945: i32 = (36i32); self.fn_printchar(host, __arg_3945);  };
+            }
+            16i32 => {
+                { let __arg_3946: i32 = (876i32); self.fn_printesc(host, __arg_3946);  };
+            }
+            _ => {}
         }
         {
             self.v_helpptr = (5i32);
@@ -22913,7 +23759,13 @@ impl ProgramState {
                     if ((l_k) == ((102i32))) { __pc = 63; } else { __pc = 68; }
                 }
                 72 => {
-                    let __case_4007: i32 = self.v_curchr; __pc = if (__case_4007 == ((0i32))) { 6 } else { if (__case_4007 == ((1i32))) { 8 } else { if (__case_4007 == ((2i32))) { 38 } else { if (__case_4007 == ((3i32))) { 50 } else { 71 } } } };
+                    let __case_4007: i32 = self.v_curchr; __pc = match __case_4007 {
+                    0i32 => 6,
+                    1i32 => 8,
+                    2i32 => 38,
+                    3i32 => 50,
+                    _ => 71,
+                    };
                 }
             _ => unreachable!(),
             }
@@ -23380,7 +24232,12 @@ impl ProgramState {
                 2 => {
                     l_p = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh();
                     self.fn_popnest(host);
-                    let __case_4103: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_sub((1i32)))) as i64) - (0i64)) as usize].get_int(); __pc = if (__case_4103 == ((0i32))) { 9 } else { if (__case_4103 == ((1i32))) { 10 } else { if (__case_4103 == ((2i32))) { 35 } else { 8 } } };
+                    let __case_4103: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_sub((1i32)))) as i64) - (0i64)) as usize].get_int(); __pc = match __case_4103 {
+                    0i32 => 9,
+                    1i32 => 10,
+                    2i32 => 35,
+                    _ => 8,
+                    };
                 }
                 8 => {
                     let __val_4092: i32 = ((self.v_savestack[(((((self.v_saveptr).wrapping_sub((1i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_add((1i32)));
@@ -23850,7 +24707,14 @@ impl ProgramState {
                     l_d = (0i32); __pc = 40;
                 }
                 60 => {
-                    let __case_4168: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = if (__case_4168 == ((0i32))) || (__case_4168 == ((1i32))) || (__case_4168 == ((2i32))) { 42 } else { if (__case_4168 == ((6i32))) { 46 } else { if (__case_4168 == ((11i32))) || (__case_4168 == ((9i32))) { 47 } else { if (__case_4168 == ((10i32))) { 57 } else { if (__case_4168 == ((8i32))) { 58 } else { 59 } } } } };
+                    let __case_4168: i32 = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0(); __pc = match __case_4168 {
+                    0i32 | 1i32 | 2i32 => 42,
+                    6i32 => 46,
+                    11i32 | 9i32 => 47,
+                    10i32 => 57,
+                    8i32 => 58,
+                    _ => 59,
+                    };
                 }
                 63 => {
                     l_f = self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0();
@@ -23909,7 +24773,14 @@ impl ProgramState {
                     __pc = 34;
                 }
                 3 => {
-                    let __case_4187: i32 = self.v_curcmd; __pc = if (__case_4187 == ((11i32))) || (__case_4187 == ((12i32))) || (__case_4187 == ((68i32))) { 16 } else { if (__case_4187 == ((16i32))) { 20 } else { if (__case_4187 == ((17i32))) { 22 } else { if (__case_4187 == ((69i32))) { 23 } else { if (__case_4187 == ((15i32))) { 25 } else { 31 } } } } };
+                    let __case_4187: i32 = self.v_curcmd; __pc = match __case_4187 {
+                    11i32 | 12i32 | 68i32 => 16,
+                    16i32 => 20,
+                    17i32 => 22,
+                    69i32 => 23,
+                    15i32 => 25,
+                    _ => 31,
+                    };
                 }
                 4 => {
                     let __val_4181: i32 = self.v_eqtb[((((5307i32)) as i64) - (1i64)) as usize].get_int();
@@ -24048,12 +24919,16 @@ impl ProgramState {
                 if ((((self.v_curcmd) != ((10i32)))) && (((self.v_curcmd) != ((0i32))))) { break; }
             }
             let __case_4198: i32 = self.v_curcmd;
-            if (__case_4198 == ((11i32))) || (__case_4198 == ((12i32))) {
-                self.v_curval = self.v_eqtb[((((((5574i32)).wrapping_add(self.v_curchr))) as i64) - (1i64)) as usize].get_int();
-            } else if (__case_4198 == ((15i32))) {
-                self.fn_scantwentysevenbitint(host);
-            } else {
-                self.v_curval = (((1i32)).wrapping_neg());
+            match __case_4198 {
+                11i32 | 12i32 => {
+                    self.v_curval = self.v_eqtb[((((((5574i32)).wrapping_add(self.v_curchr))) as i64) - (1i64)) as usize].get_int();
+                }
+                15i32 => {
+                    self.fn_scantwentysevenbitint(host);
+                }
+                _ => {
+                    self.v_curval = (((1i32)).wrapping_neg());
+                }
             }
         }
         if ((self.v_curval) < ((0i32))) {
@@ -24232,7 +25107,13 @@ impl ProgramState {
                 13 => {
                     self.fn_unsave(host);
                     l_p = { let __arg_4250: i32 = (0i32); let __call_4251 = self.fn_finmlist(host, __arg_4250);  __call_4251 };
-                    let __case_4249: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_sub((1i32)))) as i64) - (0i64)) as usize].get_int(); __pc = if (__case_4249 == ((0i32))) { 5 } else { if (__case_4249 == ((1i32))) { 6 } else { if (__case_4249 == ((2i32))) { 7 } else { if (__case_4249 == ((3i32))) { 10 } else { 4 } } } };
+                    let __case_4249: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_sub((1i32)))) as i64) - (0i64)) as usize].get_int(); __pc = match __case_4249 {
+                    0i32 => 5,
+                    1i32 => 6,
+                    2i32 => 7,
+                    3i32 => 10,
+                    _ => 4,
+                    };
                 }
             _ => unreachable!(),
             }
@@ -24336,18 +25217,23 @@ impl ProgramState {
                 { let __arg_4280: i32 = ((self.v_curlist.f_auxfield.get_int()).wrapping_add((5i32))); let __arg_4281: bool = false; self.fn_scandelimiter(host, __arg_4280, __arg_4281);  };
             }
             let __case_4282: i32 = ((l_c) % ((3i32)));
-            if (__case_4282 == ((0i32))) {
-                {
-                    { let __arg_4283: bool = false; let __arg_4284: bool = false; let __arg_4285: bool = false; self.fn_scandimen(host, __arg_4283, __arg_4284, __arg_4285);  };
-                    let __val_4286: i32 = self.v_curval;
-                    self.v_mem[(((((self.v_curlist.f_auxfield.get_int()).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_4286);
+            match __case_4282 {
+                0i32 => {
+                    {
+                        { let __arg_4283: bool = false; let __arg_4284: bool = false; let __arg_4285: bool = false; self.fn_scandimen(host, __arg_4283, __arg_4284, __arg_4285);  };
+                        let __val_4286: i32 = self.v_curval;
+                        self.v_mem[(((((self.v_curlist.f_auxfield.get_int()).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_4286);
+                    }
                 }
-            } else if (__case_4282 == ((1i32))) {
-                let __val_4287: i32 = (1073741824i32);
-                self.v_mem[(((((self.v_curlist.f_auxfield.get_int()).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_4287);
-            } else if (__case_4282 == ((2i32))) {
-                let __val_4288: i32 = (0i32);
-                self.v_mem[(((((self.v_curlist.f_auxfield.get_int()).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_4288);
+                1i32 => {
+                    let __val_4287: i32 = (1073741824i32);
+                    self.v_mem[(((((self.v_curlist.f_auxfield.get_int()).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_4287);
+                }
+                2i32 => {
+                    let __val_4288: i32 = (0i32);
+                    self.v_mem[(((((self.v_curlist.f_auxfield.get_int()).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_4288);
+                }
+                _ => {}
             }
         }
     }
@@ -24976,7 +25862,13 @@ impl ProgramState {
                 77 => {
                     l_p = self.v_curchr;
                     self.fn_scaneightbitint(host);
-                    let __case_4477: i32 = l_p; __pc = if (__case_4477 == ((0i32))) { 71 } else { if (__case_4477 == ((1i32))) { 72 } else { if (__case_4477 == ((2i32))) { 73 } else { if (__case_4477 == ((3i32))) { 74 } else { 2 } } } };
+                    let __case_4477: i32 = l_p; __pc = match __case_4477 {
+                    0i32 => 71,
+                    1i32 => 72,
+                    2i32 => 73,
+                    3i32 => 74,
+                    _ => 2,
+                    };
                 }
                 86 => {
                     { let __arg_4484: i32 = (262i32); self.fn_printnl(host, __arg_4484);  };
@@ -25447,11 +26339,22 @@ impl ProgramState {
                 }
                 64 => {
                     self.fn_scaneightbitint(host);
-                    let __case_4610: i32 = l_n; __pc = if (__case_4610 == ((2i32))) { 50 } else { if (__case_4610 == ((3i32))) { 53 } else { if (__case_4610 == ((4i32))) { 56 } else { if (__case_4610 == ((5i32))) { 59 } else { if (__case_4610 == ((6i32))) { 62 } else { 2 } } } } };
+                    let __case_4610: i32 = l_n; __pc = match __case_4610 {
+                    2i32 => 50,
+                    3i32 => 53,
+                    4i32 => 56,
+                    5i32 => 59,
+                    6i32 => 62,
+                    _ => 2,
+                    };
                 }
                 66 => {
                     self.fn_scanoptionalequals(host);
-                    let __case_4611: i32 = l_n; __pc = if (__case_4611 == ((0i32))) { 43 } else { if (__case_4611 == ((1i32))) { 47 } else { 64 } };
+                    let __case_4611: i32 = l_n; __pc = match __case_4611 {
+                    0i32 => 43,
+                    1i32 => 47,
+                    _ => 64,
+                    };
                 }
                 67 => {
                     { let __arg_4612: i32 = l_p; let __arg_4613: i32 = (0i32); let __arg_4614: i32 = (256i32); self.fn_geqdefine(host, __arg_4612, __arg_4613, __arg_4614);  }; __pc = 66;
@@ -25891,7 +26794,33 @@ impl ProgramState {
                     { let __arg_4742: i32 = (1177i32); self.fn_confusion(host, __arg_4742);  }; __pc = 2;
                 }
                 269 => {
-                    let __case_4743: i32 = self.v_curcmd; __pc = if (__case_4743 == ((87i32))) { 9 } else { if (__case_4743 == ((97i32))) { 18 } else { if (__case_4743 == ((94i32))) { 39 } else { if (__case_4743 == ((95i32))) { 72 } else { if (__case_4743 == ((96i32))) { 88 } else { if (__case_4743 == ((71i32))) || (__case_4743 == ((72i32))) { 133 } else { if (__case_4743 == ((73i32))) { 139 } else { if (__case_4743 == ((74i32))) { 145 } else { if (__case_4743 == ((75i32))) || (__case_4743 == ((76i32))) { 155 } else { if (__case_4743 == ((85i32))) { 193 } else { if (__case_4743 == ((86i32))) { 201 } else { if (__case_4743 == ((89i32))) || (__case_4743 == ((90i32))) || (__case_4743 == ((91i32))) || (__case_4743 == ((92i32))) { 202 } else { if (__case_4743 == ((98i32))) { 217 } else { if (__case_4743 == ((79i32))) { 218 } else { if (__case_4743 == ((80i32))) { 219 } else { if (__case_4743 == ((81i32))) { 220 } else { if (__case_4743 == ((82i32))) { 221 } else { if (__case_4743 == ((83i32))) { 222 } else { if (__case_4743 == ((84i32))) { 239 } else { if (__case_4743 == ((99i32))) { 252 } else { if (__case_4743 == ((77i32))) { 257 } else { if (__case_4743 == ((78i32))) { 265 } else { if (__case_4743 == ((88i32))) { 266 } else { if (__case_4743 == ((100i32))) { 267 } else { 268 } } } } } } } } } } } } } } } } } } } } } } } };
+                    let __case_4743: i32 = self.v_curcmd; __pc = match __case_4743 {
+                    87i32 => 9,
+                    97i32 => 18,
+                    94i32 => 39,
+                    95i32 => 72,
+                    96i32 => 88,
+                    71i32 | 72i32 => 133,
+                    73i32 => 139,
+                    74i32 => 145,
+                    75i32 | 76i32 => 155,
+                    85i32 => 193,
+                    86i32 => 201,
+                    89i32 | 90i32 | 91i32 | 92i32 => 202,
+                    98i32 => 217,
+                    79i32 => 218,
+                    80i32 => 219,
+                    81i32 => 220,
+                    82i32 => 221,
+                    83i32 => 222,
+                    84i32 => 239,
+                    99i32 => 252,
+                    77i32 => 257,
+                    78i32 => 265,
+                    88i32 => 266,
+                    100i32 => 267,
+                    _ => 268,
+                    };
                 }
                 270 => {
                     l_a = ((l_a).wrapping_sub((4i32))); __pc = 269;
@@ -26207,7 +27136,12 @@ impl ProgramState {
                     if ((self.v_interaction) == ((3i32))) { __pc = 47; } else { __pc = 47; }
                 }
                 50 => {
-                    let __case_4799: i32 = self.v_curchr; __pc = if (__case_4799 == ((3i32))) { 27 } else { if (__case_4799 == ((1i32))) { 35 } else { if (__case_4799 == ((0i32))) { 43 } else { 49 } } };
+                    let __case_4799: i32 = self.v_curchr; __pc = match __case_4799 {
+                    3i32 => 27,
+                    1i32 => 35,
+                    0i32 => 43,
+                    _ => 49,
+                    };
                 }
             _ => unreachable!(),
             }
@@ -26909,84 +27843,92 @@ impl ProgramState {
         let mut l_q: i32 = 0i32;
         let mut l_r: i32 = 0i32;
         let __case_4959: i32 = self.v_curchr;
-        if (__case_4959 == ((0i32))) {
-            {
-                { let __arg_4960: i32 = (3i32); self.fn_newwritewhatsit(host, __arg_4960);  };
-                self.fn_scanoptionalequals(host);
-                self.fn_scanfilename(host);
-                let __val_4961: i32 = self.v_curname;
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4961);
-                let __val_4962: i32 = self.v_curarea;
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_4962);
-                let __val_4963: i32 = self.v_curext;
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4963);
-            }
-        } else if (__case_4959 == ((1i32))) {
-            {
-                l_k = self.v_curcs;
-                { let __arg_4964: i32 = (2i32); self.fn_newwritewhatsit(host, __arg_4964);  };
-                self.v_curcs = l_k;
-                l_p = { let __arg_4965: bool = false; let __arg_4966: bool = false; let __call_4967 = self.fn_scantoks(host, __arg_4965, __arg_4966);  __call_4967 };
-                let __val_4968: i32 = self.v_defref;
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4968);
-            }
-        } else if (__case_4959 == ((2i32))) {
-            {
-                { let __arg_4969: i32 = (2i32); self.fn_newwritewhatsit(host, __arg_4969);  };
-                let __val_4970: i32 = (0i32);
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4970);
-            }
-        } else if (__case_4959 == ((3i32))) {
-            {
-                { let __arg_4971: i32 = (3i32); let __arg_4972: i32 = (2i32); self.fn_newwhatsit(host, __arg_4971, __arg_4972);  };
-                let __val_4973: i32 = (0i32);
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_4973);
-                l_p = { let __arg_4974: bool = false; let __arg_4975: bool = true; let __call_4976 = self.fn_scantoks(host, __arg_4974, __arg_4975);  __call_4976 };
-                let __val_4977: i32 = self.v_defref;
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4977);
-            }
-        } else if (__case_4959 == ((4i32))) {
-            {
-                self.fn_getxtoken(host);
-                if ((((self.v_curcmd) == ((59i32)))) && (((self.v_curchr) <= ((2i32))))) {
-                    l_p = self.v_curlist.f_tailfield;
-                    self.fn_doextension(host);
-                    { let __arg_4978: i32 = self.v_curlist.f_tailfield; self.fn_outwhat(host, __arg_4978);  };
-                    { let __arg_4979: i32 = self.v_curlist.f_tailfield; self.fn_flushnodelist(host, __arg_4979);  };
-                    self.v_curlist.f_tailfield = l_p;
-                    let __val_4980: i32 = (0i32);
-                    self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_4980);
-                } else {
-                    self.fn_backinput(host);
+        match __case_4959 {
+            0i32 => {
+                {
+                    { let __arg_4960: i32 = (3i32); self.fn_newwritewhatsit(host, __arg_4960);  };
+                    self.fn_scanoptionalequals(host);
+                    self.fn_scanfilename(host);
+                    let __val_4961: i32 = self.v_curname;
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4961);
+                    let __val_4962: i32 = self.v_curarea;
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_4962);
+                    let __val_4963: i32 = self.v_curext;
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4963);
                 }
             }
-        } else if (__case_4959 == ((5i32))) {
-            if ((((self.v_curlist.f_modefield).wrapping_abs())) != ((102i32))) {
-                self.fn_reportillegalcase(host);
-            } else {
-                { let __arg_4981: i32 = (4i32); let __arg_4982: i32 = (2i32); self.fn_newwhatsit(host, __arg_4981, __arg_4982);  };
-                self.fn_scanint(host);
-                if ((self.v_curval) <= ((0i32))) {
-                    let __val_4983: i32 = (0i32);
-                    self.v_curlist.f_auxfield.set_hh_rh(__val_4983);
-                } else {
-                    if ((self.v_curval) > ((255i32))) {
-                        let __val_4984: i32 = (0i32);
-                        self.v_curlist.f_auxfield.set_hh_rh(__val_4984);
+            1i32 => {
+                {
+                    l_k = self.v_curcs;
+                    { let __arg_4964: i32 = (2i32); self.fn_newwritewhatsit(host, __arg_4964);  };
+                    self.v_curcs = l_k;
+                    l_p = { let __arg_4965: bool = false; let __arg_4966: bool = false; let __call_4967 = self.fn_scantoks(host, __arg_4965, __arg_4966);  __call_4967 };
+                    let __val_4968: i32 = self.v_defref;
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4968);
+                }
+            }
+            2i32 => {
+                {
+                    { let __arg_4969: i32 = (2i32); self.fn_newwritewhatsit(host, __arg_4969);  };
+                    let __val_4970: i32 = (0i32);
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4970);
+                }
+            }
+            3i32 => {
+                {
+                    { let __arg_4971: i32 = (3i32); let __arg_4972: i32 = (2i32); self.fn_newwhatsit(host, __arg_4971, __arg_4972);  };
+                    let __val_4973: i32 = (0i32);
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_4973);
+                    l_p = { let __arg_4974: bool = false; let __arg_4975: bool = true; let __call_4976 = self.fn_scantoks(host, __arg_4974, __arg_4975);  __call_4976 };
+                    let __val_4977: i32 = self.v_defref;
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4977);
+                }
+            }
+            4i32 => {
+                {
+                    self.fn_getxtoken(host);
+                    if ((((self.v_curcmd) == ((59i32)))) && (((self.v_curchr) <= ((2i32))))) {
+                        l_p = self.v_curlist.f_tailfield;
+                        self.fn_doextension(host);
+                        { let __arg_4978: i32 = self.v_curlist.f_tailfield; self.fn_outwhat(host, __arg_4978);  };
+                        { let __arg_4979: i32 = self.v_curlist.f_tailfield; self.fn_flushnodelist(host, __arg_4979);  };
+                        self.v_curlist.f_tailfield = l_p;
+                        let __val_4980: i32 = (0i32);
+                        self.v_mem[(((l_p) as i64) - (0i64)) as usize].set_hh_rh(__val_4980);
                     } else {
-                        let __val_4985: i32 = self.v_curval;
-                        self.v_curlist.f_auxfield.set_hh_rh(__val_4985);
+                        self.fn_backinput(host);
                     }
                 }
-                let __val_4986: i32 = self.v_curlist.f_auxfield.get_hh_rh();
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4986);
-                let __val_4989: i32 = { let __arg_4987: i32 = self.v_eqtb[((((5314i32)) as i64) - (1i64)) as usize].get_int(); let __call_4988 = self.fn_normmin(host, __arg_4987);  __call_4988 };
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_b0(__val_4989);
-                let __val_4992: i32 = { let __arg_4990: i32 = self.v_eqtb[((((5315i32)) as i64) - (1i64)) as usize].get_int(); let __call_4991 = self.fn_normmin(host, __arg_4990);  __call_4991 };
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_b1(__val_4992);
             }
-        } else {
-            { let __arg_4993: i32 = (1290i32); self.fn_confusion(host, __arg_4993);  };
+            5i32 => {
+                if ((((self.v_curlist.f_modefield).wrapping_abs())) != ((102i32))) {
+                    self.fn_reportillegalcase(host);
+                } else {
+                    { let __arg_4981: i32 = (4i32); let __arg_4982: i32 = (2i32); self.fn_newwhatsit(host, __arg_4981, __arg_4982);  };
+                    self.fn_scanint(host);
+                    if ((self.v_curval) <= ((0i32))) {
+                        let __val_4983: i32 = (0i32);
+                        self.v_curlist.f_auxfield.set_hh_rh(__val_4983);
+                    } else {
+                        if ((self.v_curval) > ((255i32))) {
+                            let __val_4984: i32 = (0i32);
+                            self.v_curlist.f_auxfield.set_hh_rh(__val_4984);
+                        } else {
+                            let __val_4985: i32 = self.v_curval;
+                            self.v_curlist.f_auxfield.set_hh_rh(__val_4985);
+                        }
+                    }
+                    let __val_4986: i32 = self.v_curlist.f_auxfield.get_hh_rh();
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_4986);
+                    let __val_4989: i32 = { let __arg_4987: i32 = self.v_eqtb[((((5314i32)) as i64) - (1i64)) as usize].get_int(); let __call_4988 = self.fn_normmin(host, __arg_4987);  __call_4988 };
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_b0(__val_4989);
+                    let __val_4992: i32 = { let __arg_4990: i32 = self.v_eqtb[((((5315i32)) as i64) - (1i64)) as usize].get_int(); let __call_4991 = self.fn_normmin(host, __arg_4990);  __call_4991 };
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_b1(__val_4992);
+                }
+            }
+            _ => {
+                { let __arg_4993: i32 = (1290i32); self.fn_confusion(host, __arg_4993);  };
+            }
         }
     }
 
@@ -27020,233 +27962,249 @@ impl ProgramState {
         let mut l_d: i32 = 0i32;
         let mut l_f: i32 = 0i32;
         let __case_5004: i32 = self.v_curgroup;
-        if (__case_5004 == ((1i32))) {
-            self.fn_unsave(host);
-        } else if (__case_5004 == ((0i32))) {
-            {
-                {
-                    if ((self.v_interaction) == ((3i32))) {
-                    }
-                    { let __arg_5005: i32 = (262i32); self.fn_printnl(host, __arg_5005);  };
-                    { let __arg_5006: i32 = (1043i32); self.fn_print(host, __arg_5006);  };
-                }
-                {
-                    self.v_helpptr = (2i32);
-                    self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (1044i32);
-                    self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1045i32);
-                }
-                self.fn_error(host);
-            }
-        } else if (__case_5004 == ((14i32))) || (__case_5004 == ((15i32))) || (__case_5004 == ((16i32))) {
-            self.fn_extrarightbrace(host);
-        } else if (__case_5004 == ((2i32))) {
-            { let __arg_5007: i32 = (0i32); self.fn_package(host, __arg_5007);  };
-        } else if (__case_5004 == ((3i32))) {
-            {
-                self.v_adjusttail = (29995i32);
-                { let __arg_5008: i32 = (0i32); self.fn_package(host, __arg_5008);  };
-            }
-        } else if (__case_5004 == ((4i32))) {
-            {
-                self.fn_endgraf(host);
-                { let __arg_5009: i32 = (0i32); self.fn_package(host, __arg_5009);  };
-            }
-        } else if (__case_5004 == ((5i32))) {
-            {
-                self.fn_endgraf(host);
-                { let __arg_5010: i32 = (4i32); self.fn_package(host, __arg_5010);  };
-            }
-        } else if (__case_5004 == ((11i32))) {
-            {
-                self.fn_endgraf(host);
-                l_q = self.v_eqtb[((((2892i32)) as i64) - (1i64)) as usize].get_hh_rh();
-                let __val_5011: i32 = ((self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh()).wrapping_add((1i32)));
-                self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_5011);
-                l_d = self.v_eqtb[((((5836i32)) as i64) - (1i64)) as usize].get_int();
-                l_f = self.v_eqtb[((((5305i32)) as i64) - (1i64)) as usize].get_int();
+        match __case_5004 {
+            1i32 => {
                 self.fn_unsave(host);
-                self.v_saveptr = ((self.v_saveptr).wrapping_sub((1i32)));
-                l_p = { let __arg_5012: i32 = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh(); let __arg_5013: i32 = (0i32); let __arg_5014: i32 = (1i32); let __arg_5015: i32 = (1073741823i32); let __call_5016 = self.fn_vpackage(host, __arg_5012, __arg_5013, __arg_5014, __arg_5015);  __call_5016 };
-                self.fn_popnest(host);
-                if ((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) < ((255i32))) {
-                    {
-                        let __val_5019: i32 = { let __arg_5017: i32 = (5i32); let __call_5018 = self.fn_getnode(host, __arg_5017);  __call_5018 };
-                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_rh(__val_5019);
-                        self.v_curlist.f_tailfield = self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_rh();
-                    }
-                    let __val_5020: i32 = (3i32);
-                    self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b0(__val_5020);
-                    let __val_5021: i32 = ((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_add((0i32)));
-                    self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b1(__val_5021);
-                    let __val_5022: i32 = ((self.v_mem[(((((l_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_add(self.v_mem[(((((l_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_int()));
-                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((3i32)))) as i64) - (0i64)) as usize].set_int(__val_5022);
-                    let __val_5023: i32 = self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_rh();
-                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_5023);
-                    let __val_5024: i32 = l_q;
-                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_5024);
-                    let __val_5025: i32 = l_d;
-                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_int(__val_5025);
-                    let __val_5026: i32 = l_f;
-                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_5026);
-                } else {
-                    {
-                        let __val_5029: i32 = { let __arg_5027: i32 = (2i32); let __call_5028 = self.fn_getnode(host, __arg_5027);  __call_5028 };
-                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_rh(__val_5029);
-                        self.v_curlist.f_tailfield = self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_rh();
-                    }
-                    let __val_5030: i32 = (5i32);
-                    self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b0(__val_5030);
-                    let __val_5031: i32 = (0i32);
-                    self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b1(__val_5031);
-                    let __val_5032: i32 = self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_rh();
-                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_5032);
-                    { let __arg_5033: i32 = l_q; self.fn_deleteglueref(host, __arg_5033);  };
-                }
-                { let __arg_5034: i32 = l_p; let __arg_5035: i32 = (7i32); self.fn_freenode(host, __arg_5034, __arg_5035);  };
-                if ((self.v_nestptr) == ((0i32))) {
-                    self.fn_buildpage(host);
-                }
             }
-        } else if (__case_5004 == ((8i32))) {
-            {
-                if ((((self.v_curinput.f_locfield) != ((0i32)))) || (((((self.v_curinput.f_indexfield) != ((6i32)))) && (((self.v_curinput.f_indexfield) != ((3i32))))))) {
+            0i32 => {
+                {
                     {
                         if ((self.v_interaction) == ((3i32))) {
                         }
-                        { let __arg_5036: i32 = (262i32); self.fn_printnl(host, __arg_5036);  };
-                        { let __arg_5037: i32 = (1009i32); self.fn_print(host, __arg_5037);  };
+                        { let __arg_5005: i32 = (262i32); self.fn_printnl(host, __arg_5005);  };
+                        { let __arg_5006: i32 = (1043i32); self.fn_print(host, __arg_5006);  };
                     }
                     {
                         self.v_helpptr = (2i32);
-                        self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (1010i32);
-                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1011i32);
+                        self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (1044i32);
+                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1045i32);
                     }
                     self.fn_error(host);
-                    loop {
-                        self.fn_gettoken(host);
-                        if ((self.v_curinput.f_locfield) == ((0i32))) { break; }
+                }
+            }
+            14i32 | 15i32 | 16i32 => {
+                self.fn_extrarightbrace(host);
+            }
+            2i32 => {
+                { let __arg_5007: i32 = (0i32); self.fn_package(host, __arg_5007);  };
+            }
+            3i32 => {
+                {
+                    self.v_adjusttail = (29995i32);
+                    { let __arg_5008: i32 = (0i32); self.fn_package(host, __arg_5008);  };
+                }
+            }
+            4i32 => {
+                {
+                    self.fn_endgraf(host);
+                    { let __arg_5009: i32 = (0i32); self.fn_package(host, __arg_5009);  };
+                }
+            }
+            5i32 => {
+                {
+                    self.fn_endgraf(host);
+                    { let __arg_5010: i32 = (4i32); self.fn_package(host, __arg_5010);  };
+                }
+            }
+            11i32 => {
+                {
+                    self.fn_endgraf(host);
+                    l_q = self.v_eqtb[((((2892i32)) as i64) - (1i64)) as usize].get_hh_rh();
+                    let __val_5011: i32 = ((self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh()).wrapping_add((1i32)));
+                    self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_5011);
+                    l_d = self.v_eqtb[((((5836i32)) as i64) - (1i64)) as usize].get_int();
+                    l_f = self.v_eqtb[((((5305i32)) as i64) - (1i64)) as usize].get_int();
+                    self.fn_unsave(host);
+                    self.v_saveptr = ((self.v_saveptr).wrapping_sub((1i32)));
+                    l_p = { let __arg_5012: i32 = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh(); let __arg_5013: i32 = (0i32); let __arg_5014: i32 = (1i32); let __arg_5015: i32 = (1073741823i32); let __call_5016 = self.fn_vpackage(host, __arg_5012, __arg_5013, __arg_5014, __arg_5015);  __call_5016 };
+                    self.fn_popnest(host);
+                    if ((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) < ((255i32))) {
+                        {
+                            let __val_5019: i32 = { let __arg_5017: i32 = (5i32); let __call_5018 = self.fn_getnode(host, __arg_5017);  __call_5018 };
+                            self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_rh(__val_5019);
+                            self.v_curlist.f_tailfield = self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_rh();
+                        }
+                        let __val_5020: i32 = (3i32);
+                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b0(__val_5020);
+                        let __val_5021: i32 = ((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_add((0i32)));
+                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b1(__val_5021);
+                        let __val_5022: i32 = ((self.v_mem[(((((l_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int()).wrapping_add(self.v_mem[(((((l_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_int()));
+                        self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((3i32)))) as i64) - (0i64)) as usize].set_int(__val_5022);
+                        let __val_5023: i32 = self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_rh();
+                        self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_5023);
+                        let __val_5024: i32 = l_q;
+                        self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_5024);
+                        let __val_5025: i32 = l_d;
+                        self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((2i32)))) as i64) - (0i64)) as usize].set_int(__val_5025);
+                        let __val_5026: i32 = l_f;
+                        self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_5026);
+                    } else {
+                        {
+                            let __val_5029: i32 = { let __arg_5027: i32 = (2i32); let __call_5028 = self.fn_getnode(host, __arg_5027);  __call_5028 };
+                            self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_rh(__val_5029);
+                            self.v_curlist.f_tailfield = self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_rh();
+                        }
+                        let __val_5030: i32 = (5i32);
+                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b0(__val_5030);
+                        let __val_5031: i32 = (0i32);
+                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b1(__val_5031);
+                        let __val_5032: i32 = self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_rh();
+                        self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_int(__val_5032);
+                        { let __arg_5033: i32 = l_q; self.fn_deleteglueref(host, __arg_5033);  };
+                    }
+                    { let __arg_5034: i32 = l_p; let __arg_5035: i32 = (7i32); self.fn_freenode(host, __arg_5034, __arg_5035);  };
+                    if ((self.v_nestptr) == ((0i32))) {
+                        self.fn_buildpage(host);
                     }
                 }
-                self.fn_endtokenlist(host);
-                self.fn_endgraf(host);
-                self.fn_unsave(host);
-                self.v_outputactive = false;
-                self.v_insertpenalties = (0i32);
-                if ((self.v_eqtb[((((3933i32)) as i64) - (1i64)) as usize].get_hh_rh()) != ((0i32))) {
+            }
+            8i32 => {
+                {
+                    if ((((self.v_curinput.f_locfield) != ((0i32)))) || (((((self.v_curinput.f_indexfield) != ((6i32)))) && (((self.v_curinput.f_indexfield) != ((3i32))))))) {
+                        {
+                            if ((self.v_interaction) == ((3i32))) {
+                            }
+                            { let __arg_5036: i32 = (262i32); self.fn_printnl(host, __arg_5036);  };
+                            { let __arg_5037: i32 = (1009i32); self.fn_print(host, __arg_5037);  };
+                        }
+                        {
+                            self.v_helpptr = (2i32);
+                            self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (1010i32);
+                            self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1011i32);
+                        }
+                        self.fn_error(host);
+                        loop {
+                            self.fn_gettoken(host);
+                            if ((self.v_curinput.f_locfield) == ((0i32))) { break; }
+                        }
+                    }
+                    self.fn_endtokenlist(host);
+                    self.fn_endgraf(host);
+                    self.fn_unsave(host);
+                    self.v_outputactive = false;
+                    self.v_insertpenalties = (0i32);
+                    if ((self.v_eqtb[((((3933i32)) as i64) - (1i64)) as usize].get_hh_rh()) != ((0i32))) {
+                        {
+                            if ((self.v_interaction) == ((3i32))) {
+                            }
+                            { let __arg_5038: i32 = (262i32); self.fn_printnl(host, __arg_5038);  };
+                            { let __arg_5039: i32 = (1012i32); self.fn_print(host, __arg_5039);  };
+                        }
+                        { let __arg_5040: i32 = (408i32); self.fn_printesc(host, __arg_5040);  };
+                        { let __arg_5041: i32 = (255i32); self.fn_printint(host, __arg_5041);  };
+                        {
+                            self.v_helpptr = (3i32);
+                            self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (1013i32);
+                            self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (1014i32);
+                            self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1015i32);
+                        }
+                        { let __arg_5042: i32 = (255i32); self.fn_boxerror(host, __arg_5042);  };
+                    }
+                    if ((self.v_curlist.f_tailfield) != (self.v_curlist.f_headfield)) {
+                        let __val_5043: i32 = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh();
+                        self.v_mem[(((self.v_pagetail) as i64) - (0i64)) as usize].set_hh_rh(__val_5043);
+                        self.v_pagetail = self.v_curlist.f_tailfield;
+                    }
+                    if ((self.v_mem[((((29998i32)) as i64) - (0i64)) as usize].get_hh_rh()) != ((0i32))) {
+                        if ((self.v_mem[((((29999i32)) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
+                            self.v_nest[((((0i32)) as i64) - (0i64)) as usize].f_tailfield = self.v_pagetail;
+                        }
+                        let __val_5044: i32 = self.v_mem[((((29999i32)) as i64) - (0i64)) as usize].get_hh_rh();
+                        self.v_mem[(((self.v_pagetail) as i64) - (0i64)) as usize].set_hh_rh(__val_5044);
+                        let __val_5045: i32 = self.v_mem[((((29998i32)) as i64) - (0i64)) as usize].get_hh_rh();
+                        self.v_mem[((((29999i32)) as i64) - (0i64)) as usize].set_hh_rh(__val_5045);
+                        let __val_5046: i32 = (0i32);
+                        self.v_mem[((((29998i32)) as i64) - (0i64)) as usize].set_hh_rh(__val_5046);
+                        self.v_pagetail = (29998i32);
+                    }
+                    self.fn_popnest(host);
+                    self.fn_buildpage(host);
+                }
+            }
+            10i32 => {
+                self.fn_builddiscretionary(host);
+            }
+            6i32 => {
+                {
+                    self.fn_backinput(host);
+                    self.v_curtok = (6710i32);
                     {
                         if ((self.v_interaction) == ((3i32))) {
                         }
-                        { let __arg_5038: i32 = (262i32); self.fn_printnl(host, __arg_5038);  };
-                        { let __arg_5039: i32 = (1012i32); self.fn_print(host, __arg_5039);  };
+                        { let __arg_5047: i32 = (262i32); self.fn_printnl(host, __arg_5047);  };
+                        { let __arg_5048: i32 = (624i32); self.fn_print(host, __arg_5048);  };
                     }
-                    { let __arg_5040: i32 = (408i32); self.fn_printesc(host, __arg_5040);  };
-                    { let __arg_5041: i32 = (255i32); self.fn_printint(host, __arg_5041);  };
+                    { let __arg_5049: i32 = (898i32); self.fn_printesc(host, __arg_5049);  };
+                    { let __arg_5050: i32 = (625i32); self.fn_print(host, __arg_5050);  };
                     {
-                        self.v_helpptr = (3i32);
-                        self.v_helpline[((((2i32)) as i64) - (0i64)) as usize] = (1013i32);
-                        self.v_helpline[((((1i32)) as i64) - (0i64)) as usize] = (1014i32);
-                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1015i32);
+                        self.v_helpptr = (1i32);
+                        self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1124i32);
                     }
-                    { let __arg_5042: i32 = (255i32); self.fn_boxerror(host, __arg_5042);  };
+                    self.fn_inserror(host);
                 }
-                if ((self.v_curlist.f_tailfield) != (self.v_curlist.f_headfield)) {
-                    let __val_5043: i32 = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh();
-                    self.v_mem[(((self.v_pagetail) as i64) - (0i64)) as usize].set_hh_rh(__val_5043);
-                    self.v_pagetail = self.v_curlist.f_tailfield;
+            }
+            7i32 => {
+                {
+                    self.fn_endgraf(host);
+                    self.fn_unsave(host);
+                    self.fn_alignpeek(host);
                 }
-                if ((self.v_mem[((((29998i32)) as i64) - (0i64)) as usize].get_hh_rh()) != ((0i32))) {
-                    if ((self.v_mem[((((29999i32)) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
-                        self.v_nest[((((0i32)) as i64) - (0i64)) as usize].f_tailfield = self.v_pagetail;
+            }
+            12i32 => {
+                {
+                    self.fn_endgraf(host);
+                    self.fn_unsave(host);
+                    self.v_saveptr = ((self.v_saveptr).wrapping_sub((2i32)));
+                    l_p = { let __arg_5051: i32 = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh(); let __arg_5052: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int(); let __arg_5053: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int(); let __arg_5054: i32 = (1073741823i32); let __call_5055 = self.fn_vpackage(host, __arg_5051, __arg_5052, __arg_5053, __arg_5054);  __call_5055 };
+                    self.fn_popnest(host);
+                    {
+                        let __val_5056: i32 = self.fn_newnoad(host);
+                        self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_rh(__val_5056);
+                        self.v_curlist.f_tailfield = self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_rh();
                     }
-                    let __val_5044: i32 = self.v_mem[((((29999i32)) as i64) - (0i64)) as usize].get_hh_rh();
-                    self.v_mem[(((self.v_pagetail) as i64) - (0i64)) as usize].set_hh_rh(__val_5044);
-                    let __val_5045: i32 = self.v_mem[((((29998i32)) as i64) - (0i64)) as usize].get_hh_rh();
-                    self.v_mem[((((29999i32)) as i64) - (0i64)) as usize].set_hh_rh(__val_5045);
-                    let __val_5046: i32 = (0i32);
-                    self.v_mem[((((29998i32)) as i64) - (0i64)) as usize].set_hh_rh(__val_5046);
-                    self.v_pagetail = (29998i32);
+                    let __val_5057: i32 = (29i32);
+                    self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b0(__val_5057);
+                    let __val_5058: i32 = (2i32);
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_5058);
+                    let __val_5059: i32 = l_p;
+                    self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_5059);
                 }
-                self.fn_popnest(host);
-                self.fn_buildpage(host);
             }
-        } else if (__case_5004 == ((10i32))) {
-            self.fn_builddiscretionary(host);
-        } else if (__case_5004 == ((6i32))) {
-            {
-                self.fn_backinput(host);
-                self.v_curtok = (6710i32);
+            13i32 => {
+                self.fn_buildchoices(host);
+            }
+            9i32 => {
                 {
-                    if ((self.v_interaction) == ((3i32))) {
-                    }
-                    { let __arg_5047: i32 = (262i32); self.fn_printnl(host, __arg_5047);  };
-                    { let __arg_5048: i32 = (624i32); self.fn_print(host, __arg_5048);  };
-                }
-                { let __arg_5049: i32 = (898i32); self.fn_printesc(host, __arg_5049);  };
-                { let __arg_5050: i32 = (625i32); self.fn_print(host, __arg_5050);  };
-                {
-                    self.v_helpptr = (1i32);
-                    self.v_helpline[((((0i32)) as i64) - (0i64)) as usize] = (1124i32);
-                }
-                self.fn_inserror(host);
-            }
-        } else if (__case_5004 == ((7i32))) {
-            {
-                self.fn_endgraf(host);
-                self.fn_unsave(host);
-                self.fn_alignpeek(host);
-            }
-        } else if (__case_5004 == ((12i32))) {
-            {
-                self.fn_endgraf(host);
-                self.fn_unsave(host);
-                self.v_saveptr = ((self.v_saveptr).wrapping_sub((2i32)));
-                l_p = { let __arg_5051: i32 = self.v_mem[(((self.v_curlist.f_headfield) as i64) - (0i64)) as usize].get_hh_rh(); let __arg_5052: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int(); let __arg_5053: i32 = self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int(); let __arg_5054: i32 = (1073741823i32); let __call_5055 = self.fn_vpackage(host, __arg_5051, __arg_5052, __arg_5053, __arg_5054);  __call_5055 };
-                self.fn_popnest(host);
-                {
-                    let __val_5056: i32 = self.fn_newnoad(host);
-                    self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_rh(__val_5056);
-                    self.v_curlist.f_tailfield = self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_rh();
-                }
-                let __val_5057: i32 = (29i32);
-                self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].set_hh_b0(__val_5057);
-                let __val_5058: i32 = (2i32);
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_rh(__val_5058);
-                let __val_5059: i32 = l_p;
-                self.v_mem[(((((self.v_curlist.f_tailfield).wrapping_add((1i32)))) as i64) - (0i64)) as usize].set_hh_lh(__val_5059);
-            }
-        } else if (__case_5004 == ((13i32))) {
-            self.fn_buildchoices(host);
-        } else if (__case_5004 == ((9i32))) {
-            {
-                self.fn_unsave(host);
-                self.v_saveptr = ((self.v_saveptr).wrapping_sub((1i32)));
-                let __val_5060: i32 = (3i32);
-                self.v_mem[(((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh_rh(__val_5060);
-                l_p = { let __arg_5061: i32 = (0i32); let __call_5062 = self.fn_finmlist(host, __arg_5061);  __call_5062 };
-                let __val_5063: i32 = l_p;
-                self.v_mem[(((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh_lh(__val_5063);
-                if ((l_p) != ((0i32))) {
-                    if ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
-                        if ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0()) == ((16i32))) {
-                            if ((self.v_mem[(((((l_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
-                                if ((self.v_mem[(((((l_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
-                                    let __val_5064: Rec_twohalves = (self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh()).clone();
-                                    self.v_mem[(((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh(__val_5064);
-                                    { let __arg_5065: i32 = l_p; let __arg_5066: i32 = (4i32); self.fn_freenode(host, __arg_5065, __arg_5066);  };
+                    self.fn_unsave(host);
+                    self.v_saveptr = ((self.v_saveptr).wrapping_sub((1i32)));
+                    let __val_5060: i32 = (3i32);
+                    self.v_mem[(((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh_rh(__val_5060);
+                    l_p = { let __arg_5061: i32 = (0i32); let __call_5062 = self.fn_finmlist(host, __arg_5061);  __call_5062 };
+                    let __val_5063: i32 = l_p;
+                    self.v_mem[(((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh_lh(__val_5063);
+                    if ((l_p) != ((0i32))) {
+                        if ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
+                            if ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0()) == ((16i32))) {
+                                if ((self.v_mem[(((((l_p).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
+                                    if ((self.v_mem[(((((l_p).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_hh_rh()) == ((0i32))) {
+                                        let __val_5064: Rec_twohalves = (self.v_mem[(((((l_p).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_hh()).clone();
+                                        self.v_mem[(((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) as i64) - (0i64)) as usize].set_hh(__val_5064);
+                                        { let __arg_5065: i32 = l_p; let __arg_5066: i32 = (4i32); self.fn_freenode(host, __arg_5065, __arg_5066);  };
+                                    }
                                 }
-                            }
-                        } else {
-                            if ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0()) == ((28i32))) {
-                                if ((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) == (((self.v_curlist.f_tailfield).wrapping_add((1i32))))) {
-                                    if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((16i32))) {
-                                        l_q = self.v_curlist.f_headfield;
-                                        while ((self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh()) != (self.v_curlist.f_tailfield)) {
-                                            l_q = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh();
+                            } else {
+                                if ((self.v_mem[(((l_p) as i64) - (0i64)) as usize].get_hh_b0()) == ((28i32))) {
+                                    if ((self.v_savestack[(((((self.v_saveptr).wrapping_add((0i32)))) as i64) - (0i64)) as usize].get_int()) == (((self.v_curlist.f_tailfield).wrapping_add((1i32))))) {
+                                        if ((self.v_mem[(((self.v_curlist.f_tailfield) as i64) - (0i64)) as usize].get_hh_b0()) == ((16i32))) {
+                                            l_q = self.v_curlist.f_headfield;
+                                            while ((self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh()) != (self.v_curlist.f_tailfield)) {
+                                                l_q = self.v_mem[(((l_q) as i64) - (0i64)) as usize].get_hh_rh();
+                                            }
+                                            let __val_5067: i32 = l_p;
+                                            self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_5067);
+                                            { let __arg_5068: i32 = self.v_curlist.f_tailfield; let __arg_5069: i32 = (4i32); self.fn_freenode(host, __arg_5068, __arg_5069);  };
+                                            self.v_curlist.f_tailfield = l_p;
                                         }
-                                        let __val_5067: i32 = l_p;
-                                        self.v_mem[(((l_q) as i64) - (0i64)) as usize].set_hh_rh(__val_5067);
-                                        { let __arg_5068: i32 = self.v_curlist.f_tailfield; let __arg_5069: i32 = (4i32); self.fn_freenode(host, __arg_5068, __arg_5069);  };
-                                        self.v_curlist.f_tailfield = l_p;
                                     }
                                 }
                             }
@@ -27254,8 +28212,9 @@ impl ProgramState {
                     }
                 }
             }
-        } else {
-            { let __arg_5070: i32 = (1046i32); self.fn_confusion(host, __arg_5070);  };
+            _ => {
+                { let __arg_5070: i32 = (1046i32); self.fn_confusion(host, __arg_5070);  };
+            }
         }
     }
 
@@ -27502,7 +28461,13 @@ impl ProgramState {
                     if ((self.v_ligstack) == ((0i32))) { __pc = 99; } else { __pc = 100; }
                 }
                 104 => {
-                    let __case_5101: i32 = self.v_mainj.f_b2; __pc = if (__case_5101 == ((1i32))) || (__case_5101 == ((5i32))) { 60 } else { if (__case_5101 == ((2i32))) || (__case_5101 == ((6i32))) { 69 } else { if (__case_5101 == ((3i32))) { 73 } else { if (__case_5101 == ((7i32))) || (__case_5101 == ((11i32))) { 98 } else { 103 } } } };
+                    let __case_5101: i32 = self.v_mainj.f_b2; __pc = match __case_5101 {
+                    1i32 | 5i32 => 60,
+                    2i32 | 6i32 => 69,
+                    3i32 => 73,
+                    7i32 | 11i32 => 98,
+                    _ => 103,
+                    };
                 }
                 105 => {
                     self.fn_pauseforinstructions(host); __pc = 104;
@@ -28204,7 +29169,79 @@ impl ProgramState {
                     self.fn_doextension(host); __pc = 267;
                 }
                 395 => {
-                    let __case_5182: i32 = ((((self.v_curlist.f_modefield).wrapping_abs())).wrapping_add(self.v_curcmd)); __pc = if (__case_5182 == ((113i32))) || (__case_5182 == ((114i32))) || (__case_5182 == ((170i32))) { 268 } else { if (__case_5182 == ((118i32))) { 271 } else { if (__case_5182 == ((167i32))) { 275 } else { if (__case_5182 == ((112i32))) { 278 } else { if (__case_5182 == ((166i32))) || (__case_5182 == ((267i32))) { 279 } else { if (__case_5182 == ((1i32))) || (__case_5182 == ((102i32))) || (__case_5182 == ((203i32))) || (__case_5182 == ((11i32))) || (__case_5182 == ((213i32))) || (__case_5182 == ((268i32))) { 267 } else { if (__case_5182 == ((40i32))) || (__case_5182 == ((141i32))) || (__case_5182 == ((242i32))) { 282 } else { if (__case_5182 == ((15i32))) { 284 } else { if (__case_5182 == ((23i32))) || (__case_5182 == ((123i32))) || (__case_5182 == ((224i32))) || (__case_5182 == ((71i32))) || (__case_5182 == ((172i32))) || (__case_5182 == ((273i32))) || (__case_5182 == ((39i32))) || (__case_5182 == ((45i32))) || (__case_5182 == ((49i32))) || (__case_5182 == ((150i32))) || (__case_5182 == ((7i32))) || (__case_5182 == ((108i32))) || (__case_5182 == ((209i32))) { 285 } else { if (__case_5182 == ((8i32))) || (__case_5182 == ((109i32))) || (__case_5182 == ((9i32))) || (__case_5182 == ((110i32))) || (__case_5182 == ((18i32))) || (__case_5182 == ((119i32))) || (__case_5182 == ((70i32))) || (__case_5182 == ((171i32))) || (__case_5182 == ((51i32))) || (__case_5182 == ((152i32))) || (__case_5182 == ((16i32))) || (__case_5182 == ((117i32))) || (__case_5182 == ((50i32))) || (__case_5182 == ((151i32))) || (__case_5182 == ((53i32))) || (__case_5182 == ((154i32))) || (__case_5182 == ((67i32))) || (__case_5182 == ((168i32))) || (__case_5182 == ((54i32))) || (__case_5182 == ((155i32))) || (__case_5182 == ((55i32))) || (__case_5182 == ((156i32))) || (__case_5182 == ((57i32))) || (__case_5182 == ((158i32))) || (__case_5182 == ((56i32))) || (__case_5182 == ((157i32))) || (__case_5182 == ((31i32))) || (__case_5182 == ((132i32))) || (__case_5182 == ((52i32))) || (__case_5182 == ((153i32))) || (__case_5182 == ((29i32))) || (__case_5182 == ((130i32))) || (__case_5182 == ((47i32))) || (__case_5182 == ((148i32))) || (__case_5182 == ((212i32))) || (__case_5182 == ((216i32))) || (__case_5182 == ((217i32))) || (__case_5182 == ((230i32))) || (__case_5182 == ((227i32))) || (__case_5182 == ((236i32))) || (__case_5182 == ((239i32))) { 286 } else { if (__case_5182 == ((37i32))) || (__case_5182 == ((137i32))) || (__case_5182 == ((238i32))) { 292 } else { if (__case_5182 == ((28i32))) || (__case_5182 == ((128i32))) || (__case_5182 == ((229i32))) || (__case_5182 == ((231i32))) { 293 } else { if (__case_5182 == ((30i32))) || (__case_5182 == ((131i32))) || (__case_5182 == ((232i32))) || (__case_5182 == ((233i32))) { 294 } else { if (__case_5182 == ((2i32))) || (__case_5182 == ((103i32))) { 295 } else { if (__case_5182 == ((62i32))) || (__case_5182 == ((163i32))) || (__case_5182 == ((264i32))) { 296 } else { if (__case_5182 == ((63i32))) || (__case_5182 == ((164i32))) || (__case_5182 == ((265i32))) { 299 } else { if (__case_5182 == ((3i32))) || (__case_5182 == ((104i32))) || (__case_5182 == ((205i32))) { 300 } else { if (__case_5182 == ((22i32))) || (__case_5182 == ((124i32))) || (__case_5182 == ((225i32))) { 305 } else { if (__case_5182 == ((32i32))) || (__case_5182 == ((133i32))) || (__case_5182 == ((234i32))) { 306 } else { if (__case_5182 == ((21i32))) || (__case_5182 == ((122i32))) || (__case_5182 == ((223i32))) { 307 } else { if (__case_5182 == ((44i32))) { 308 } else { if (__case_5182 == ((12i32))) || (__case_5182 == ((13i32))) || (__case_5182 == ((17i32))) || (__case_5182 == ((69i32))) || (__case_5182 == ((4i32))) || (__case_5182 == ((24i32))) || (__case_5182 == ((36i32))) || (__case_5182 == ((46i32))) || (__case_5182 == ((48i32))) || (__case_5182 == ((27i32))) || (__case_5182 == ((34i32))) || (__case_5182 == ((65i32))) || (__case_5182 == ((66i32))) { 310 } else { if (__case_5182 == ((145i32))) || (__case_5182 == ((246i32))) { 311 } else { if (__case_5182 == ((14i32))) { 314 } else { if (__case_5182 == ((115i32))) { 319 } else { if (__case_5182 == ((116i32))) || (__case_5182 == ((129i32))) || (__case_5182 == ((138i32))) || (__case_5182 == ((126i32))) || (__case_5182 == ((134i32))) { 320 } else { if (__case_5182 == ((38i32))) || (__case_5182 == ((139i32))) || (__case_5182 == ((240i32))) || (__case_5182 == ((140i32))) || (__case_5182 == ((241i32))) { 321 } else { if (__case_5182 == ((19i32))) || (__case_5182 == ((120i32))) || (__case_5182 == ((221i32))) { 322 } else { if (__case_5182 == ((43i32))) || (__case_5182 == ((144i32))) || (__case_5182 == ((245i32))) { 323 } else { if (__case_5182 == ((26i32))) || (__case_5182 == ((127i32))) || (__case_5182 == ((228i32))) { 324 } else { if (__case_5182 == ((25i32))) || (__case_5182 == ((125i32))) || (__case_5182 == ((226i32))) { 325 } else { if (__case_5182 == ((146i32))) { 326 } else { if (__case_5182 == ((247i32))) { 328 } else { if (__case_5182 == ((149i32))) || (__case_5182 == ((250i32))) { 329 } else { if (__case_5182 == ((147i32))) { 330 } else { if (__case_5182 == ((6i32))) || (__case_5182 == ((107i32))) || (__case_5182 == ((208i32))) || (__case_5182 == ((5i32))) || (__case_5182 == ((106i32))) || (__case_5182 == ((207i32))) { 331 } else { if (__case_5182 == ((35i32))) || (__case_5182 == ((136i32))) || (__case_5182 == ((237i32))) { 332 } else { if (__case_5182 == ((64i32))) || (__case_5182 == ((165i32))) || (__case_5182 == ((266i32))) { 333 } else { if (__case_5182 == ((33i32))) || (__case_5182 == ((135i32))) { 334 } else { if (__case_5182 == ((235i32))) { 338 } else { if (__case_5182 == ((10i32))) || (__case_5182 == ((111i32))) { 339 } else { if (__case_5182 == ((68i32))) || (__case_5182 == ((169i32))) || (__case_5182 == ((270i32))) { 340 } else { if (__case_5182 == ((105i32))) { 341 } else { if (__case_5182 == ((251i32))) { 345 } else { if (__case_5182 == ((204i32))) { 349 } else { if (__case_5182 == ((214i32))) || (__case_5182 == ((215i32))) || (__case_5182 == ((271i32))) { 350 } else { if (__case_5182 == ((219i32))) { 353 } else { if (__case_5182 == ((220i32))) { 355 } else { if (__case_5182 == ((272i32))) { 356 } else { if (__case_5182 == ((218i32))) { 358 } else { if (__case_5182 == ((253i32))) { 362 } else { if (__case_5182 == ((254i32))) { 363 } else { if (__case_5182 == ((269i32))) { 364 } else { if (__case_5182 == ((248i32))) || (__case_5182 == ((249i32))) { 365 } else { if (__case_5182 == ((259i32))) { 372 } else { if (__case_5182 == ((256i32))) { 374 } else { if (__case_5182 == ((258i32))) { 377 } else { if (__case_5182 == ((257i32))) { 378 } else { if (__case_5182 == ((211i32))) || (__case_5182 == ((210i32))) { 379 } else { if (__case_5182 == ((255i32))) { 380 } else { if (__case_5182 == ((252i32))) { 381 } else { if (__case_5182 == ((206i32))) { 384 } else { if (__case_5182 == ((72i32))) || (__case_5182 == ((173i32))) || (__case_5182 == ((274i32))) || (__case_5182 == ((73i32))) || (__case_5182 == ((174i32))) || (__case_5182 == ((275i32))) || (__case_5182 == ((74i32))) || (__case_5182 == ((175i32))) || (__case_5182 == ((276i32))) || (__case_5182 == ((75i32))) || (__case_5182 == ((176i32))) || (__case_5182 == ((277i32))) || (__case_5182 == ((76i32))) || (__case_5182 == ((177i32))) || (__case_5182 == ((278i32))) || (__case_5182 == ((77i32))) || (__case_5182 == ((178i32))) || (__case_5182 == ((279i32))) || (__case_5182 == ((78i32))) || (__case_5182 == ((179i32))) || (__case_5182 == ((280i32))) || (__case_5182 == ((79i32))) || (__case_5182 == ((180i32))) || (__case_5182 == ((281i32))) || (__case_5182 == ((80i32))) || (__case_5182 == ((181i32))) || (__case_5182 == ((282i32))) || (__case_5182 == ((81i32))) || (__case_5182 == ((182i32))) || (__case_5182 == ((283i32))) || (__case_5182 == ((82i32))) || (__case_5182 == ((183i32))) || (__case_5182 == ((284i32))) || (__case_5182 == ((83i32))) || (__case_5182 == ((184i32))) || (__case_5182 == ((285i32))) || (__case_5182 == ((84i32))) || (__case_5182 == ((185i32))) || (__case_5182 == ((286i32))) || (__case_5182 == ((85i32))) || (__case_5182 == ((186i32))) || (__case_5182 == ((287i32))) || (__case_5182 == ((86i32))) || (__case_5182 == ((187i32))) || (__case_5182 == ((288i32))) || (__case_5182 == ((87i32))) || (__case_5182 == ((188i32))) || (__case_5182 == ((289i32))) || (__case_5182 == ((88i32))) || (__case_5182 == ((189i32))) || (__case_5182 == ((290i32))) || (__case_5182 == ((89i32))) || (__case_5182 == ((190i32))) || (__case_5182 == ((291i32))) || (__case_5182 == ((90i32))) || (__case_5182 == ((191i32))) || (__case_5182 == ((292i32))) || (__case_5182 == ((91i32))) || (__case_5182 == ((192i32))) || (__case_5182 == ((293i32))) || (__case_5182 == ((92i32))) || (__case_5182 == ((193i32))) || (__case_5182 == ((294i32))) || (__case_5182 == ((93i32))) || (__case_5182 == ((194i32))) || (__case_5182 == ((295i32))) || (__case_5182 == ((94i32))) || (__case_5182 == ((195i32))) || (__case_5182 == ((296i32))) || (__case_5182 == ((95i32))) || (__case_5182 == ((196i32))) || (__case_5182 == ((297i32))) || (__case_5182 == ((96i32))) || (__case_5182 == ((197i32))) || (__case_5182 == ((298i32))) || (__case_5182 == ((97i32))) || (__case_5182 == ((198i32))) || (__case_5182 == ((299i32))) || (__case_5182 == ((98i32))) || (__case_5182 == ((199i32))) || (__case_5182 == ((300i32))) || (__case_5182 == ((99i32))) || (__case_5182 == ((200i32))) || (__case_5182 == ((301i32))) || (__case_5182 == ((100i32))) || (__case_5182 == ((201i32))) || (__case_5182 == ((302i32))) || (__case_5182 == ((101i32))) || (__case_5182 == ((202i32))) || (__case_5182 == ((303i32))) { 385 } else { if (__case_5182 == ((41i32))) || (__case_5182 == ((142i32))) || (__case_5182 == ((243i32))) { 387 } else { if (__case_5182 == ((42i32))) || (__case_5182 == ((143i32))) || (__case_5182 == ((244i32))) { 389 } else { if (__case_5182 == ((61i32))) || (__case_5182 == ((162i32))) || (__case_5182 == ((263i32))) { 390 } else { if (__case_5182 == ((59i32))) || (__case_5182 == ((160i32))) || (__case_5182 == ((261i32))) { 391 } else { if (__case_5182 == ((58i32))) || (__case_5182 == ((159i32))) || (__case_5182 == ((260i32))) { 392 } else { if (__case_5182 == ((20i32))) || (__case_5182 == ((121i32))) || (__case_5182 == ((222i32))) { 393 } else { if (__case_5182 == ((60i32))) || (__case_5182 == ((161i32))) || (__case_5182 == ((262i32))) { 394 } else { 267 } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } } };
+                    let __case_5182: i32 = ((((self.v_curlist.f_modefield).wrapping_abs())).wrapping_add(self.v_curcmd)); __pc = match __case_5182 {
+                    113i32 | 114i32 | 170i32 => 268,
+                    118i32 => 271,
+                    167i32 => 275,
+                    112i32 => 278,
+                    166i32 | 267i32 => 279,
+                    1i32 | 102i32 | 203i32 | 11i32 | 213i32 | 268i32 => 267,
+                    40i32 | 141i32 | 242i32 => 282,
+                    15i32 => 284,
+                    23i32 | 123i32 | 224i32 | 71i32 | 172i32 | 273i32 | 39i32 | 45i32 | 49i32 | 150i32 | 7i32 | 108i32 | 209i32 => 285,
+                    8i32 | 109i32 | 9i32 | 110i32 | 18i32 | 119i32 | 70i32 | 171i32 | 51i32 | 152i32 | 16i32 | 117i32 | 50i32 | 151i32 | 53i32 | 154i32 | 67i32 | 168i32 | 54i32 | 155i32 | 55i32 | 156i32 | 57i32 | 158i32 | 56i32 | 157i32 | 31i32 | 132i32 | 52i32 | 153i32 | 29i32 | 130i32 | 47i32 | 148i32 | 212i32 | 216i32 | 217i32 | 230i32 | 227i32 | 236i32 | 239i32 => 286,
+                    37i32 | 137i32 | 238i32 => 292,
+                    28i32 | 128i32 | 229i32 | 231i32 => 293,
+                    30i32 | 131i32 | 232i32 | 233i32 => 294,
+                    2i32 | 103i32 => 295,
+                    62i32 | 163i32 | 264i32 => 296,
+                    63i32 | 164i32 | 265i32 => 299,
+                    3i32 | 104i32 | 205i32 => 300,
+                    22i32 | 124i32 | 225i32 => 305,
+                    32i32 | 133i32 | 234i32 => 306,
+                    21i32 | 122i32 | 223i32 => 307,
+                    44i32 => 308,
+                    12i32 | 13i32 | 17i32 | 69i32 | 4i32 | 24i32 | 36i32 | 46i32 | 48i32 | 27i32 | 34i32 | 65i32 | 66i32 => 310,
+                    145i32 | 246i32 => 311,
+                    14i32 => 314,
+                    115i32 => 319,
+                    116i32 | 129i32 | 138i32 | 126i32 | 134i32 => 320,
+                    38i32 | 139i32 | 240i32 | 140i32 | 241i32 => 321,
+                    19i32 | 120i32 | 221i32 => 322,
+                    43i32 | 144i32 | 245i32 => 323,
+                    26i32 | 127i32 | 228i32 => 324,
+                    25i32 | 125i32 | 226i32 => 325,
+                    146i32 => 326,
+                    247i32 => 328,
+                    149i32 | 250i32 => 329,
+                    147i32 => 330,
+                    6i32 | 107i32 | 208i32 | 5i32 | 106i32 | 207i32 => 331,
+                    35i32 | 136i32 | 237i32 => 332,
+                    64i32 | 165i32 | 266i32 => 333,
+                    33i32 | 135i32 => 334,
+                    235i32 => 338,
+                    10i32 | 111i32 => 339,
+                    68i32 | 169i32 | 270i32 => 340,
+                    105i32 => 341,
+                    251i32 => 345,
+                    204i32 => 349,
+                    214i32 | 215i32 | 271i32 => 350,
+                    219i32 => 353,
+                    220i32 => 355,
+                    272i32 => 356,
+                    218i32 => 358,
+                    253i32 => 362,
+                    254i32 => 363,
+                    269i32 => 364,
+                    248i32 | 249i32 => 365,
+                    259i32 => 372,
+                    256i32 => 374,
+                    258i32 => 377,
+                    257i32 => 378,
+                    211i32 | 210i32 => 379,
+                    255i32 => 380,
+                    252i32 => 381,
+                    206i32 => 384,
+                    72i32 | 173i32 | 274i32 | 73i32 | 174i32 | 275i32 | 74i32 | 175i32 | 276i32 | 75i32 | 176i32 | 277i32 | 76i32 | 177i32 | 278i32 | 77i32 | 178i32 | 279i32 | 78i32 | 179i32 | 280i32 | 79i32 | 180i32 | 281i32 | 80i32 | 181i32 | 282i32 | 81i32 | 182i32 | 283i32 | 82i32 | 183i32 | 284i32 | 83i32 | 184i32 | 285i32 | 84i32 | 185i32 | 286i32 | 85i32 | 186i32 | 287i32 | 86i32 | 187i32 | 288i32 | 87i32 | 188i32 | 289i32 | 88i32 | 189i32 | 290i32 | 89i32 | 190i32 | 291i32 | 90i32 | 191i32 | 292i32 | 91i32 | 192i32 | 293i32 | 92i32 | 193i32 | 294i32 | 93i32 | 194i32 | 295i32 | 94i32 | 195i32 | 296i32 | 95i32 | 196i32 | 297i32 | 96i32 | 197i32 | 298i32 | 97i32 | 198i32 | 299i32 | 98i32 | 199i32 | 300i32 | 99i32 | 200i32 | 301i32 | 100i32 | 201i32 | 302i32 | 101i32 | 202i32 | 303i32 => 385,
+                    41i32 | 142i32 | 243i32 => 387,
+                    42i32 | 143i32 | 244i32 => 389,
+                    61i32 | 162i32 | 263i32 => 390,
+                    59i32 | 160i32 | 261i32 => 391,
+                    58i32 | 159i32 | 260i32 => 392,
+                    20i32 | 121i32 | 222i32 => 393,
+                    60i32 | 161i32 | 262i32 => 394,
+                    _ => 267,
+                    };
                 }
                 396 => {
                     self.fn_showcurcmdchr(host); __pc = 395;
