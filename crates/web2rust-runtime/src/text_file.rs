@@ -407,55 +407,103 @@ impl TextFile {
     }
 
     /// Pascal `eof(f)`: true exactly when no byte remains.
+    ///
+    /// The ordinary input representation is a hot fast path: TANGLE, WEAVE
+    /// and TeX test `eof`/`eoln`/`peek`/`get` per input character.  Keeping
+    /// only that match small lets LLVM inline it into generated scanning
+    /// loops and reuse the enum's input pointer/length; terminal/deferred
+    /// files retain their original behavior through out-of-line helpers.
+    #[inline(always)]
     pub fn eof(&self) -> bool {
+        if let TextFile::Input { bytes, pos } = self {
+            *pos >= bytes.len()
+        } else {
+            self.eof_slow()
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn eof_slow(&self) -> bool {
         match self {
-            TextFile::Input { bytes, pos } => *pos >= bytes.len(),
             TextFile::Terminal(terminal) => terminal.state().eof(),
-            TextFile::DeferredInput(_) => true,
-            TextFile::Output(_) => false,
-            TextFile::Closed => true,
-            TextFile::Stdout => false,
+            TextFile::DeferredInput(_) | TextFile::Closed => true,
+            TextFile::Output(_) | TextFile::Stdout => false,
+            TextFile::Input { .. } => unreachable!(),
         }
     }
 
     /// Pascal `eoln(f)`: true when the next byte is CR, LF, or EOF.
+    #[inline(always)]
     pub fn eoln(&self) -> bool {
+        if let TextFile::Input { bytes, pos } = self {
+            let index = *pos;
+            if index >= bytes.len() {
+                return true;
+            }
+            let byte = bytes[index];
+            byte == b'\r' || byte == b'\n'
+        } else {
+            self.eoln_slow()
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn eoln_slow(&self) -> bool {
         match self {
-            TextFile::Input { bytes, pos } => match bytes.get(*pos) {
-                None => true,
-                Some(b'\r' | b'\n') => true,
-                Some(_) => false,
-            },
             TextFile::Terminal(terminal) => terminal.state().eoln(),
-            TextFile::DeferredInput(_) => true,
-            TextFile::Output(_) => false,
-            TextFile::Closed => true,
-            TextFile::Stdout => false,
+            TextFile::DeferredInput(_) | TextFile::Closed => true,
+            TextFile::Output(_) | TextFile::Stdout => false,
+            TextFile::Input { .. } => unreachable!(),
         }
     }
 
     /// The current value of the Pascal file buffer, `f^`.
+    #[inline(always)]
     pub fn peek(&self) -> u8 {
+        if let TextFile::Input { bytes, pos } = self {
+            let index = *pos;
+            if index < bytes.len() {
+                bytes[index]
+            } else {
+                0xff
+            }
+        } else {
+            self.peek_slow()
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn peek_slow(&self) -> u8 {
         match self {
-            TextFile::Input { bytes, pos } => bytes.get(*pos).copied().unwrap_or(0xff),
             TextFile::Terminal(terminal) => terminal.state().peek(),
-            TextFile::DeferredInput(_) => 0xff,
-            TextFile::Output(_) => 0xff,
-            TextFile::Closed => 0xff,
-            TextFile::Stdout => 0xff,
+            TextFile::DeferredInput(_)
+            | TextFile::Output(_)
+            | TextFile::Closed
+            | TextFile::Stdout => 0xff,
+            TextFile::Input { .. } => unreachable!(),
         }
     }
 
     /// Pascal `get(f)`: advance the file buffer by one byte.
+    #[inline(always)]
     pub fn get(&mut self) {
-        match self {
-            TextFile::Input { bytes, pos } => {
-                if *pos < bytes.len() {
-                    *pos += 1;
-                }
+        if let TextFile::Input { bytes, pos } = self {
+            if *pos < bytes.len() {
+                *pos += 1;
             }
-            TextFile::Terminal(terminal) => terminal.state().get(),
-            _ => {}
+        } else {
+            self.get_slow();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn get_slow(&mut self) {
+        if let TextFile::Terminal(terminal) = self {
+            terminal.state().get();
         }
     }
 
@@ -464,41 +512,66 @@ impl TextFile {
     /// Bytes are read blindly, including CR/LF.  At end-of-file the result is
     /// 255, which the POOLtype port relies on when the second checksum byte
     /// is missing.
+    #[inline(always)]
     pub fn read_char(&mut self) -> u8 {
+        if let TextFile::Input { bytes, pos } = self {
+            let index = *pos;
+            if index < bytes.len() {
+                *pos = index + 1;
+                bytes[index]
+            } else {
+                0xff
+            }
+        } else {
+            self.read_char_slow()
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn read_char_slow(&mut self) -> u8 {
         match self {
-            TextFile::Input { bytes, pos } => match bytes.get(*pos).copied() {
-                Some(byte) => {
-                    *pos += 1;
-                    byte
-                }
-                None => 0xff,
-            },
             TextFile::Terminal(terminal) => terminal.state().read_char(),
-            TextFile::DeferredInput(_) => 0xff,
-            TextFile::Output(_) => 0xff,
-            TextFile::Closed => 0xff,
-            TextFile::Stdout => 0xff,
+            TextFile::DeferredInput(_)
+            | TextFile::Output(_)
+            | TextFile::Closed
+            | TextFile::Stdout => 0xff,
+            TextFile::Input { .. } => unreachable!(),
         }
     }
 
     /// Pascal `readln(f)`: starting at the current cursor, consume through
     /// the next CR, LF, or EOF; a CRLF pair is one terminator.
+    #[inline]
     pub fn read_ln(&mut self) {
-        match self {
-            TextFile::Input { bytes, pos } => {
-                while *pos < bytes.len() && !matches!(bytes[*pos], b'\r' | b'\n') {
-                    *pos += 1;
+        if let TextFile::Input { bytes, pos } = self {
+            let length = bytes.len();
+            let mut index = *pos;
+            while index < length {
+                let byte = bytes[index];
+                if byte == b'\r' || byte == b'\n' {
+                    break;
                 }
-                if *pos < bytes.len() {
-                    if bytes[*pos] == b'\r' && bytes.get(*pos + 1) == Some(&b'\n') {
-                        *pos += 2;
-                    } else {
-                        *pos += 1;
-                    }
+                index += 1;
+            }
+            if index < length {
+                if bytes[index] == b'\r' && index + 1 < length && bytes[index + 1] == b'\n' {
+                    index += 2;
+                } else {
+                    index += 1;
                 }
             }
-            TextFile::Terminal(terminal) => terminal.state().read_ln(),
-            _ => {}
+            *pos = index;
+        } else {
+            self.read_ln_slow();
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn read_ln_slow(&mut self) {
+        if let TextFile::Terminal(terminal) = self {
+            terminal.state().read_ln();
         }
     }
 
