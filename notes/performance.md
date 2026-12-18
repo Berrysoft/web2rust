@@ -1,13 +1,14 @@
 # 性能基线与优化记录
 
-本轮从最便宜的 **POOLtype** 开始逐级测到 **TANGLE → WEAVE → TeX**，先确认
-Web2Rust 与 TeX Live 2026 谁快，再定位慢在 runtime 还是代码生成，并复测。
-**Windows 原生**结论：四个目标现在都已快于或接近 TeX Live；Tex 从上一轮 30× 慢
-降到略快于 TL 的 536 页完整排版。**WSL/Arch Linux 原生**复测结论见第 6 节：
-POOLtype/TANGLE/WEAVE 与 mini format 仍快于 Arch TL，但 536 页完整 TeX 慢于
-Arch TL（`/tmp` tmpfs 避开 virtiofs 后慢 3.45×）。
+本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第三轮（2026-12）最新结论**：
+Windows 原生四目标均快于 TeX Live 2026（完整 TeX 0.339 vs 0.937 s）；WSL/Arch Linux
+tmpfs **公平复测**（Rust 二进制、输入、输出均在 `/tmp`，TL 留 `/usr/sbin`）中，
+第三轮 `TextFile` 输入/输出快路径后 TANGLE/WEAVE 均快于 Arch TL 约 7–20%，POOLtype
+各输入档都快，完整 TeX 仍慢 1.33×。**第 6 节与第 8.4 节的旧 Linux 对照存在可执行文件
+位置偏差（Rust 二进制留在 `/mnt/d`，每次 exec 多约 2 ms），已由第 9 节纠正**；
+第 1–5 节保留 Windows 与早期阶段记录，第 7/8 节保留按 profile 驱动的两轮 TeX 优化过程。
 
-## 最终结果（Windows 原生，同一工作负载，release 构建）
+## Windows 原生结果（第二轮结束时记录；第三轮最终值见 9.4）
 
 环境：Intel Core i7-10875H（8C/16T，2.30 GHz），32 GB RAM，Windows；
 Rust 1.102.0-nightly，`[profile.release] lto = true, codegen-units = 1`；
@@ -190,6 +191,11 @@ python scripts/benchmark-tex82.py    --runs 5 --json out/tex-web/benchmark-resul
 保持 safe Rust。
 
 ## 6. WSL/Arch Linux 原生复测
+
+> **第三轮更正**：本节 POOLtype/TANGLE/WEAVE 的 `/mnt/d` 数字以及第 8.4 节旧表
+> 都把 Rust 二进制留在 virtiofs，短进程被 exec 偏差扭曲；完整 TeX 的 tmpfs
+> 对照（已复制二进制）基本公平，但旧数据仅作历史。公平 tmpfs 复测与最终
+> TANGLE/WEAVE 结果见第 9 节。
 
 环境：Arch Linux WSL2（`7.3.4.1-microsoft-standard-WSL2`），cargo/rustc
 `1.102.0-nightly`；`texlive-bin 2026.0-4` + `texlive-basic 2026.1-1`（提供
@@ -514,38 +520,24 @@ Rust 快 2.65×（Rust/TL = 0.378×）**；DVI 2,833,704 vs 2,832,168 B。相比
   来自完整循环结构化/relooper、tokenizer/maincontrol 状态机重写或在安全范围内
   减少数组边界检查，而不是简单加阈值。
 
-### 8.4 其他目标的 tmpfs 复测
+### 8.4 其他目标的 tmpfs 复测（已更正，见第 9 节）
 
-同样把工作目录/输入输出放到 `/tmp`，脚本内置输出一致性校验；TL 为 Arch 安装的
-`/usr/sbin/{pooltype,tangle,weave}`。结果（Rust vs TL）：
-
-| 工具 | 工作负载 | Rust | TL | Rust/TL |
-| --- | --- | ---: | ---: | ---: |
-| POOLtype | 1× 0.03 MB | 2.7 ms | 0.8 ms | 3.44× 慢 |
-| POOLtype | 10× 0.26 MB | 3.7 ms | 3.5 ms | 1.07× 慢 |
-| POOLtype | 100× 2.59 MB | 13.9 ms | 28.2 ms | 0.49×（快 2.03×） |
-| POOLtype | 400× 10.36 MB | 44.5 ms | 112.2 ms | 0.40×（快 2.52×） |
-| POOLtype | 1000× 25.90 MB | 103.8 ms | 279.9 ms | 0.37×（快 2.70×） |
-| TANGLE | `tangle.web` | 5.6 ms | 3.4 ms | 1.64× 慢 |
-| TANGLE | `weave.web` | 7.3 ms | 4.3 ms | 1.68× 慢 |
-| TANGLE | `tex.web` | 20.5 ms | 16.7 ms | 1.23× 慢 |
-| WEAVE | `tangle.web` | 9.1 ms | 6.3 ms | 1.45× 慢 |
-| WEAVE | `weave.web` | 11.3 ms | 8.0 ms | 1.42× 慢 |
-| WEAVE | `tex.web` | 44.9 ms | 38.4 ms | 1.17× 慢 |
-
-JSON：`out/linux-wsl-opt/final-{pooltype,tangle,weave}.json`。这与第 6 节
-`/mnt/d` 上“四个目标都更快”的结论不同：第 6 节中 TL 的小文件/启动 I/O 在
-virtiofs 上被严重放大；tmpfs 下 TL 的 C 实现本身很快，Rust 在 POOLtype 大输入
-仍有优势，TANGLE/WEAVE 和完整 TeX 目前仍是接近但略慢。README/结论以 tmpfs 与
-Windows 原生数字为准，第 6 节保留为历史记录。
+> **更正（第三轮）**：本节原先的 TANGLE/WEAVE“1.17–1.68× 慢”以及 POOLtype 小输入
+> 慢的表，是只把工作目录移到 `/tmp`、却把 Rust 可执行文件留在 `/mnt/d` 的结果：
+> WSL 每次从 virtiofs exec 该二进制多约 2 ms 固定 wall 时间，而 TL 留在 Linux 根
+> 文件系统；这与算法/runtime 无关。按 9.1 节公平协议（Rust 二进制也复制到 `/tmp`）
+> 重测，第三轮前基线 TANGLE/WEAVE 仅慢约 0–10%，POOLtype 各档均快；第三轮后
+> TANGLE/WEAVE 都反超 TL。正确对照见 9.1、9.4、9.6 与 README；旧表不再引用。
+> 第 6 节 `/mnt/d` 记录同样只作历史归档。
 
 ### 8.5 验证与产物
 
 - Windows：`cargo test --workspace` 与 `cargo test --release --workspace` 均
   **72 个测试通过**；`scripts/regenerate-all.ps1` 全部目标重建成功并自举/回放；
   `cargo build --release -p pooltype -p tangle -p weave -p tex` 成功。
-  Windows release 二进制：POOLtype 188,416 B、TANGLE 314,368 B、WEAVE 390,144 B、
-  TeX 1,016,320 B（DVI 与 debug 一致 2,833,704 B）。
+  Windows release 二进制（第三轮 runtime 改动后）：POOLtype 187,904 B、
+  TANGLE 315,904 B、WEAVE 389,120 B、TeX 1,017,856 B（DVI 与 debug 一致
+  2,833,704 B）。
 - WSL/Arch：同样 `cargo test --workspace` **72 个测试通过**（plain format 实际
   运行，6 个 `differential` 测试通过）；四个 release 目标构建成功；TANGLE/WEAVE
   基准脚本的 `.p`/`.pool`/`.tex` 校验通过。
@@ -558,3 +550,177 @@ Windows 原生数字为准，第 6 节保留为历史记录。
   A/B 可用临时脚本流程（复制 release 二进制与输入到 `/tmp`，交替清输出运行），
   JSON 已在 `out/linux-wsl-opt/`；profile 见 `out/linux-wsl-opt/profile-tail1200/`
   与 `target/linux-wsl/profile_tex.sh`（ignored 工具）。
+
+## 9. 第三轮（2026-12）：tmpfs 执行位置偏差纠正与 TextFile 输入/输出快路径
+
+### 9.1 先纠正：Rust 二进制留在 `/mnt/d` 造成的假慢
+
+第 6、8.4 节把工作目录/输入输出移到 `/tmp`，却让 Rust 可执行文件仍在工作区的
+`target/linux-wsl/release/`（`/mnt/d` virtiofs），而 TL 在 Linux 根文件系统的
+`/usr/sbin`。WSL 每次从 virtiofs exec 这个二进制会多出约 **2 ms 固定 wall 时间**：
+
+- 同一 Rust TANGLE `--version`：从 `/mnt/d` 执行约 2.8 ms；复制到 `/tmp` 后约
+  0.7 ms；TL `/usr/sbin/tangle` 约 0.6–0.9 ms。1000 次 bash loop：Rust 复制到
+  `/tmp` 0.707 ms/次（user 0.181 ms）vs TL 0.640 ms/次（user 0.103 ms）；
+  Rust WEAVE 0.736 vs TL 0.628 ms。该偏差不是 Rust 启动代码：`panic=abort`、
+  非 PIE 的实验构建在 tmpfs 下也都 0.62–0.70 ms，与普通 build 的 tmpfs 副本相同，
+  因此没有采纳任何链接/启动改动。
+- TL 二进制不能复制到 `/tmp`：kpathsea 按 `argv[0]` 推导 `texmf.cnf` 前缀，复制后
+  会报找不到配置并定位不到 WEB 文件。**公平协议：Rust 二进制、输入和输出全部放
+  `/tmp`；TL 留 `/usr/sbin`；同一目录清输出交替运行时；每个引擎先 warm-up 并校验
+  与 TL 输出逐字节一致。** 下面的 15/21 轮 A/B 都照此执行。
+
+按此协议重测**第三轮开始前**的 Rust 基线（`ab-final-*.json` 的 baseline 列）：
+TANGLE `tangle/weave/tex` = 3.76/4.93/19.55 ms vs TL 3.84/4.87/18.47 ms（0.980/1.012/1.059×）；
+WEAVE = 7.82/10.28/46.32 vs 7.47/9.78/42.62 ms（1.047/1.051/1.087×）。
+即之前基线只是 **0–9% 慢**，不是第 8.4 节的 1.17–1.68×。POOLtype 公平重测
+（`fair-pooltype-baseline.json`）1×–1000× 为 0.7/2.2/13.3/43.5/109.6 ms vs TL
+0.9/3.7/32.9/126.5/303.2 ms（0.79/0.60/0.40/0.34/0.36×），**各档本来都快**，
+“小输入慢 3.44×”也是同名偏差。第 6、8.4 节旧表仅保留为历史记录，不再作结论。
+
+### 9.2 公平 perf 方法与第三轮前剖析
+
+环境仍为 WSL Arch、`perf_event_paranoid=2`（硬件计数器被拒）。可行方法：
+
+- `CARGO_TARGET_DIR=target/linux-wsl-profile CARGO_PROFILE_RELEASE_DEBUG=true
+  RUSTFLAGS="-C force-frame-pointers=yes" cargo build --release -p tangle -p weave`；
+- 把 **profiling 二进制也复制到 tmpfs**，在私有 `/tmp` 目录用真实输入重复
+  60×（TANGLE `tex.web+tex.ch`）或 45×（WEAVE raw `tex.web`）调用；
+- `perf record -e cpu-clock -F 997 --all-user --user-callchains -g
+  --call-graph dwarf,32768 -o /tmp/.../perf.data -- bash -c 'for i in ...; do ...; done'`；
+- `perf script --no-inline -F comm,ip,sym,dso,srcline` 导出，按 `comm` 过滤，把
+  `core/std` 的内联 helper 归因给第一个 generated/runtime 调用者，生成
+  `flamegraph.svg`；用 `dso` 区分主程序/`libc`/`ld.so`。
+- TL 二进制是 stripped 的，无法给 TL 函数级归因；TL 用于公平 wall/user 对照。
+
+第三轮前公平 profile（`out/linux-wsl-opt/tw-prof/tangle-tex-pre/` 1109 样本、
+`weave-tex-pre/` 2334 样本，均无 `/mnt/d` loader 偏差）：
+
+| 指标（self 用户 CPU 占比） | TANGLE | WEAVE |
+| --- | ---: | ---: |
+| generated / runtime / rust-std / libc | 62.1% / 23.5% / 13.0% / 1.4% | 64.1% / 21.7% / 13.8% / 0.4% |
+| 输入链（`fn_getline` inclusive） | **31.4%**（`eoln` 13.1%，`inputln` 16.1%） | **22.9%**（`eoln` 9.4%，`inputln` 11.7%） |
+| 输出相关函数 self 合计 | **约 23.4%**（getoutput 9.8、sendout 5.6、flushbuffer 3.3、write_char 4.7） | **约 35.0%**（write_char 9.2、translate 7.2、getoutput 6.3、makeoutput 4.8、flushbuffer 4.6、outname 3.0） |
+| PC 分发（`match __pc`+case+其他） | 6.9% | 7.0% |
+| rust-std 细分 | wrapping 7.1、ptr/mem 2.8、Option 2.1、memmove 1.2 | wrapping 8.2、ptr/mem 3.0、Option 1.2、Cell 0.7 |
+
+关键归因：
+
+- `eoln` 单独占 13.1%/9.4%（十行左右的 enum match + `bytes.get(*pos)`），
+  `inputln` 里还有内联的 `peek/get/read_ln`（约 7.3%/5.5%）和 `Option` helper
+  （2.1%/1.2%，来自 `bytes.get`/换行判断）；输入路径是两工具共同最大块。
+- `write_char` 4.7%/9.2% 包含内联的 `RefCell::borrow_mut`、`Option<File>` 检查、
+  `pending.len()<CAP` 和 `Vec::push`；`flushbuffer` 的逐字符循环（TANGLE
+  `tangle.rs:1176`、WEAVE `weave.rs:1982`）是主要调用点。WEAVE 输出链
+  （translate/getoutput/makeoutput/outname/flushbuffer/write_char）整体约 35%，
+  明显比 TANGLE 重。
+- `wrapping/int` 是内联到 generated 代码的普通加法/取模（idlookup 哈希、
+  program_body 等），TL C 也做同样算术，**不是 helper 调用开销**；`Cell` 只占
+  0.2–0.7%（几乎都在 write_char 的 RefCell 内），不存在 TeX 的 variant memoryword 问题。
+- 启动在公平条件下仅差约 0.1–0.2 ms，不是 TANGLE/WEAVE 的优化目标。
+
+### 9.3 改动
+
+- `86624ae` `perf(runtime): inline TextFile input fast paths`：
+  `eof/eoln/peek/get/read_char/read_ln` 拆成 `#[inline(always)]` 的
+  `TextFile::Input` 快速分支 + `#[cold] #[inline(never)]` 的终端/延迟/其他
+  variant helper；快速分支用显式 `index < bytes.len()` 后直接索引（`eoln` 判
+  CR/LF，`peek` 越界返回 0xff，`read_char` 读后前进，`read_ln` 保留 CRLF 成对
+  消耗语义）。生成的 `fn_inputln` 循环因此能内联并复用输入指针/长度。
+- `8d236de` `perf(runtime): inline already-open output fast paths`：
+  `write_char`/`write_newline` 只保留“已打开 `OutputFile` 且 pending 未满”的
+  小 `#[inline(always)]` 快速路径；stdout、懒打开、缓冲满和错误处理经
+  `#[cold]` helper 落回原 `write_bytes_output`，语义不变。
+
+### 9.4 结果
+
+以下 Rust A/B 中两个 Rust 二进制都在 tmpfs、同一会话交替清输出运行；值是中位数。
+**输入 fast path 单独**（15 轮，基线=9.2 的第三轮前二进制）：
+
+| 工具/负载 | 基线 | +输入快路径 | Rust 变化 | TL |
+| --- | ---: | ---: | ---: | ---: |
+| TANGLE `tangle.web` | 4.03 ms | 3.33 ms | **-17.4%** | 4.26 ms |
+| TANGLE `weave.web` | 5.45 ms | 4.60 ms | **-15.6%** | 5.17 ms |
+| TANGLE `tex.web` | 19.96 ms | 17.15 ms | **-14.1%** | 18.76 ms |
+| WEAVE `tangle.web` | 6.73 ms | 6.11 ms | **-9.2%** | 6.98 ms |
+| WEAVE `weave.web` | 9.47 ms | 8.96 ms | **-5.4%** | 8.62 ms |
+| WEAVE `tex.web` | 46.04 ms | 41.81 ms | **-9.2%** | 41.64 ms |
+
+**输出 fast path 单独**（15 轮，基线=已含输入快路径的二进制）：
+
+| 工具/负载 | 基线 | +输出快路径 | Rust 变化 | TL |
+| --- | ---: | ---: | ---: | ---: |
+| TANGLE `tangle.web` | 3.42 ms | 3.22 ms | -5.8% | 3.82 ms |
+| TANGLE `weave.web` | 4.78 ms | 4.49 ms | -6.1% | 4.88 ms |
+| TANGLE `tex.web` | 16.91 ms | 17.09 ms | +1.1%（噪声） | 19.04 ms |
+| WEAVE `tangle.web` | 6.37 ms | 5.56 ms | **-12.7%** | 6.79 ms |
+| WEAVE `weave.web` | 8.45 ms | 8.12 ms | -3.9% | 8.73 ms |
+| WEAVE `tex.web` | 40.82 ms | 38.57 ms | **-5.5%** | 42.23 ms |
+
+**最终 21 轮 A/B**（基线=第三轮前；final=86624ae+8d236de）：
+
+| 工具/负载 | 基线 | final | TL | 基线/TL | final/TL | Rust 提速 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| TANGLE `tangle.web` | 3.76 ms | 3.38 ms | 3.84 ms | 0.980× | **0.881×** | 1.11× |
+| TANGLE `weave.web` | 4.93 ms | 4.49 ms | 4.87 ms | 1.012× | **0.922×** | 1.10× |
+| TANGLE `tex.web` | 19.55 ms | 16.53 ms | 18.47 ms | 1.059× | **0.895×** | 1.18× |
+| WEAVE `tangle.web` | 7.82 ms | 6.00 ms | 7.47 ms | 1.047× | **0.804×** | 1.30× |
+| WEAVE `weave.web` | 10.28 ms | 9.07 ms | 9.78 ms | 1.051× | **0.927×** | 1.13× |
+| WEAVE `tex.web` | 46.32 ms | 39.07 ms | 42.62 ms | 1.087× | **0.917×** | 1.19× |
+
+即第三轮前 TANGLE/WEAVE 约慢 0–9%，最终在公平 tmpfs A/B 中**快于 Arch TL 约
+7–20%**（时间比 0.804–0.927×）；WSL 绝对毫秒数跨会话会漂移 ±20–30%，以同会话
+交替比值为准。JSON：`out/linux-wsl-opt/tw-prof/ab-input-*.json`、
+`ab-output-*.json`、`ab-final-tangle.json`、`ab-final-weave.json`。
+
+**完整 TeX（11 轮 A/B，`ab-final-tex.json`）**：第三轮前 0.3304 s → 第三轮后
+0.3266 s（-1.1%，噪声内），TL 0.2455 s；final/TL=1.330×（仍慢 1.33×），DVI
+仍为 Rust 2,833,704 B / TL 2,832,168 B。runtime 快路径没有改变 TeX 的主要
+瓶颈（TeX 热点在状态机/memoryword 等，见第 8 节），仅确认无回归。
+
+**Windows 原生最终复测**（`out/tex-web/benchmark-results-opt3.json` 与
+`out/linux-wsl-opt/tw-prof/win-final-*.json`）：TeX 0.3386 s vs TL 0.9370 s
+（Rust 快 2.77×，TL/Rust=0.361×）；POOLtype 1000× 192.9 vs 2721.9 ms（14.1×）；
+TANGLE `tex.web` 26.2 vs 715.8 ms（27.3×）；WEAVE `tex.web` 47.7 vs 831.0 ms
+（17.4×）。Windows TL 的 TANGLE/WEAVE 启动约 0.6–0.9 s，倍数不能与 Linux
+直接横比。
+
+**POOLtype tmpfs 公平复测**（`fair-pooltype-{baseline,final}.json`，5 轮）：
+1×–1000× 的 final 为 0.7/1.6/11.3/39.8/102.8 ms vs TL 0.9/3.7/31.8/127.1/307.3 ms
+（0.84/0.43/0.36/0.31/0.33×，所有档都快于 TL；第三轮前基线也已是 0.79× 起）；
+1000× 相对 TL 快 2.99×。旧第 8.4 节小输入较慢的结论作废。
+
+### 9.5 快路径之后的 profile 与剩余方向
+
+同一 60/45 次、997 Hz 方法重录（`tangle-tex/`、`weave-tex/`；快路径后的
+profiling 二进制也在 tmpfs）：`cpu-clock` 样本数 TANGLE 1109→878（-21%）、
+WEAVE 2334→1665（-29%）；runtime 占比 **23.5%→10.4%** / **21.7%→8.8%**，
+`Option` helper 2.1%→0.2%，`eoln`/`write_char` 不再出现在顶层 self 符号中
+（`write_char` 现在内联进 `fn_flushbuffer`）；生成源码占比升至 77.3%/75.8%。
+绝对样本上 PC 分发几乎没变（TANGLE 77→78 个，WEAVE 163→158 个），因此它在
+新占比中约 **8.9%/9.5%**，是剩余最明确的非算法开销：下一轮值得把当前 inliner
+有意跳过的 case `=> T` 目标也纳入小状态内联/尾复制，并对 `getnext`/`translate`/
+`getoutput`/`makeoutput` 做循环结构化；之后再考虑安全的嵌套数组
+`Box<[Box<[i32]>]>`（`v_bytemem/v_tokmem`）扁平化/行切片提升与真实序列化算法
+自身的开销。`wrapping/int` 现在 7.1%/9.5%，仍是普通算术，不是优先项。
+
+### 9.6 验证与产物
+
+- 测试：Windows `cargo test --workspace` 与 `cargo test --release --workspace`
+  均 **72 个通过**；WSL `cargo test --workspace` **72 个通过**（6 个 TeX
+  differential 实际执行，plain 测试加载 Arch TFM）；TeX fixture 回放仍为
+  **19 PASS / 10 FAIL / 5 INFO-DIFF**（与优化前一致）；A/B 脚本对每个负载校验
+  Rust 与 TL 的 `.p`/`.pool`/`.tex`/POOLtype stdout 逐字节一致。
+- 生成源码未因 runtime 改动变化（哈希同第 8.5 节/README）；Windows release
+  二进制大小：POOLtype 187,904 B、TANGLE 315,904 B、WEAVE 389,120 B、
+  TeX 1,017,856 B。WSL 对应 release：427,088 / 560,712 / 656,736 / 1,345,824 B。
+- 提交：`86624ae`（input fast paths）、`8d236de`（output fast paths），随后文档
+  更新；所有改动仍为 safe Rust。
+- 复现：公平 A/B 脚本与 perf 脚本在 ignored 的
+  `out/linux-wsl-opt/tw-prof/{ab_tw.py,measure.py,profile.py,summary_tw.py,analyze_tw.py}`；
+  第三轮前/后 profile 在 `tangle-tex-pre/`、`weave-tex-pre/`、`tangle-tex/`、
+  `weave-tex/`（`perf.data`、`perf-script-dso.txt`、`flamegraph.svg`）；benchmark
+  JSON 在 `ab-*.json`、`fair-*.json`、`win-final-*.json`、`measure.json`、
+  `ab-final-tex.json` 与 `out/tex-web/benchmark-results-opt3.json`。TL 无法复制到
+  tmpfs，故任何 TANGLE/WEAVE/POOLtype 短进程基准都应把 Rust 可执行文件也复制到
+  被计时的工作文件系统后再比较。

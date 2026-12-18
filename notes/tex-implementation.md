@@ -12,7 +12,7 @@
   与 Rust TANGLE 输出逐字节相同**。
 - `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
   `targets/tex/src/tex.rs`（1,732,729 B），`cargo build -p tex` 得到纯 safe Rust
-  的 `tex.exe`（Windows release 1,016,320 B）。
+  的 `tex.exe`（Windows release 1,017,856 B）。
 - 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
   exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
   `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
@@ -89,7 +89,13 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
   `close`/`Drop`/宿主退出前刷新；`Session` 的 stdout 仅在交互终端逐行刷新
   （重定向时与 C stdio 一样块缓冲）。TeX 逐字符写日志/终端时，`write_char` 与
   `write_newline` 对 stdout 和已打开的 `OutputFile` 直接写入 pending 缓冲，
-  避免每次单字节输出都走通用字节写路径。
+  避免每次单字节输出都走通用字节写路径。第三轮按 perf 剖析把
+  `eof/eoln/peek/get/read_char/read_ln` 的 `TextFile::Input` 分支做成
+  `#[inline(always)]` 快速路径（终端/延迟/其他 variant 落到 `#[cold]` helper），
+  并把已打开 `OutputFile` 的 `write_char`/`write_newline` 快速路径内联、其余
+  落回原通用字节写路径；所有 variant、懒打开、缓冲上限、CRLF 和错误处理语义
+  保持不变。公平 tmpfs A/B 下这使 TANGLE/WEAVE 从约慢 0–10% 变为快于 Arch TL
+  约 7–20%（见 [`performance.md`](performance.md) 第 9 节）。
 - 文件名：`clean_dynamic_name` 去尾部空格/NUL、剥离 `TeXformats:` 等 area 前缀；
   输入搜索依次为当前目录、`TEXINPUTS/TEXFONTS/TEXFORMATS/WEB2RUST_TEXMF/TEXMFDIST`、
   `.tex` 自动补全；`.tfm` 优先在已知 TeX Live 常见子目录（`public/cm`、
@@ -302,11 +308,14 @@ format 构建、WEAVE、DVI→PDF；各 5 次、交替顺序、warm-up 不计）
 目录快速查找、CFG 单前驱链合并）把同一基准降到 **Rust 0.795 s，TL 0.832 s
 （Rust 快 4.5%）**。本轮按 profile 继续做结构化 CFG、case→`match`、
 `Box<[T]>`、单引用/小共享状态内联与逐字符输出快路径（`notes/performance.md`
-第 8 节），Windows 同一基准复测为 **Rust 0.323 s，TL 0.855 s（快 2.65×）**。
+第 8 节），Windows 同一基准复测为 **Rust 0.323 s，TL 0.855 s（快 2.65×）**；
+第三轮再做 `TextFile` 输入/输出快路径后，Windows 复测为 **Rust 0.339 s，
+TL 0.937 s（快 2.77×）**。
 release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；TL DVI 2,832,168 B。
 原始数据在 ignored 的 `out/tex-web/benchmark-results-after-cfg2.json` 与
-`out/tex-web/benchmark-results-opt2.json`，阶段记录与全目标（POOLtype/TANGLE/
-WEAVE/TeX）结果见 [`performance.md`](performance.md)。
+`out/tex-web/benchmark-results-opt2.json`、`out/tex-web/benchmark-results-opt3.json`，
+阶段记录与全目标（POOLtype/TANGLE/WEAVE/TeX）结果见
+[`performance.md`](performance.md) 第 9 节。
 
 ## 与 TeX Live 2026 的已知差异
 
