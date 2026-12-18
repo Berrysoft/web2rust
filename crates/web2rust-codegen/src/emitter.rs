@@ -1148,8 +1148,15 @@ impl<'a, 'p> Emitter<'a, 'p> {
         inline_case_match_targets(&mut cfg, entry);
         inline_single_reference_targets(&mut cfg, entry);
         inline_small_shared_targets(&mut cfg, entry);
+        let single_state = single_state_cfg_body(&cfg, entry);
         for declaration in &cfg.prelude {
             self.line(depth, declaration);
+        }
+        if let Some(body) = single_state {
+            for line in body {
+                self.line(depth, &line);
+            }
+            return Ok(());
         }
         self.line(depth, &format!("let mut __pc: usize = {entry};"));
         self.line(depth, "loop {");
@@ -3488,6 +3495,53 @@ fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
         }
     }
     cfg.states = codes.into_iter().map(|code| code).collect();
+}
+
+/// When inlining leaves only the entry state (a self-loop and/or early
+/// `break`s), drop the `__pc` variable and the `match __pc` wrapper entirely:
+/// self-transitions become `continue` and the body keeps its enclosing loop.
+/// This is the common simple-loop shape after case-target inlining; anything
+/// with another state or an unexpected transition is left untouched.
+fn single_state_cfg_body(cfg: &Cfg, entry: usize) -> Option<Vec<String>> {
+    let mut only: Option<(usize, &str)> = None;
+    for (id, state) in cfg.states.iter().enumerate() {
+        let Some(code) = state else {
+            continue;
+        };
+        if only.is_some() {
+            return None;
+        }
+        only = Some((id, code.as_str()));
+    }
+    let (id, code) = only?;
+    if id != entry {
+        return None;
+    }
+    if cfg_bare_ids(code).iter().any(|bare| *bare != entry) {
+        return None;
+    }
+    let needle = format!("__pc = {entry};");
+    let body = if code.trim().is_empty() {
+        "break;".to_owned()
+    } else {
+        code.replace(&needle, "continue;")
+    };
+    if body.contains("__pc =") {
+        return None;
+    }
+    if !body.contains("break;") && !body.contains("continue;") {
+        return None;
+    }
+    let mut lines = Vec::new();
+    lines.push("loop {".to_owned());
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if !trimmed.is_empty() {
+            lines.push(format!("    {trimmed}"));
+        }
+    }
+    lines.push("}".to_owned());
+    Some(lines)
 }
 
 /// A generated CFG `case` statement represented as a Rust `match` expression

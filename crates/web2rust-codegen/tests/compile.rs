@@ -69,9 +69,18 @@ fn small_program(source: &str) -> Result<String, web2rust_pascal::Diagnostic> {
 
 #[test]
 fn goto_is_lowered_to_a_cfg_state_machine() {
-    // TANGLE itself uses gotos heavily; routines containing a goto are
-    // emitted as a `loop { match pc { ... } }` state machine.
+    // A goto that leaves a single state is now reduced to its ordinary loop
+    // body: after CFG inlining there is no `__pc` variable to dispatch.
     let source = b"program P(output); label 1; var x: integer; begin goto 1; 1: end.";
+    let program = parse(source).unwrap();
+    let generated = compile(&program, &CodegenOptions::default()).unwrap();
+    assert!(!generated.contains("let mut __pc:"), "{generated}");
+    assert!(!generated.contains("match __pc"), "{generated}");
+    assert!(generated.contains("loop {"), "{generated}");
+
+    // TANGLE itself uses gotos heavily; a routine with a real backedge keeps
+    // the `loop { match __pc { ... } }` state machine.
+    let source = b"program P(output); label 1, 2; var x: integer; begin x := 0; 1: x := x + 1; if x < 2 then goto 1; goto 2; 2: end.";
     let program = parse(source).unwrap();
     let generated = compile(&program, &CodegenOptions::default()).unwrap();
     assert!(generated.contains("let mut __pc: usize"), "{generated}");
