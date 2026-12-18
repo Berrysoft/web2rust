@@ -211,9 +211,7 @@ impl TerminalInputState {
 
     fn read_ln(&mut self) {
         self.refill();
-        while self.pos < self.buffer.len()
-            && !matches!(self.buffer[self.pos], b'\r' | b'\n')
-        {
+        while self.pos < self.buffer.len() && !matches!(self.buffer[self.pos], b'\r' | b'\n') {
             self.pos += 1;
         }
         if self.pos < self.buffer.len() {
@@ -297,10 +295,10 @@ fn register_output(handle: &Rc<RefCell<OutputFile>>) {
 pub fn flush_all_output_files() {
     OPEN_OUTPUT_FILES.with(|registry| {
         for weak in registry.borrow().iter() {
-            if let Some(handle) = weak.upgrade() {
-                if let Ok(mut output) = handle.try_borrow_mut() {
-                    let _ = output.flush_buffered();
-                }
+            if let Some(handle) = weak.upgrade()
+                && let Ok(mut output) = handle.try_borrow_mut()
+            {
+                let _ = output.flush_buffered();
             }
         }
     });
@@ -599,9 +597,7 @@ impl TextFile {
 
     fn write_bytes_output(&mut self, bytes: &[u8]) {
         if matches!(self, TextFile::Stdout) {
-            if bytes == b"**"
-                && SUPPRESS_TEX_HISTORY_PROMPT.swap(false, Ordering::Relaxed)
-            {
+            if bytes == b"**" && SUPPRESS_TEX_HISTORY_PROMPT.swap(false, Ordering::Relaxed) {
                 return;
             }
             let mut stdout = io::stdout().lock();
@@ -731,14 +727,14 @@ impl TextFile {
             let _ = width;
             return true;
         }
-        if let Some(path) = resolve_dynamic_input(&cleaned) {
-            if let Ok(bytes) = std::fs::read(&path) {
-                *self = TextFile::Input {
-                    bytes: Rc::from(bytes),
-                    pos: 0,
-                };
-                return true;
-            }
+        if let Some(path) = resolve_dynamic_input(&cleaned)
+            && let Ok(bytes) = std::fs::read(&path)
+        {
+            *self = TextFile::Input {
+                bytes: Rc::from(bytes),
+                pos: 0,
+            };
+            return true;
         }
         // Raw TeX normally loads TEX.POOL from disk.  The Rust port embeds
         // the TANGLE-generated pool (as generated Rust source in
@@ -826,17 +822,17 @@ impl TextFile {
         let mut out = [0u8; 8];
         match self {
             TextFile::Input { bytes, pos } => {
-                for i in 0..len.min(8) {
+                for (i, slot) in out.iter_mut().enumerate().take(len.min(8)) {
                     if let Some(byte) = bytes.get(pos + offset + i) {
-                        out[i] = *byte;
+                        *slot = *byte;
                     }
                 }
             }
             TextFile::Output(handle) => {
                 let outfile = handle.borrow();
-                for i in 0..len.min(8) {
+                for (i, slot) in out.iter_mut().enumerate().take(len.min(8)) {
                     if offset + i < 8 {
-                        out[i] = outfile.buffer[offset + i];
+                        *slot = outfile.buffer[offset + i];
                     }
                 }
             }
@@ -917,7 +913,7 @@ impl TextFile {
 
 fn clean_dynamic_name(name: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(name);
-    let trimmed = text.trim_end_matches(|c| c == ' ' || c == '\0');
+    let trimmed = text.trim_end_matches([' ', '\0']);
     if trimmed.is_empty() {
         return None;
     }
@@ -944,10 +940,7 @@ fn clean_dynamic_name(name: &[u8]) -> Option<String> {
 
 fn output_redirection(cleaned: &str) -> PathBuf {
     let mut path = PathBuf::from(cleaned);
-    if let Some(jobname) = JOBNAME
-        .get()
-        .and_then(|slot| slot.lock().unwrap().clone())
-    {
+    if let Some(jobname) = JOBNAME.get().and_then(|slot| slot.lock().unwrap().clone()) {
         let ext = path
             .extension()
             .and_then(|ext| ext.to_str())
@@ -970,16 +963,21 @@ fn output_redirection(cleaned: &str) -> PathBuf {
 
 fn resolve_dynamic_input(name: &str) -> Option<PathBuf> {
     let mut names = vec![name.to_owned()];
-    if name.eq_ignore_ascii_case("plain.fmt") {
-        if let Some(fmt) = DEFAULT_FORMAT
+    if name.eq_ignore_ascii_case("plain.fmt")
+        && let Some(fmt) = DEFAULT_FORMAT
             .get()
             .and_then(|slot| slot.lock().unwrap().clone())
-        {
-            names.insert(0, format!("{fmt}.fmt"));
-        }
+    {
+        names.insert(0, format!("{fmt}.fmt"));
     }
     let mut directories: Vec<PathBuf> = vec![PathBuf::new()];
-    for variable in ["TEXINPUTS", "TEXFONTS", "TEXFORMATS", "WEB2RUST_TEXMF", "TEXMFDIST"] {
+    for variable in [
+        "TEXINPUTS",
+        "TEXFONTS",
+        "TEXFORMATS",
+        "WEB2RUST_TEXMF",
+        "TEXMFDIST",
+    ] {
         if let Ok(value) = std::env::var(variable) {
             for entry in std::env::split_paths(&value) {
                 if !entry.as_os_str().is_empty() {
@@ -1003,10 +1001,10 @@ fn resolve_dynamic_input(name: &str) -> Option<PathBuf> {
             }
         }
     }
-    if name.to_ascii_lowercase().ends_with(".tfm") {
-        if let Some(path) = lookup_tfm(&name.to_ascii_lowercase()) {
-            return Some(path);
-        }
+    if name.to_ascii_lowercase().ends_with(".tfm")
+        && let Some(path) = lookup_tfm(&name.to_ascii_lowercase())
+    {
+        return Some(path);
     }
     None
 }
@@ -1023,11 +1021,9 @@ fn collect_tfms(root: &Path, map: &mut HashMap<String, PathBuf>) {
             .extension()
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("tfm"))
+            && let Some(name) = path.file_name().and_then(|name| name.to_str())
         {
-            if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
-                map.entry(name.to_ascii_lowercase())
-                    .or_insert(path);
-            }
+            map.entry(name.to_ascii_lowercase()).or_insert(path);
         }
     }
 }

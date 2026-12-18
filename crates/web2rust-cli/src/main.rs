@@ -137,12 +137,11 @@ fn run_compile(
     let generated =
         web2rust_codegen::compile(&program, &options).map_err(|error| render(&error, &source))?;
 
-    if let Some(parent) = output.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).map_err(|error| {
-                format!("web2rust: cannot create `{}`: {error}", parent.display())
-            })?;
-        }
+    if let Some(parent) = output.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("web2rust: cannot create `{}`: {error}", parent.display()))?;
     }
     std::fs::write(&output, generated)
         .map_err(|error| format!("web2rust: cannot write `{}`: {error}", output.display()))?;

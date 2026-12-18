@@ -637,13 +637,18 @@ impl Session {
                     "-no-mktex" | "--no-mktex" => {
                         let _ = option_value(inline, &mut index, &args);
                     }
-                    "-recorder" | "--recorder" | "-shell-escape" | "--shell-escape"
-                    | "-no-shell-escape" | "--no-shell-escape" | "-parse-first-line"
-                    | "--parse-first-line" | "-no-parse-first-line" | "--no-parse-first-line" => {}
+                    "-recorder"
+                    | "--recorder"
+                    | "-shell-escape"
+                    | "--shell-escape"
+                    | "-no-shell-escape"
+                    | "--no-shell-escape"
+                    | "-parse-first-line"
+                    | "--parse-first-line"
+                    | "-no-parse-first-line"
+                    | "--no-parse-first-line" => {}
                     _ => {
-                        write_stderr_text(&format!(
-                            "tex: unrecognized option `{arg}'\n"
-                        ));
+                        write_stderr_text(&format!("tex: unrecognized option `{arg}'\n"));
                     }
                 }
                 index += 1;
@@ -696,9 +701,7 @@ impl Session {
                 .as_deref()
                 .is_some_and(|name| name.eq_ignore_ascii_case("initex"));
         if ini {
-            file.write_bytes(
-                b"This is TeX, Version 3.141592653 (web2rust) (INITEX)",
-            );
+            file.write_bytes(b"This is TeX, Version 3.141592653 (web2rust) (INITEX)");
             file.write_newline();
             return;
         }
@@ -713,9 +716,7 @@ impl Session {
                     .filter(|name| !name.eq_ignore_ascii_case("initex"))
             })
             .unwrap_or_else(|| "tex".to_owned());
-        let line = format!(
-            "This is TeX, Version 3.141592653 (web2rust) (preloaded format={fmt})"
-        );
+        let line = format!("This is TeX, Version 3.141592653 (web2rust) (preloaded format={fmt})");
         file.write_bytes(line.as_bytes());
         file.write_newline();
     }
@@ -904,12 +905,11 @@ fn stdout_is_terminal() -> bool {
 }
 
 fn terminal_columns() -> Option<usize> {
-    if let Ok(value) = std::env::var("WEB2RUST_TERMINAL_WIDTH") {
-        if let Ok(width) = value.trim().parse::<usize>() {
-            if width > 0 {
-                return Some(width);
-            }
-        }
+    if let Ok(value) = std::env::var("WEB2RUST_TERMINAL_WIDTH")
+        && let Ok(width) = value.trim().parse::<usize>()
+        && width > 0
+    {
+        return Some(width);
     }
     if !io::stdout().is_terminal() {
         return None;

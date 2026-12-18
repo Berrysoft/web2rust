@@ -182,6 +182,32 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.out.push_str(
             "#![allow(dead_code, unused_variables, unused_mut, unused_assignments, unused_parens, non_snake_case, non_camel_case_types)]\n\n",
         );
+        self.out.push_str(
+            r#"// Clippy style lints inherent in a literal Pascal-to-Rust lowering.
+// Performance lints stay enabled so they surface in generated code.
+#![allow(
+    clippy::assign_op_pattern,
+    clippy::blocks_in_conditions,
+    clippy::collapsible_if,
+    clippy::collapsible_match,
+    clippy::double_parens,
+    clippy::eq_op,
+    clippy::identity_op,
+    clippy::if_same_then_else,
+    clippy::let_and_return,
+    clippy::manual_clamp,
+    clippy::manual_range_contains,
+    clippy::manual_range_patterns,
+    clippy::needless_ifs,
+    clippy::never_loop,
+    clippy::only_used_in_recursion,
+    clippy::self_assignment,
+    clippy::unnecessary_operation,
+    clippy::wrong_self_convention
+)]
+
+"#,
+        );
         if self.analysis.target == TargetKind::Tex {
             self.out
                 .push_str("#![allow(unreachable_code, unreachable_patterns)]\n\n");
@@ -299,10 +325,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     }
                     Type::Boolean => {
                         encode.push(format!("__out[__off] = ({access}) as u8;"));
-                        decode.push(format!(
-                            "let __v_{} = __bytes[__off] != 0;",
-                            field.name
-                        ));
+                        decode.push(format!("let __v_{} = __bytes[__off] != 0;", field.name));
                     }
                     Type::IntegerRange { lo, .. } => {
                         let signed = *lo < 0;
@@ -359,8 +382,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                             }
                         }
                     }
-                    Type::Record { name: child, .. }
-                    | Type::VariantRecord { name: child } => {
+                    Type::Record { name: child, .. } | Type::VariantRecord { name: child } => {
                         encode.push(format!(
                             "{{ let __b = ({access}).to_bytes(); __out[__off..__off + {width}].copy_from_slice(&__b[..{width}]); }}"
                         ));
@@ -390,7 +412,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 .collect::<Vec<_>>()
                 .join(" ");
             self.line(0, &format!("impl {name} {{"));
-            self.line(1, &format!("fn to_bytes(&self) -> Vec<u8> {{"));
+            self.line(1, "fn to_bytes(&self) -> Vec<u8> {");
             self.line(2, &format!("let mut __out = vec![0u8; {offset}];"));
             self.line(2, "let mut __off = 0usize;");
             for stmt in &encode {
@@ -548,9 +570,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         // has exactly the byte layout required by `to_bytes`/`from_bytes`.
         let max_arm_size = sizes.iter().copied().max().unwrap_or(0).max(info.size);
         if round_up(max_arm_size, union_align) != info.size {
-            for item in &mut packed {
-                *item = true;
-            }
+            packed.fill(true);
             union_align = 1;
         }
         stack.pop();
@@ -610,11 +630,13 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         if let Some(field) = child_info.fixed.iter().find(|f| &f.name == next) {
                             (0usize, field)
                         } else {
-                            child_info.arms.iter().enumerate().find_map(|(index, arm)| {
-                                arm.iter()
-                                    .find(|f| &f.name == next)
-                                    .map(|f| (index, f))
-                            })?
+                            child_info
+                                .arms
+                                .iter()
+                                .enumerate()
+                                .find_map(|(index, arm)| {
+                                    arm.iter().find(|f| &f.name == next).map(|f| (index, f))
+                                })?
                         };
                     expr.push_str(&format!(".arm{child_arm}.f_{next}"));
                     ty = field.ty.clone();
@@ -644,10 +666,9 @@ impl<'a, 'p> Emitter<'a, 'p> {
     ) -> Result<String, Diagnostic> {
         match layout_path {
             Some(path) => Ok(format!("(*self.inner.get()).{path}")),
-            None => Err(self.type_error(
-                Span::default(),
-                format!("no union accessor for `{suffix}`"),
-            )),
+            None => {
+                Err(self.type_error(Span::default(), format!("no union accessor for `{suffix}`")))
+            }
         }
     }
 
@@ -694,10 +715,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             self.blank();
             self.line(0, "#[repr(C)]");
             self.line(0, &format!("struct {name} {{"));
-            self.line(
-                1,
-                &format!("inner: std::cell::UnsafeCell<{data}>,"),
-            );
+            self.line(1, &format!("inner: std::cell::UnsafeCell<{data}>,"));
             self.line(0, "}");
             self.blank();
             self.line(0, &format!("impl Clone for {name} {{"));
@@ -737,24 +755,51 @@ impl<'a, 'p> Emitter<'a, 'p> {
             self.line(1, "}");
             self.line(1, "#[inline(always)]");
             self.line(1, &format!("fn copy_data(&self) -> {data} {{"));
-            self.line(2, "// SAFETY: `inner` is an initialized `UnsafeCell` owned by");
-            self.line(2, "// this record; all union fields are plain `Copy` data, so copying");
-            self.line(2, "// the union out through the raw pointer creates no references and");
+            self.line(
+                2,
+                "// SAFETY: `inner` is an initialized `UnsafeCell` owned by",
+            );
+            self.line(
+                2,
+                "// this record; all union fields are plain `Copy` data, so copying",
+            );
+            self.line(
+                2,
+                "// the union out through the raw pointer creates no references and",
+            );
             self.line(2, "// runs no drop glue.");
             self.line(2, "unsafe { *self.inner.get() }");
             self.line(1, "}");
             self.line(1, "#[inline(always)]");
             self.line(1, &format!("fn read_raw(&self) -> [u8; {size}] {{"));
-            self.line(2, "// SAFETY: `inner` is an initialized `UnsafeCell` owned by");
-            self.line(2, "// this record; `raw` is a plain byte array covering the whole union,");
-            self.line(2, "// and copying it out forms no reference into the union.");
+            self.line(
+                2,
+                "// SAFETY: `inner` is an initialized `UnsafeCell` owned by",
+            );
+            self.line(
+                2,
+                "// this record; `raw` is a plain byte array covering the whole union,",
+            );
+            self.line(
+                2,
+                "// and copying it out forms no reference into the union.",
+            );
             self.line(2, "unsafe { (*self.inner.get()).raw }");
             self.line(1, "}");
             self.line(1, "#[inline(always)]");
             self.line(1, "fn write_raw(&self, off: usize, bytes: &[u8]) {");
-            self.line(2, "// SAFETY: `inner` is an initialized `UnsafeCell` owned by this");
-            self.line(2, "// record; the union contains only plain `Copy` integer/float/byte");
-            self.line(2, "// fields and the write touches exactly the requested byte range");
+            self.line(
+                2,
+                "// SAFETY: `inner` is an initialized `UnsafeCell` owned by this",
+            );
+            self.line(
+                2,
+                "// record; the union contains only plain `Copy` integer/float/byte",
+            );
+            self.line(
+                2,
+                "// fields and the write touches exactly the requested byte range",
+            );
             self.line(2, "// through the raw pointer, forming no references.");
             self.line(2, "unsafe {");
             self.line(
@@ -779,28 +824,40 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     Type::Integer => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(
+                            2,
+                            "// storage; this copies a scalar field out through the raw",
+                        );
                         self.line(2, "// pointer without retaining a reference.");
                         self.line(2, &format!("unsafe {{ {place} }}"));
                     }
                     Type::Real => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(
+                            2,
+                            "// storage; this copies a scalar field out through the raw",
+                        );
                         self.line(2, "// pointer without retaining a reference.");
                         self.line(2, &format!("unsafe {{ {place} }}"));
                     }
                     Type::Char => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(
+                            2,
+                            "// storage; this copies a scalar field out through the raw",
+                        );
                         self.line(2, "// pointer without retaining a reference.");
                         self.line(2, &format!("unsafe {{ {place} as i32 }}"));
                     }
                     Type::Boolean => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(
+                            2,
+                            "// storage; this copies a scalar field out through the raw",
+                        );
                         self.line(2, "// pointer without retaining a reference.");
                         self.line(2, &format!("unsafe {{ {place} != 0 }}"));
                     }
@@ -816,32 +873,35 @@ impl<'a, 'p> Emitter<'a, 'p> {
                             (_, false) => format!("unsafe {{ {place} as i32 }}"),
                         };
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(
+                            2,
+                            "// storage; this copies a scalar field out through the raw",
+                        );
                         self.line(2, "// pointer without retaining a reference.");
                         self.line(2, &read);
                     }
                     Type::Record { name: child, .. } => {
                         self.line(2, "// SAFETY: `inner` holds initialized union storage; the");
-                        self.line(2, "// whole raw word is copied out before slicing the record");
+                        self.line(
+                            2,
+                            "// whole raw word is copied out before slicing the record",
+                        );
                         self.line(2, "// bytes, and no reference into the union escapes.");
                         self.line(2, "let __all = self.read_raw();");
                         self.line(
                             2,
-                            &format!(
-                                "{child}::from_bytes(&__all[{off}..{}])",
-                                off + width
-                            ),
+                            &format!("{child}::from_bytes(&__all[{off}..{}])", off + width),
                         );
                     }
                     Type::VariantRecord { name: child } => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: the embedded field is a plain-data `Copy`");
-                        self.line(2, "// union; copying it out through the raw pointer forms no");
-                        self.line(2, "// reference into the parent union.");
                         self.line(
                             2,
-                            &format!("{child}::from_data(unsafe {{ {place} }})"),
+                            "// union; copying it out through the raw pointer forms no",
                         );
+                        self.line(2, "// reference into the parent union.");
+                        self.line(2, &format!("{child}::from_data(unsafe {{ {place} }})"));
                     }
                     other => {
                         return Err(self.type_error(
@@ -852,36 +912,45 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
                 self.line(1, "}");
                 self.line(1, "#[inline(always)]");
-                self.line(
-                    1,
-                    &format!("fn set_{suffix}(&self, value: {rust_ty}) {{"),
-                );
+                self.line(1, &format!("fn set_{suffix}(&self, value: {rust_ty}) {{"));
                 match &member.ty {
                     Type::Integer => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(
+                            2,
+                            "// storage; writing this scalar field through the raw pointer",
+                        );
                         self.line(2, "// updates only its bytes and creates no references.");
                         self.line(2, &format!("unsafe {{ {place} = value; }}"));
                     }
                     Type::Real => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(
+                            2,
+                            "// storage; writing this scalar field through the raw pointer",
+                        );
                         self.line(2, "// updates only its bytes and creates no references.");
                         self.line(2, &format!("unsafe {{ {place} = value; }}"));
                     }
                     Type::Char => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(
+                            2,
+                            "// storage; writing this scalar field through the raw pointer",
+                        );
                         self.line(2, "// updates only its bytes and creates no references.");
                         self.line(2, &format!("unsafe {{ {place} = value; }}"));
                     }
                     Type::Boolean => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(
+                            2,
+                            "// storage; writing this scalar field through the raw pointer",
+                        );
                         self.line(2, "// updates only its bytes and creates no references.");
                         self.line(2, &format!("unsafe {{ {place} = value as u8; }}"));
                     }
@@ -894,21 +963,33 @@ impl<'a, 'p> Emitter<'a, 'p> {
                             format!("value as {layout_ty}")
                         };
                         self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
-                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(
+                            2,
+                            "// storage; writing this scalar field through the raw pointer",
+                        );
                         self.line(2, "// updates only its bytes and creates no references.");
                         self.line(2, &format!("unsafe {{ {place} = {write}; }}"));
                     }
                     Type::Record { .. } => {
                         self.line(2, "let __bytes = value.to_bytes();");
                         self.line(2, "// SAFETY: `write_raw` writes only the record's byte");
-                        self.line(2, "// range inside this record's initialized union storage.");
+                        self.line(
+                            2,
+                            "// range inside this record's initialized union storage.",
+                        );
                         self.line(2, &format!("self.write_raw({off}, &__bytes[..{width}]);"));
                     }
                     Type::VariantRecord { .. } => {
                         let place = self.require_union_place(&layout_path, &suffix)?;
-                        self.line(2, &format!("let __value = value.copy_data();"));
-                        self.line(2, "// SAFETY: overwrites only the embedded plain-data `Copy`");
-                        self.line(2, "// union field through the raw pointer; no drop or reference");
+                        self.line(2, "let __value = value.copy_data();");
+                        self.line(
+                            2,
+                            "// SAFETY: overwrites only the embedded plain-data `Copy`",
+                        );
+                        self.line(
+                            2,
+                            "// union field through the raw pointer; no drop or reference",
+                        );
                         self.line(2, "// is created.");
                         self.line(2, &format!("unsafe {{ {place} = __value; }}"));
                     }
@@ -1159,27 +1240,29 @@ impl<'a, 'p> Emitter<'a, 'p> {
         // TeX assigns its string constants (notably `poolname`) to packed
         // arrays of char.  Pascal pads with spaces and truncates to the
         // array bounds when a string constant is assigned to such an array.
-        if let Type::Array { element, .. } = &target_ty {
-            if matches!(element.as_ref(), Type::Char) {
-                if let Some(bytes) = self.constant_string_bytes(value) {
-                    let literal = rust_byte_string(&bytes);
-                    self.line(depth, "{");
-                    self.line(depth + 1, &format!("let __web2rust_str: &[u8] = {literal};"));
-                    self.line(
+        if let Type::Array { element, .. } = &target_ty
+            && matches!(element.as_ref(), Type::Char)
+            && let Some(bytes) = self.constant_string_bytes(value)
+        {
+            let literal = rust_byte_string(&bytes);
+            self.line(depth, "{");
+            self.line(
+                depth + 1,
+                &format!("let __web2rust_str: &[u8] = {literal};"),
+            );
+            self.line(
                         depth + 1,
                         &format!(
                             "for (__web2rust_i, __web2rust_slot) in ({target_path}).iter_mut().enumerate() {{"
                         ),
                     );
-                    self.line(
+            self.line(
                         depth + 2,
                         "*__web2rust_slot = if __web2rust_i < __web2rust_str.len() { __web2rust_str[__web2rust_i] } else { b' ' };",
                     );
-                    self.line(depth + 1, "}");
-                    self.line(depth, "}");
-                    return Ok(());
-                }
-            }
+            self.line(depth + 1, "}");
+            self.line(depth, "}");
+            return Ok(());
         }
         let (value_code, value_ty) = self.emit_expr(value)?;
         if !compatible(&target_ty, &value_ty) {
@@ -1213,8 +1296,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     && matches!(
                         target_ty,
                         Type::Record { .. } | Type::VariantRecord { .. } | Type::Array { .. }
-                    )
-                {
+                    ) {
                     format!("({value_code}).clone()")
                 } else {
                     value_code
@@ -1229,8 +1311,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     && matches!(
                         ty,
                         Type::Record { .. } | Type::VariantRecord { .. } | Type::Array { .. }
-                    )
-                {
+                    ) {
                     format!("({value_code}).clone()")
                 } else {
                     value_code
@@ -1245,8 +1326,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     && matches!(
                         ty,
                         Type::Record { .. } | Type::VariantRecord { .. } | Type::Array { .. }
-                    )
-                {
+                    ) {
                     format!("({value_code}).clone()")
                 } else {
                     value_code
@@ -1767,7 +1847,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
                 // The condition strings above refer to a placeholder name;
                 // replace it with the actual temporary bound once per state.
-                if arm_entries.iter().all(|(_, patterns, _)| patterns.is_some()) {
+                if arm_entries
+                    .iter()
+                    .all(|(_, patterns, _)| patterns.is_some())
+                {
                     let mut code = format!(
                         "let {case_tmp}: {rust_ty} = {selector_code}; __pc = match {case_tmp} {{\n"
                     );
@@ -1857,10 +1940,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 let local = &routine.locals[index];
                 return Some((Self::local_name(&local.name), local.ty.clone()));
             }
-            if let Some(ret) = &routine.return_type {
-                if ident.name == routine.decl.name.name {
-                    return Some(("__ret".to_owned(), ret.clone()));
-                }
+            if let Some(ret) = &routine.return_type
+                && ident.name == routine.decl.name.name
+            {
+                return Some(("__ret".to_owned(), ret.clone()));
             }
         }
         if let Some((_, global)) = self.analysis.global(&ident.name) {
@@ -1935,16 +2018,17 @@ impl<'a, 'p> Emitter<'a, 'p> {
         designator: &Designator,
         allow_constant: bool,
     ) -> Result<Place, Diagnostic> {
-        if allow_constant && designator.selectors.is_empty() {
-            if let Some(value) = self.analysis.constants.get(&designator.name.name) {
-                let read = format!("({value}i32)");
-                return Ok(Place {
-                    write: WriteForm::Direct(read.clone()),
-                    read,
-                    ty: Type::Integer,
-                    buffer_file: None,
-                });
-            }
+        if allow_constant
+            && designator.selectors.is_empty()
+            && let Some(value) = self.analysis.constants.get(&designator.name.name)
+        {
+            let read = format!("({value}i32)");
+            return Ok(Place {
+                write: WriteForm::Direct(read.clone()),
+                read,
+                ty: Type::Integer,
+                buffer_file: None,
+            });
         }
         let (base_path, base_ty) = self.emit_simple_variable(&designator.name)?;
         let mut place = Place {
@@ -1990,35 +2074,34 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     place.buffer_file = None;
                     selector_index += 1;
                 }
-                Selector::Field(field) => {
-                    match place.ty.clone() {
-                        Type::Record { fields, .. } => {
-                            let Some(record_field) =
-                                fields.iter().find(|candidate| candidate.name == field.name)
-                            else {
-                                return Err(self.type_error(
-                                    field.span,
-                                    format!("record has no field named `{}`", field.spelling),
-                                ));
-                            };
-                            let new_read = format!("{}.f_{}", place.read, record_field.name);
-                            place.write = WriteForm::Direct(new_read.clone());
-                            place.read = new_read;
-                            place.ty = record_field.ty.clone();
-                            place.buffer_file = None;
-                            selector_index += 1;
-                        }
-                        Type::VariantRecord { name } => {
-                            let consumed = self.consume_variant_fields(
-                                &mut place,
-                                &name,
-                                &designator.selectors[selector_index..],
-                                field,
-                            )?;
-                            selector_index += consumed;
-                        }
-                        other => {
+                Selector::Field(field) => match place.ty.clone() {
+                    Type::Record { fields, .. } => {
+                        let Some(record_field) =
+                            fields.iter().find(|candidate| candidate.name == field.name)
+                        else {
                             return Err(self.type_error(
+                                field.span,
+                                format!("record has no field named `{}`", field.spelling),
+                            ));
+                        };
+                        let new_read = format!("{}.f_{}", place.read, record_field.name);
+                        place.write = WriteForm::Direct(new_read.clone());
+                        place.read = new_read;
+                        place.ty = record_field.ty.clone();
+                        place.buffer_file = None;
+                        selector_index += 1;
+                    }
+                    Type::VariantRecord { name } => {
+                        let consumed = self.consume_variant_fields(
+                            &mut place,
+                            &name,
+                            &designator.selectors[selector_index..],
+                            field,
+                        )?;
+                        selector_index += consumed;
+                    }
+                    other => {
+                        return Err(self.type_error(
                                 field.span,
                                 format!(
                                     "cannot select field `{}` from a value of type `{}` (only records have fields)",
@@ -2026,9 +2109,8 @@ impl<'a, 'p> Emitter<'a, 'p> {
                                     other.describe()
                                 ),
                             ));
-                        }
                     }
-                }
+                },
                 Selector::Deref => {
                     let Type::File(element) = place.ty.clone() else {
                         return Err(self.type_error(
@@ -2166,12 +2248,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         lo < 0
     }
 
-    fn emit_buffer_read(
-        &self,
-        file: &str,
-        offset: usize,
-        ty: &Type,
-    ) -> Result<String, Diagnostic> {
+    fn emit_buffer_read(&self, file: &str, offset: usize, ty: &Type) -> Result<String, Diagnostic> {
         Ok(match ty {
             Type::Char => format!("{file}.peek_buffer_u8({offset})"),
             Type::Boolean => format!("({file}.peek_buffer_u8({offset}) != 0)"),
@@ -2252,11 +2329,8 @@ impl<'a, 'p> Emitter<'a, 'p> {
             }
             other => {
                 return Err(Diagnostic::new(
-                format!(
-                    "cannot write `{}` to a typed file buffer",
-                    other.describe()
-                ),
-                Span::default(),
+                    format!("cannot write `{}` to a typed file buffer", other.describe()),
+                    Span::default(),
                 ));
             }
         };
@@ -2313,8 +2387,8 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     if let Some(value) = self.analysis.constants.get(&designator.name.name) {
                         return Ok((format!("({value}i32)"), Type::Integer));
                     }
-                    if let Some(routine) = self.analysis.routine(&designator.name.name) {
-                        if routine.return_type.is_some() && routine.params.is_empty() {
+                    if let Some(routine) = self.analysis.routine(&designator.name.name)
+                        && routine.return_type.is_some() && routine.params.is_empty() {
                             return self.emit_routine_call(
                                 &designator.name,
                                 &[],
@@ -2326,7 +2400,6 @@ impl<'a, 'p> Emitter<'a, 'p> {
                                 )
                             });
                         }
-                    }
                     return Err(self.type_error(
                         designator.span,
                         format!("undefined variable `{}`", designator.name.spelling),
@@ -2545,7 +2618,8 @@ impl<'a, 'p> Emitter<'a, 'p> {
 
         // Relational operators.  Integer/character mixes are normalised to
         // integers; Pascal comparisons otherwise require matching types.
-        let (left_cmp, right_cmp) = if (matches!(left_ty, Type::Real) || matches!(right_ty, Type::Real))
+        let (left_cmp, right_cmp) = if (matches!(left_ty, Type::Real)
+            || matches!(right_ty, Type::Real))
             && numeric(&left_ty)
             && numeric(&right_ty)
         {
@@ -2676,10 +2750,12 @@ impl<'a, 'p> Emitter<'a, 'p> {
                                 ),
                             ));
                         }
-                        Ok(Some((
-                            format!("(({code}) as f64).round() as i32"),
-                            Type::Integer,
-                        )))
+                        let as_f64 = if matches!(ty, Type::Real) {
+                            format!("({code})")
+                        } else {
+                            format!("(({code}) as f64)")
+                        };
+                        Ok(Some((format!("{as_f64}.round() as i32"), Type::Integer)))
                     }
                     "odd" => {
                         if !ty.is_integer() {
@@ -2691,10 +2767,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                                 ),
                             ));
                         }
-                        Ok(Some((
-                            format!("((({code}) & 1) != 0)"),
-                            Type::Boolean,
-                        )))
+                        Ok(Some((format!("((({code}) & 1) != 0)"), Type::Boolean)))
                     }
                     _ => unreachable!(),
                 }
@@ -2737,10 +2810,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             "erstat" => {
                 value_args(args)?;
                 if args.len() != 1 {
-                    return Err(self.type_error(
-                        span,
-                        "`erstat` expects exactly one file argument",
-                    ));
+                    return Err(self.type_error(span, "`erstat` expects exactly one file argument"));
                 }
                 let target = self.expect_file_target(&args[0].value, "erstat")?;
                 match target {
@@ -2784,17 +2854,15 @@ impl<'a, 'p> Emitter<'a, 'p> {
             "host_tex_output_comment_byte" | "hosttexoutputcommentbyte" => {
                 value_args(args)?;
                 if args.len() != 1 {
-                    return Err(self.type_error(
-                        span,
-                        "`host_tex_output_comment_byte` expects one index",
-                    ));
+                    return Err(
+                        self.type_error(span, "`host_tex_output_comment_byte` expects one index")
+                    );
                 }
                 let (code, ty) = self.emit_expr(&args[0].value)?;
                 if !ty.is_integer() {
-                    return Err(self.type_error(
-                        args[0].span,
-                        "output comment index must be an integer",
-                    ));
+                    return Err(
+                        self.type_error(args[0].span, "output comment index must be an integer")
+                    );
                 }
                 Ok(Some((
                     format!("host.tex_output_comment_byte({code})"),
@@ -2804,10 +2872,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             "host_terminal_width" | "hostterminalwidth" => {
                 value_args(args)?;
                 if !args.is_empty() {
-                    return Err(self.type_error(
-                        span,
-                        "`host_terminal_width` expects no arguments",
-                    ));
+                    return Err(self.type_error(span, "`host_terminal_width` expects no arguments"));
                 }
                 Ok(Some(("host.terminal_width()".to_owned(), Type::Integer)))
             }
@@ -2947,9 +3012,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             "writeln" => self.emit_write(call, true, depth),
             "read" => self.emit_read(call, false, depth),
             "readln" => self.emit_read(call, true, depth),
-            "reset" => {
-                self.emit_reset_reset(call, false, depth)
-            }
+            "reset" => self.emit_reset_reset(call, false, depth),
             "rewrite" => self.emit_rewrite(call, depth),
             "get" => {
                 self.require_arity(call, 1)?;
@@ -3137,10 +3200,11 @@ impl<'a, 'p> Emitter<'a, 'p> {
         if designator.selectors.is_empty() && designator.name.name == "stderr" {
             return Ok(Some(WriteTarget::Stderr));
         }
-        if let Ok(place) = self.emit_designator(designator, false) {
-            if place.ty.is_file() && place.buffer_file.is_none() {
-                return Ok(Some(WriteTarget::File(place.read)));
-            }
+        if let Ok(place) = self.emit_designator(designator, false)
+            && place.ty.is_file()
+            && place.buffer_file.is_none()
+        {
+            return Ok(Some(WriteTarget::File(place.read)));
         }
         Ok(None)
     }
@@ -3160,7 +3224,12 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.emit_reset_or_rewrite(call, true, depth)
     }
 
-    fn emit_reset_reset(&mut self, call: &Call, output: bool, depth: usize) -> Result<(), Diagnostic> {
+    fn emit_reset_reset(
+        &mut self,
+        call: &Call,
+        output: bool,
+        depth: usize,
+    ) -> Result<(), Diagnostic> {
         self.emit_reset_or_rewrite(call, output, depth)
     }
 
@@ -3210,10 +3279,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             .unwrap_or(1);
         let name = self.emit_name_slice(&call.args[1].value, depth)?;
         let method = if output { "open_output" } else { "open_input" };
-        self.line(
-            depth,
-            &format!("let _ = {path}.{method}(&{name}, {width});"),
-        );
+        self.line(depth, &format!("let _ = {path}.{method}({name}, {width});"));
         Ok(())
     }
 
@@ -3232,11 +3298,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         match ty {
             Type::Char | Type::Boolean => 1,
             Type::Integer | Type::Real => 4,
-            Type::IntegerRange { lo, hi }
-                if *lo >= 0 && *hi <= 255 =>
-            {
-                1
-            }
+            Type::IntegerRange { lo, hi } if *lo >= 0 && *hi <= 255 => 1,
             Type::IntegerRange { .. } => 2,
             Type::Record { fields, .. } => fields
                 .iter()
@@ -3282,13 +3344,13 @@ impl<'a, 'p> Emitter<'a, 'p> {
         let mut start = 0usize;
         let mut target = WriteTarget::Stdout;
         let mut file_element: Option<Type> = None;
-        if let Some(first) = call.args.first() {
-            if let Some(found) = self.try_file_target(&first.value)? {
-                self.reject_format(first, &call.name.spelling)?;
-                file_element = self.file_element_type(&first.value);
-                target = found;
-                start = 1;
-            }
+        if let Some(first) = call.args.first()
+            && let Some(found) = self.try_file_target(&first.value)?
+        {
+            self.reject_format(first, &call.name.spelling)?;
+            file_element = self.file_element_type(&first.value);
+            target = found;
+            start = 1;
         }
         let binary_file = matches!(
             &file_element,
@@ -3319,14 +3381,11 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         "width formatting is not valid for a binary file element",
                     ));
                 }
-                if value_ty.is_integer() || matches!(value_ty, Type::Char) {
-                    if let WriteTarget::File(path) = &target {
-                        self.line(
-                            depth,
-                            &format!("{path}.write_char(({value_code}) as u8);"),
-                        );
-                        continue;
-                    }
+                if (value_ty.is_integer() || matches!(value_ty, Type::Char))
+                    && let WriteTarget::File(path) = &target
+                {
+                    self.line(depth, &format!("{path}.write_char(({value_code}) as u8);"));
+                    continue;
                 }
                 return Err(self.type_error(
                     arg.value.span,
@@ -3590,20 +3649,14 @@ fn stmt_has_goto_or_label(statement: &Stmt) -> bool {
             ..
         } => {
             stmt_has_goto_or_label(then_branch)
-                || else_branch
-                    .as_deref()
-                    .is_some_and(stmt_has_goto_or_label)
+                || else_branch.as_deref().is_some_and(stmt_has_goto_or_label)
         }
-        StmtKind::For { body, .. } | StmtKind::While { body, .. } => {
-            stmt_has_goto_or_label(body)
-        }
+        StmtKind::For { body, .. } | StmtKind::While { body, .. } => stmt_has_goto_or_label(body),
         StmtKind::Case {
             arms, otherwise, ..
         } => {
             arms.iter().any(|arm| stmt_has_goto_or_label(&arm.body))
-                || otherwise
-                    .as_deref()
-                    .is_some_and(stmt_has_goto_or_label)
+                || otherwise.as_deref().is_some_and(stmt_has_goto_or_label)
         }
         _ => false,
     }
@@ -3664,10 +3717,7 @@ fn is_simple_u8_literal(text: &str) -> bool {
     } else if let Some(oct) = body.strip_prefix("0o") {
         !oct.is_empty() && oct.bytes().all(|b| (b'0'..=b'7').contains(&b) || b == b'_')
     } else {
-        !body.is_empty()
-            && body
-                .bytes()
-                .all(|b| b.is_ascii_digit() || b == b'_')
+        !body.is_empty() && body.bytes().all(|b| b.is_ascii_digit() || b == b'_')
     }
 }
 
@@ -3756,12 +3806,13 @@ fn cfg_bare_ids(code: &str) -> Vec<usize> {
         }
         let before_is_word =
             start > 0 && (bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
-        let after_is_word = index < bytes.len()
-            && (bytes[index].is_ascii_alphanumeric() || bytes[index] == b'_');
-        if !before_is_word && !after_is_word {
-            if let Ok(id) = code[start..index].parse::<usize>() {
-                ids.push(id);
-            }
+        let after_is_word =
+            index < bytes.len() && (bytes[index].is_ascii_alphanumeric() || bytes[index] == b'_');
+        if !before_is_word
+            && !after_is_word
+            && let Ok(id) = code[start..index].parse::<usize>()
+        {
+            ids.push(id);
         }
     }
     ids
@@ -3781,12 +3832,10 @@ fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
     if entry < count {
         references[entry] += 1;
     }
-    for state in &codes {
-        if let Some(code) = state {
-            for id in cfg_bare_ids(code) {
-                if id < count {
-                    references[id] += 1;
-                }
+    for code in codes.iter().flatten() {
+        for id in cfg_bare_ids(code) {
+            if id < count {
+                references[id] += 1;
             }
         }
     }
@@ -3799,10 +3848,7 @@ fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
         if !active[source] {
             continue;
         }
-        loop {
-            let Some(code) = codes[source].clone() else {
-                break;
-            };
+        while let Some(code) = codes[source].clone() {
             let Some((target, jump_start)) = trailing_pc_jump(&code) else {
                 break;
             };
@@ -3829,7 +3875,7 @@ fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
             references[target] = 0;
         }
     }
-    cfg.states = codes.into_iter().map(|code| code).collect();
+    cfg.states = codes.into_iter().collect();
 }
 
 /// When inlining leaves only the entry state (a self-loop and/or early
@@ -4002,7 +4048,7 @@ fn inline_case_match_targets(cfg: &mut Cfg, entry: usize) {
                 }
             }
         }
-                let mut changed = false;
+        let mut changed = false;
         'sources: for source in 0..count {
             if !active[source] {
                 continue;
@@ -4095,8 +4141,9 @@ fn inline_case_match_targets(cfg: &mut Cfg, entry: usize) {
                     }
                 }
                 statement.push_str("};\n");
-                let mut new_code =
-                    String::with_capacity(code.len() - (parsed.end - parsed.start) + statement.len());
+                let mut new_code = String::with_capacity(
+                    code.len() - (parsed.end - parsed.start) + statement.len(),
+                );
                 new_code.push_str(&code[..parsed.start]);
                 new_code.push_str(&statement);
                 new_code.push_str(&code[parsed.end..]);
@@ -4189,10 +4236,7 @@ fn inline_single_reference_targets(cfg: &mut Cfg, entry: usize) {
             let Some(mut source_code) = codes[source].take() else {
                 continue;
             };
-            source_code.replace_range(
-                position..position + needle.len(),
-                target_code.trim_end(),
-            );
+            source_code.replace_range(position..position + needle.len(), target_code.trim_end());
             codes[source] = Some(source_code);
             active[target] = false;
             changed = true;
@@ -4242,8 +4286,7 @@ fn inline_small_shared_targets(cfg: &mut Cfg, entry: usize) {
                 continue;
             };
             let reference_count = references[target];
-            if reference_count < 2
-                || reference_count > MAX_REFERENCES
+            if !(2..=MAX_REFERENCES).contains(&reference_count)
                 || target_code.len() > MAX_TARGET_LEN
             {
                 continue;
@@ -4264,7 +4307,10 @@ fn inline_small_shared_targets(cfg: &mut Cfg, entry: usize) {
                 // example a case-match arm); leave those states untouched.
                 continue;
             }
-            let growth = target_code.trim_end().len().saturating_mul(reference_count - 1);
+            let growth = target_code
+                .trim_end()
+                .len()
+                .saturating_mul(reference_count - 1);
             if added_bytes + growth > MAX_ADDED_BYTES {
                 continue;
             }

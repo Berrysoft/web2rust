@@ -2,6 +2,29 @@
 // Regenerate with the web2rust compiler; do not edit by hand.
 #![allow(dead_code, unused_variables, unused_mut, unused_assignments, unused_parens, non_snake_case, non_camel_case_types)]
 
+// Clippy style lints inherent in a literal Pascal-to-Rust lowering.
+// Performance lints stay enabled so they surface in generated code.
+#![allow(
+    clippy::assign_op_pattern,
+    clippy::blocks_in_conditions,
+    clippy::collapsible_if,
+    clippy::collapsible_match,
+    clippy::double_parens,
+    clippy::eq_op,
+    clippy::identity_op,
+    clippy::if_same_then_else,
+    clippy::let_and_return,
+    clippy::manual_clamp,
+    clippy::manual_range_contains,
+    clippy::manual_range_patterns,
+    clippy::needless_ifs,
+    clippy::never_loop,
+    clippy::only_used_in_recursion,
+    clippy::self_assignment,
+    clippy::unnecessary_operation,
+    clippy::wrong_self_convention
+)]
+
 use web2rust_runtime as runtime;
 
 const CLI_SPEC: runtime::CliSpec = runtime::CliSpec {

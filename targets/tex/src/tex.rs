@@ -2,6 +2,29 @@
 // Regenerate with the web2rust compiler; do not edit by hand.
 #![allow(dead_code, unused_variables, unused_mut, unused_assignments, unused_parens, non_snake_case, non_camel_case_types)]
 
+// Clippy style lints inherent in a literal Pascal-to-Rust lowering.
+// Performance lints stay enabled so they surface in generated code.
+#![allow(
+    clippy::assign_op_pattern,
+    clippy::blocks_in_conditions,
+    clippy::collapsible_if,
+    clippy::collapsible_match,
+    clippy::double_parens,
+    clippy::eq_op,
+    clippy::identity_op,
+    clippy::if_same_then_else,
+    clippy::let_and_return,
+    clippy::manual_clamp,
+    clippy::manual_range_contains,
+    clippy::manual_range_patterns,
+    clippy::needless_ifs,
+    clippy::never_loop,
+    clippy::only_used_in_recursion,
+    clippy::self_assignment,
+    clippy::unnecessary_operation,
+    clippy::wrong_self_convention
+)]
+
 #![allow(unreachable_code, unreachable_patterns)]
 
 use web2rust_runtime as runtime;
@@ -2478,7 +2501,7 @@ impl ProgramState {
     fn fn_aopenin(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile) -> bool {
         let mut __ret: bool = false;
         let __fname_228 = &self.v_nameoffile;
-        let _ = (*p_f).open_input(&__fname_228, 1);
+        let _ = (*p_f).open_input(__fname_228, 1);
         __ret = (((*p_f).erstat()) == ((0i32)));
         __ret
     }
@@ -2486,7 +2509,7 @@ impl ProgramState {
     fn fn_aopenout(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile) -> bool {
         let mut __ret: bool = false;
         let __fname_229 = &self.v_nameoffile;
-        let _ = (*p_f).open_output(&__fname_229, 1);
+        let _ = (*p_f).open_output(__fname_229, 1);
         __ret = (((*p_f).erstat()) == ((0i32)));
         __ret
     }
@@ -2494,7 +2517,7 @@ impl ProgramState {
     fn fn_bopenin(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile) -> bool {
         let mut __ret: bool = false;
         let __fname_230 = &self.v_nameoffile;
-        let _ = (*p_f).open_input(&__fname_230, 1);
+        let _ = (*p_f).open_input(__fname_230, 1);
         __ret = (((*p_f).erstat()) == ((0i32)));
         __ret
     }
@@ -2502,7 +2525,7 @@ impl ProgramState {
     fn fn_bopenout(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile) -> bool {
         let mut __ret: bool = false;
         let __fname_231 = &self.v_nameoffile;
-        let _ = (*p_f).open_output(&__fname_231, 1);
+        let _ = (*p_f).open_output(__fname_231, 1);
         __ret = (((*p_f).erstat()) == ((0i32)));
         __ret
     }
@@ -2510,7 +2533,7 @@ impl ProgramState {
     fn fn_wopenin(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile) -> bool {
         let mut __ret: bool = false;
         let __fname_232 = &self.v_nameoffile;
-        let _ = (*p_f).open_input(&__fname_232, 8);
+        let _ = (*p_f).open_input(__fname_232, 8);
         __ret = (((*p_f).erstat()) == ((0i32)));
         __ret
     }
@@ -2518,7 +2541,7 @@ impl ProgramState {
     fn fn_wopenout(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile) -> bool {
         let mut __ret: bool = false;
         let __fname_233 = &self.v_nameoffile;
-        let _ = (*p_f).open_output(&__fname_233, 8);
+        let _ = (*p_f).open_output(__fname_233, 8);
         __ret = (((*p_f).erstat()) == ((0i32)));
         __ret
     }
@@ -2602,7 +2625,7 @@ impl ProgramState {
                 }
                 16 => {
                     let __fname_239: &[u8] = b"TTY:";
-                    let _ = self.v_termin.open_input(&__fname_239, 1); __pc = 2;
+                    let _ = self.v_termin.open_input(__fname_239, 1); __pc = 2;
                 }
             _ => unreachable!(),
             }
@@ -3923,7 +3946,7 @@ impl ProgramState {
                     }
                     { let __arg_523: i32 = (((20000i32)).wrapping_mul((65536i32))); let __arg_524: i32 = self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b1(); let __arg_525: i32 = (0i32); self.fn_printglue(host, __arg_523, __arg_524, __arg_525);  };
                     } else {
-                    { let __arg_526: i32 = (((((((65536i32)) as f64)) * ((l_g)))) as f64).round() as i32; let __arg_527: i32 = self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b1(); let __arg_528: i32 = (0i32); self.fn_printglue(host, __arg_526, __arg_527, __arg_528);  };
+                    { let __arg_526: i32 = ((((((65536i32)) as f64)) * ((l_g)))).round() as i32; let __arg_527: i32 = self.v_mem[(((((p_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b1(); let __arg_528: i32 = (0i32); self.fn_printglue(host, __arg_526, __arg_527, __arg_528);  };
                     }
                     }
                     if ((self.v_mem[(((((p_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].get_int()) != ((0i32))) {
@@ -12255,7 +12278,7 @@ impl ProgramState {
                     l_gluetemp = (-((1000000000.0f64)));
                     }
                     }
-                    l_curg = ((l_gluetemp) as f64).round() as i32;
+                    l_curg = (l_gluetemp).round() as i32;
                     }
                     } else {
                     if ((self.v_mem[(((self.v_g) as i64) - (0i64)) as usize].get_hh_b1()) == (l_gorder)) {
@@ -12268,7 +12291,7 @@ impl ProgramState {
                     l_gluetemp = (-((1000000000.0f64)));
                     }
                     }
-                    l_curg = ((l_gluetemp) as f64).round() as i32;
+                    l_curg = (l_gluetemp).round() as i32;
                     }
                     }
                     };
@@ -12493,7 +12516,7 @@ impl ProgramState {
                     l_gluetemp = (-((1000000000.0f64)));
                     }
                     }
-                    l_curg = ((l_gluetemp) as f64).round() as i32;
+                    l_curg = (l_gluetemp).round() as i32;
                     }
                     } else {
                     if ((self.v_mem[(((self.v_g) as i64) - (0i64)) as usize].get_hh_b1()) == (l_gorder)) {
@@ -12506,7 +12529,7 @@ impl ProgramState {
                     l_gluetemp = (-((1000000000.0f64)));
                     }
                     }
-                    l_curg = ((l_gluetemp) as f64).round() as i32;
+                    l_curg = (l_gluetemp).round() as i32;
                     }
                     }
                     };
@@ -15919,12 +15942,12 @@ impl ProgramState {
                             l_t = ((l_t).wrapping_add(self.v_mem[(((((l_v).wrapping_add((1i32)))) as i64) - (0i64)) as usize].get_int()));
                             if ((self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b0()) == ((1i32))) {
                                 if ((self.v_mem[(((l_v) as i64) - (0i64)) as usize].get_hh_b0()) == (self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b1())) {
-                                    l_t = ((l_t).wrapping_add((((((self.v_mem[(((((l_p).wrapping_add((6i32)))) as i64) - (0i64)) as usize].get_gr())) * (((self.v_mem[(((((l_v).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_int()) as f64)))) as f64).round() as i32));
+                                    l_t = ((l_t).wrapping_add(((((self.v_mem[(((((l_p).wrapping_add((6i32)))) as i64) - (0i64)) as usize].get_gr())) * (((self.v_mem[(((((l_v).wrapping_add((2i32)))) as i64) - (0i64)) as usize].get_int()) as f64)))).round() as i32));
                                 }
                             } else {
                                 if ((self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b0()) == ((2i32))) {
                                     if ((self.v_mem[(((l_v) as i64) - (0i64)) as usize].get_hh_b1()) == (self.v_mem[(((((l_p).wrapping_add((5i32)))) as i64) - (0i64)) as usize].get_hh_b1())) {
-                                        l_t = ((l_t).wrapping_sub((((((self.v_mem[(((((l_p).wrapping_add((6i32)))) as i64) - (0i64)) as usize].get_gr())) * (((self.v_mem[(((((l_v).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int()) as f64)))) as f64).round() as i32));
+                                        l_t = ((l_t).wrapping_sub(((((self.v_mem[(((((l_p).wrapping_add((6i32)))) as i64) - (0i64)) as usize].get_gr())) * (((self.v_mem[(((((l_v).wrapping_add((3i32)))) as i64) - (0i64)) as usize].get_int()) as f64)))).round() as i32));
                                     }
                                 }
                             }
@@ -21063,7 +21086,7 @@ impl ProgramState {
                     let __val_4152: i32 = ((l_x).wrapping_sub(l_h));
                     self.v_mem[(((((l_p).wrapping_add((4i32)))) as i64) - (0i64)) as usize].set_int(__val_4152);
                 }
-                l_delta = ((((((((((((((l_w).wrapping_sub(l_a))) as f64)) / (((2.0f64)))))) + ((((((l_h) as f64)) * ((l_t)))))))) - ((((((l_x) as f64)) * ((l_s))))))) as f64).round() as i32;
+                l_delta = (((((((((((((l_w).wrapping_sub(l_a))) as f64)) / (((2.0f64)))))) + ((((((l_h) as f64)) * ((l_t)))))))) - ((((((l_x) as f64)) * ((l_s))))))).round() as i32;
                 l_r = { let __arg_4153: i32 = l_delta; let __call_4154 = self.fn_newkern(host, __arg_4153);  __call_4154 };
                 let __val_4155: i32 = (2i32);
                 self.v_mem[(((l_r) as i64) - (0i64)) as usize].set_hh_b1(__val_4155);
@@ -26714,7 +26737,7 @@ impl ProgramState {
                 96 => {
                     self.v_history = (3i32);
                     let __fname_6315: &[u8] = b"TTY:";
-                    let _ = self.v_termout.open_output(&__fname_6315, 1);
+                    let _ = self.v_termout.open_output(__fname_6315, 1);
                     if ((self.v_readyalready) == ((314159i32))) { __pc = 1; } else { self.v_bad = (0i32);
                     if (((((32i32)) < ((30i32)))) || ((((32i32)) > ((((64i32)).wrapping_sub((15i32))))))) {
                     self.v_bad = (1i32);

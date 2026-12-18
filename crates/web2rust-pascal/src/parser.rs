@@ -891,10 +891,7 @@ impl Parser {
 
     fn parse_relational(&mut self) -> Result<Expr, Diagnostic> {
         let mut left = self.parse_simple_expression()?;
-        loop {
-            let Some(op) = self.relational_operator() else {
-                break;
-            };
+        while let Some(op) = self.relational_operator() {
             self.bump();
             let right = self.parse_simple_expression()?;
             let span = left.span.join(right.span);
