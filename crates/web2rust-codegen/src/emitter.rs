@@ -1145,6 +1145,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             }
         }
         coalesce_cfg_chains(&mut cfg, entry);
+        inline_case_match_targets(&mut cfg, entry);
         inline_single_reference_targets(&mut cfg, entry);
         inline_small_shared_targets(&mut cfg, entry);
         for declaration in &cfg.prelude {
@@ -3487,6 +3488,246 @@ fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
         }
     }
     cfg.states = codes.into_iter().map(|code| code).collect();
+}
+
+/// A generated CFG `case` statement represented as a Rust `match` expression
+/// assigning `__pc`.  Case-match arms cannot be handled by replacing a
+/// textual `__pc = T;`, so this parser recovers the selector/arms so the
+/// inliner can turn the expression into a statement `match` whose arms run
+/// target bodies directly.
+struct ParsedCaseMatch {
+    start: usize,
+    end: usize,
+    case_tmp: String,
+    rust_ty: String,
+    selector: String,
+    arms: Vec<(String, usize)>,
+}
+
+const CASE_MATCH_MARKER: &str = "__pc = match ";
+
+fn parse_case_match_at(code: &str, marker_pos: usize) -> Option<ParsedCaseMatch> {
+    if !code[marker_pos..].starts_with(CASE_MATCH_MARKER) {
+        return None;
+    }
+    let after_marker = &code[marker_pos + CASE_MATCH_MARKER.len()..];
+    let tmp_len = after_marker
+        .bytes()
+        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+        .count();
+    if tmp_len == 0 {
+        return None;
+    }
+    let case_tmp = &after_marker[..tmp_len];
+    let tail = &after_marker[tmp_len..];
+    let tail_trimmed = tail.trim_start();
+    if !tail_trimmed.starts_with('{') {
+        return None;
+    }
+    let brace_offset = tail.len() - tail_trimmed.len();
+    let let_needle = format!("let {case_tmp}:");
+    let start = code[..marker_pos].rfind(&let_needle)?;
+    if start > 0 {
+        let before = code.as_bytes()[start - 1];
+        if !before.is_ascii_whitespace() && before != b';' && before != b'{' && before != b'}' {
+            return None;
+        }
+    }
+    let header = code[start + let_needle.len()..marker_pos].trim_start();
+    let eq = header.find(" = ")?;
+    let rust_ty = header[..eq].trim();
+    if rust_ty.is_empty() {
+        return None;
+    }
+    let selector_tail = header[eq + 3..].trim_end();
+    let selector = selector_tail.strip_suffix(';')?.trim_end();
+    if selector.is_empty() {
+        return None;
+    }
+    let arms_start = marker_pos + CASE_MATCH_MARKER.len() + tmp_len + brace_offset + 1;
+    let rest = &code[arms_start..];
+    let close_rel = rest.find("\n};")?;
+    let close = arms_start + close_rel;
+    let mut arms = Vec::new();
+    for line in rest[..close_rel].lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let arm = line.strip_suffix(',')?;
+        let arrow = arm.rfind(" => ")?;
+        let pattern = arm[..arrow].trim();
+        let target: usize = arm[arrow + 4..].trim().parse().ok()?;
+        if pattern.is_empty() {
+            return None;
+        }
+        arms.push((pattern.to_owned(), target));
+    }
+    if arms.is_empty() {
+        return None;
+    }
+    Some(ParsedCaseMatch {
+        start,
+        end: close + 3,
+        case_tmp: case_tmp.to_owned(),
+        rust_ty: rust_ty.to_owned(),
+        selector: selector.to_owned(),
+        arms,
+    })
+}
+
+/// Inline states reached directly from generated case-match arms.
+///
+/// A case dispatch is emitted as `let __case = selector; __pc = match
+/// __case { ... => T, ... };`.  Targets referenced only by that arm can be
+/// executed inside the arm body instead: turn the expression into a
+/// statement `match` and place the target state's code in its arm.  This
+/// removes the `__pc` assignment, the outer-loop dispatch to T, and (for a
+/// single-reference target) T's own `match __pc` arm without duplicating
+/// code.  Tiny or moderately sized shared targets are tail-duplicated into
+/// their arms within a bounded byte budget; a shared target is removed when
+/// all of its references are in arms handled by the same rewrite.
+fn inline_case_match_targets(cfg: &mut Cfg, entry: usize) {
+    const MAX_SHARED_TARGET_LEN: usize = 1200;
+    const MAX_SHARED_REFERENCES: usize = 16;
+    const SHORT_SHARED_TARGET_LEN: usize = 64;
+    const MAX_ADDED_BYTES: usize = 512 * 1024;
+    let count = cfg.states.len();
+    let mut codes: Vec<Option<String>> = cfg.states.clone();
+    let mut active = vec![true; count];
+    for index in 0..count {
+        if codes[index].is_none() {
+            active[index] = false;
+        }
+    }
+    let mut added_bytes = 0usize;
+    loop {
+        let mut references = vec![0usize; count];
+        if entry < count {
+            references[entry] += 1;
+        }
+        for code in codes.iter().flatten() {
+            for id in cfg_bare_ids(code) {
+                if id < count {
+                    references[id] += 1;
+                }
+            }
+        }
+                let mut changed = false;
+        'sources: for source in 0..count {
+            if !active[source] {
+                continue;
+            }
+            let Some(code) = codes[source].clone() else {
+                continue;
+            };
+            let mut search = 0usize;
+            while let Some(relative) = code[search..].find(CASE_MATCH_MARKER) {
+                let marker_pos = search + relative;
+                let Some(parsed) = parse_case_match_at(&code, marker_pos) else {
+                    search = marker_pos + CASE_MATCH_MARKER.len();
+                    continue;
+                };
+                let mut arm_counts: Vec<(usize, usize)> = Vec::new();
+                for (_, target) in &parsed.arms {
+                    if let Some(slot) = arm_counts.iter_mut().find(|(id, _)| id == target) {
+                        slot.1 += 1;
+                    } else {
+                        arm_counts.push((*target, 1));
+                    }
+                }
+                let mut inlined = vec![false; parsed.arms.len()];
+                let mut remove_targets = Vec::new();
+                let mut growth = 0usize;
+                let mut any = false;
+                for &(target, arm_count) in &arm_counts {
+                    if target >= count
+                        || target == entry
+                        || target == source
+                        || !active[target]
+                        || codes[target].is_none()
+                    {
+                        continue;
+                    }
+                    let references_for_target = references[target];
+                    if references_for_target == 0 {
+                        continue;
+                    }
+                    let target_code = codes[target].as_deref().unwrap_or("");
+                    if target_code.contains(&format!("__pc = {target};")) {
+                        // Self-loops stay as states; copying them into arms
+                        // would only inflate code without removing a dispatch.
+                        continue;
+                    }
+                    let target_len = target_code.trim_end().len();
+                    let single_reference = references_for_target == 1;
+                    let shared = references_for_target >= 2
+                        && ((target_len <= SHORT_SHARED_TARGET_LEN)
+                            || (target_len <= MAX_SHARED_TARGET_LEN
+                                && references_for_target <= MAX_SHARED_REFERENCES
+                                && arm_count == references_for_target));
+                    if !single_reference && !shared {
+                        continue;
+                    }
+                    let all_references_here = arm_count == references_for_target;
+                    let added = if all_references_here && arm_count > 0 {
+                        target_len.saturating_mul(arm_count - 1)
+                    } else {
+                        target_len.saturating_mul(arm_count)
+                    };
+                    if !single_reference && added_bytes + growth + added > MAX_ADDED_BYTES {
+                        continue;
+                    }
+                    for (index, (_, arm_target)) in parsed.arms.iter().enumerate() {
+                        if *arm_target == target {
+                            inlined[index] = true;
+                        }
+                    }
+                    if all_references_here {
+                        remove_targets.push(target);
+                    }
+                    growth += added;
+                    any = true;
+                }
+                if !any {
+                    search = marker_pos + CASE_MATCH_MARKER.len();
+                    continue;
+                }
+                let mut statement = format!(
+                    "let {}: {} = {};\nmatch {} {{\n",
+                    parsed.case_tmp, parsed.rust_ty, parsed.selector, parsed.case_tmp
+                );
+                for (index, (pattern, target)) in parsed.arms.iter().enumerate() {
+                    if inlined[index] {
+                        let body = codes[*target].as_deref().unwrap_or("").trim_end();
+                        let _ = writeln!(statement, "{pattern} => {{\n{body}\n}},");
+                    } else {
+                        let _ = writeln!(statement, "{pattern} => {{ __pc = {target}; }},");
+                    }
+                }
+                statement.push_str("};\n");
+                let mut new_code =
+                    String::with_capacity(code.len() - (parsed.end - parsed.start) + statement.len());
+                new_code.push_str(&code[..parsed.start]);
+                new_code.push_str(&statement);
+                new_code.push_str(&code[parsed.end..]);
+                for target in remove_targets {
+                    if active[target] {
+                        codes[target] = None;
+                        active[target] = false;
+                    }
+                }
+                added_bytes += growth;
+                codes[source] = Some(new_code);
+                changed = true;
+                break 'sources;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    cfg.states = codes;
 }
 
 /// Inline transitions to states that are referenced from exactly one place.
