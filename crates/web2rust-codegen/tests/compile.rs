@@ -143,6 +143,42 @@ fn forward_without_implementation_is_rejected() {
 }
 
 #[test]
+fn variant_records_are_generated_as_unsafe_cell_unions() {
+    // Pascal variant records overlap their arms; emit a `repr(C)` union inside
+    // an `UnsafeCell` with direct typed accessors and documented unsafe blocks.
+    let source = br#"program P(output);
+type
+  half = 0..65535;
+  quarter = 0..255;
+  twochoices = 1..2;
+  threechoices = 1..3;
+  two = packed record
+    rh: half;
+    case twochoices of
+      1: (lh: half);
+      2: (b0: quarter; b1: quarter);
+    end;
+  word = record
+    case threechoices of
+      1: (ival: integer);
+      2: (gr: real);
+      3: (hh: two);
+    end;
+var w: word;
+begin
+  w.ival := 42;
+  writeln(w.ival);
+end."#;
+    let generated = small_program(std::str::from_utf8(source).unwrap()).unwrap();
+    assert!(generated.contains("union Rec_word_Data"));
+    assert!(generated.contains("union Rec_two_Data"));
+    assert!(generated.contains("inner: std::cell::UnsafeCell<Rec_word_Data>"));
+    assert!(generated.contains("unsafe { (*self.inner.get()).arm0.f_ival }"));
+    assert!(generated.contains("// SAFETY:"));
+    assert!(!generated.contains("std::cell::Cell<[u8;"));
+}
+
+#[test]
 fn stderr_is_a_write_target_for_fatal_diagnostics() {
     // WEAVE's fatal_error macro writes its message to stderr.  `stderr` and
     // `output` are host-provided stream names, not declared Pascal variables.

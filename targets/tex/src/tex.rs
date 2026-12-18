@@ -138,279 +138,437 @@ impl Rec_liststaterecord {
     }
 }
 
-#[derive(Clone, Default)]
-struct Rec_twohalves {
-    bytes: std::cell::Cell<[u8; 4]>,
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct Rec_fourquarters_Layout {
+    f_b0: u8,
+    f_b1: u8,
+    f_b2: u8,
+    f_b3: u8,
 }
+
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct Rec_instaterecord_Layout {
+    f_statefield: u8,
+    f_indexfield: u8,
+    f_startfield: u16,
+    f_locfield: u16,
+    f_limitfield: u16,
+    f_namefield: u16,
+}
+
+#[repr(C, packed)]
+#[derive(Clone, Copy)]
+struct Rec_liststaterecord_Layout {
+    f_modefield: i16,
+    f_headfield: u16,
+    f_tailfield: u16,
+    f_pgfield: i32,
+    f_mlfield: i32,
+    f_auxfield: Rec_memoryword_Data,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rec_twohalves_Arm0 {
+    f_rh: u16,
+    f_lh: u16,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rec_twohalves_Arm1 {
+    f_rh: u16,
+    f_b0: u8,
+    f_b1: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+union Rec_twohalves_Data {
+    arm0: Rec_twohalves_Arm0,
+    arm1: Rec_twohalves_Arm1,
+    raw: [u8; 4],
+}
+
+#[repr(C)]
+struct Rec_twohalves {
+    inner: std::cell::UnsafeCell<Rec_twohalves_Data>,
+}
+
+impl Clone for Rec_twohalves {
+    fn clone(&self) -> Self {
+        Self::from_data(self.copy_data())
+    }
+}
+
+impl Default for Rec_twohalves {
+    fn default() -> Self {
+        Self { inner: std::cell::UnsafeCell::new(Rec_twohalves_Data { raw: [0u8; 4] }) }
+    }
+}
+
 impl Rec_twohalves {
     #[inline(always)]
     fn from_bytes(__bytes: &[u8]) -> Self {
         let mut __b = [0u8; 4];
         __b.copy_from_slice(&__bytes[..4]);
-        Self { bytes: std::cell::Cell::new(__b) }
+        Self { inner: std::cell::UnsafeCell::new(Rec_twohalves_Data { raw: __b }) }
     }
     #[inline(always)]
     fn to_bytes(&self) -> Vec<u8> {
-        self.bytes.get().to_vec()
+        self.read_raw().to_vec()
     }
     #[inline(always)]
-    fn __read_u(&self, off: usize, width: usize) -> u64 {
-        let __all = self.bytes.get();
-        let mut __v = 0u64;
-        let mut __i = 0usize;
-        while __i < width {
-            __v |= (__all[off + __i] as u64) << (8 * __i);
-            __i += 1;
+    fn from_data(__data: Rec_twohalves_Data) -> Self {
+        Self { inner: std::cell::UnsafeCell::new(__data) }
+    }
+    #[inline(always)]
+    fn copy_data(&self) -> Rec_twohalves_Data {
+        // SAFETY: `inner` is an initialized `UnsafeCell` owned by
+        // this record; all union fields are plain `Copy` data, so copying
+        // the union out through the raw pointer creates no references and
+        // runs no drop glue.
+        unsafe { *self.inner.get() }
+    }
+    #[inline(always)]
+    fn read_raw(&self) -> [u8; 4] {
+        // SAFETY: `inner` is an initialized `UnsafeCell` owned by
+        // this record; `raw` is a plain byte array covering the whole union,
+        // and copying it out forms no reference into the union.
+        unsafe { (*self.inner.get()).raw }
+    }
+    #[inline(always)]
+    fn write_raw(&self, off: usize, bytes: &[u8]) {
+        // SAFETY: `inner` is an initialized `UnsafeCell` owned by this
+        // record; the union contains only plain `Copy` integer/float/byte
+        // fields and the write touches exactly the requested byte range
+        // through the raw pointer, forming no references.
+        unsafe {
+            let __dst = std::ptr::addr_of_mut!((*self.inner.get()).raw).cast::<u8>();
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), __dst.add(off), bytes.len());
         }
-        __v
-    }
-    #[inline(always)]
-    fn __read_i(&self, off: usize, width: usize) -> i64 {
-        let __u = self.__read_u(off, width);
-        if width < 8 && (__u & (1u64 << (width * 8 - 1))) != 0 {
-            (__u | (!0u64 << (width * 8))) as i64
-        } else {
-            __u as i64
-        }
-    }
-    #[inline(always)]
-    fn __write_u(&self, off: usize, width: usize, value: i64) {
-        let mut __all = self.bytes.get();
-        let mut __i = 0usize;
-        while __i < width {
-            __all[off + __i] = ((value as u64) >> (8 * __i)) as u8;
-            __i += 1;
-        }
-        self.bytes.set(__all);
-    }
-    #[inline(always)]
-    fn __read_f64(&self, off: usize) -> f64 {
-        let __all = self.bytes.get();
-        f64::from_le_bytes(__all[off..off + 8].try_into().unwrap())
-    }
-    #[inline(always)]
-    fn __write_f64(&self, off: usize, value: f64) {
-        let mut __all = self.bytes.get();
-        __all[off..off + 8].copy_from_slice(&value.to_le_bytes());
-        self.bytes.set(__all);
     }
     #[inline(always)]
     fn get_rh(&self) -> i32 {
-        { let __all = self.bytes.get(); u16::from_le_bytes([__all[0], __all[1]]) as i32 }
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm0.f_rh as i32 }
     }
     #[inline(always)]
     fn set_rh(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[0..2].copy_from_slice(&(value as u16).to_le_bytes());
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm0.f_rh = value as u16; }
     }
     #[inline(always)]
     fn get_lh(&self) -> i32 {
-        { let __all = self.bytes.get(); u16::from_le_bytes([__all[2], __all[3]]) as i32 }
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm0.f_lh as i32 }
     }
     #[inline(always)]
     fn set_lh(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[2..4].copy_from_slice(&(value as u16).to_le_bytes());
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm0.f_lh = value as u16; }
     }
     #[inline(always)]
     fn get_b0(&self) -> i32 {
-        self.bytes.get()[2] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm1.f_b0 as i32 }
     }
     #[inline(always)]
     fn set_b0(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[2] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm1.f_b0 = value as u8; }
     }
     #[inline(always)]
     fn get_b1(&self) -> i32 {
-        self.bytes.get()[3] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm1.f_b1 as i32 }
     }
     #[inline(always)]
     fn set_b1(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[3] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm1.f_b1 = value as u8; }
     }
 }
 
-#[derive(Clone, Default)]
-struct Rec_memoryword {
-    bytes: std::cell::Cell<[u8; 8]>,
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rec_memoryword_Arm0 {
+    f_int: i32,
 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rec_memoryword_Arm1 {
+    f_gr: f64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rec_memoryword_Arm2 {
+    f_hh: Rec_twohalves_Data,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rec_memoryword_Arm3 {
+    f_qqqq: Rec_fourquarters_Layout,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+union Rec_memoryword_Data {
+    arm0: Rec_memoryword_Arm0,
+    arm1: Rec_memoryword_Arm1,
+    arm2: Rec_memoryword_Arm2,
+    arm3: Rec_memoryword_Arm3,
+    raw: [u8; 8],
+}
+
+#[repr(C)]
+struct Rec_memoryword {
+    inner: std::cell::UnsafeCell<Rec_memoryword_Data>,
+}
+
+impl Clone for Rec_memoryword {
+    fn clone(&self) -> Self {
+        Self::from_data(self.copy_data())
+    }
+}
+
+impl Default for Rec_memoryword {
+    fn default() -> Self {
+        Self { inner: std::cell::UnsafeCell::new(Rec_memoryword_Data { raw: [0u8; 8] }) }
+    }
+}
+
 impl Rec_memoryword {
     #[inline(always)]
     fn from_bytes(__bytes: &[u8]) -> Self {
         let mut __b = [0u8; 8];
         __b.copy_from_slice(&__bytes[..8]);
-        Self { bytes: std::cell::Cell::new(__b) }
+        Self { inner: std::cell::UnsafeCell::new(Rec_memoryword_Data { raw: __b }) }
     }
     #[inline(always)]
     fn to_bytes(&self) -> Vec<u8> {
-        self.bytes.get().to_vec()
+        self.read_raw().to_vec()
     }
     #[inline(always)]
-    fn __read_u(&self, off: usize, width: usize) -> u64 {
-        let __all = self.bytes.get();
-        let mut __v = 0u64;
-        let mut __i = 0usize;
-        while __i < width {
-            __v |= (__all[off + __i] as u64) << (8 * __i);
-            __i += 1;
+    fn from_data(__data: Rec_memoryword_Data) -> Self {
+        Self { inner: std::cell::UnsafeCell::new(__data) }
+    }
+    #[inline(always)]
+    fn copy_data(&self) -> Rec_memoryword_Data {
+        // SAFETY: `inner` is an initialized `UnsafeCell` owned by
+        // this record; all union fields are plain `Copy` data, so copying
+        // the union out through the raw pointer creates no references and
+        // runs no drop glue.
+        unsafe { *self.inner.get() }
+    }
+    #[inline(always)]
+    fn read_raw(&self) -> [u8; 8] {
+        // SAFETY: `inner` is an initialized `UnsafeCell` owned by
+        // this record; `raw` is a plain byte array covering the whole union,
+        // and copying it out forms no reference into the union.
+        unsafe { (*self.inner.get()).raw }
+    }
+    #[inline(always)]
+    fn write_raw(&self, off: usize, bytes: &[u8]) {
+        // SAFETY: `inner` is an initialized `UnsafeCell` owned by this
+        // record; the union contains only plain `Copy` integer/float/byte
+        // fields and the write touches exactly the requested byte range
+        // through the raw pointer, forming no references.
+        unsafe {
+            let __dst = std::ptr::addr_of_mut!((*self.inner.get()).raw).cast::<u8>();
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), __dst.add(off), bytes.len());
         }
-        __v
-    }
-    #[inline(always)]
-    fn __read_i(&self, off: usize, width: usize) -> i64 {
-        let __u = self.__read_u(off, width);
-        if width < 8 && (__u & (1u64 << (width * 8 - 1))) != 0 {
-            (__u | (!0u64 << (width * 8))) as i64
-        } else {
-            __u as i64
-        }
-    }
-    #[inline(always)]
-    fn __write_u(&self, off: usize, width: usize, value: i64) {
-        let mut __all = self.bytes.get();
-        let mut __i = 0usize;
-        while __i < width {
-            __all[off + __i] = ((value as u64) >> (8 * __i)) as u8;
-            __i += 1;
-        }
-        self.bytes.set(__all);
-    }
-    #[inline(always)]
-    fn __read_f64(&self, off: usize) -> f64 {
-        let __all = self.bytes.get();
-        f64::from_le_bytes(__all[off..off + 8].try_into().unwrap())
-    }
-    #[inline(always)]
-    fn __write_f64(&self, off: usize, value: f64) {
-        let mut __all = self.bytes.get();
-        __all[off..off + 8].copy_from_slice(&value.to_le_bytes());
-        self.bytes.set(__all);
     }
     #[inline(always)]
     fn get_int(&self) -> i32 {
-        { let __all = self.bytes.get(); i32::from_le_bytes([__all[0], __all[1], __all[2], __all[3]]) as i32 }
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm0.f_int }
     }
     #[inline(always)]
     fn set_int(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[0..4].copy_from_slice(&(value as u32).to_le_bytes());
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm0.f_int = value; }
     }
     #[inline(always)]
     fn get_gr(&self) -> f64 {
-        self.__read_f64(0)
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm1.f_gr }
     }
     #[inline(always)]
     fn set_gr(&self, value: f64) {
-        self.__write_f64(0, value);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm1.f_gr = value; }
     }
     #[inline(always)]
     fn get_hh(&self) -> Rec_twohalves {
-        { let __all = self.bytes.get(); Rec_twohalves::from_bytes(&__all[0..0 + 4]) }
+        // SAFETY: the embedded field is a plain-data `Copy`
+        // union; copying it out through the raw pointer forms no
+        // reference into the parent union.
+        Rec_twohalves::from_data(unsafe { (*self.inner.get()).arm2.f_hh })
     }
     #[inline(always)]
     fn set_hh(&self, value: Rec_twohalves) {
-        let __b = value.to_bytes();
-        let mut __all = self.bytes.get();
-        __all[0..0 + 4].copy_from_slice(&__b[..4]);
-        self.bytes.set(__all);
+        let __value = value.copy_data();
+        // SAFETY: overwrites only the embedded plain-data `Copy`
+        // union field through the raw pointer; no drop or reference
+        // is created.
+        unsafe { (*self.inner.get()).arm2.f_hh = __value; }
     }
     #[inline(always)]
     fn get_hh_rh(&self) -> i32 {
-        { let __all = self.bytes.get(); u16::from_le_bytes([__all[0], __all[1]]) as i32 }
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm0.f_rh as i32 }
     }
     #[inline(always)]
     fn set_hh_rh(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[0..2].copy_from_slice(&(value as u16).to_le_bytes());
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm0.f_rh = value as u16; }
     }
     #[inline(always)]
     fn get_hh_lh(&self) -> i32 {
-        { let __all = self.bytes.get(); u16::from_le_bytes([__all[2], __all[3]]) as i32 }
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm0.f_lh as i32 }
     }
     #[inline(always)]
     fn set_hh_lh(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[2..4].copy_from_slice(&(value as u16).to_le_bytes());
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm0.f_lh = value as u16; }
     }
     #[inline(always)]
     fn get_hh_b0(&self) -> i32 {
-        self.bytes.get()[2] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm1.f_b0 as i32 }
     }
     #[inline(always)]
     fn set_hh_b0(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[2] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm1.f_b0 = value as u8; }
     }
     #[inline(always)]
     fn get_hh_b1(&self) -> i32 {
-        self.bytes.get()[3] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm1.f_b1 as i32 }
     }
     #[inline(always)]
     fn set_hh_b1(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[3] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm2.f_hh.arm1.f_b1 = value as u8; }
     }
     #[inline(always)]
     fn get_qqqq(&self) -> Rec_fourquarters {
-        { let __all = self.bytes.get(); Rec_fourquarters::from_bytes(&__all[0..0 + 4]) }
+        // SAFETY: `inner` holds initialized union storage; the
+        // whole raw word is copied out before slicing the record
+        // bytes, and no reference into the union escapes.
+        let __all = self.read_raw();
+        Rec_fourquarters::from_bytes(&__all[0..4])
     }
     #[inline(always)]
     fn set_qqqq(&self, value: Rec_fourquarters) {
-        let __b = value.to_bytes();
-        let mut __all = self.bytes.get();
-        __all[0..0 + 4].copy_from_slice(&__b[..4]);
-        self.bytes.set(__all);
+        let __bytes = value.to_bytes();
+        // SAFETY: `write_raw` writes only the record's byte
+        // range inside this record's initialized union storage.
+        self.write_raw(0, &__bytes[..4]);
     }
     #[inline(always)]
     fn get_qqqq_b0(&self) -> i32 {
-        self.bytes.get()[0] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b0 as i32 }
     }
     #[inline(always)]
     fn set_qqqq_b0(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[0] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b0 = value as u8; }
     }
     #[inline(always)]
     fn get_qqqq_b1(&self) -> i32 {
-        self.bytes.get()[1] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b1 as i32 }
     }
     #[inline(always)]
     fn set_qqqq_b1(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[1] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b1 = value as u8; }
     }
     #[inline(always)]
     fn get_qqqq_b2(&self) -> i32 {
-        self.bytes.get()[2] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b2 as i32 }
     }
     #[inline(always)]
     fn set_qqqq_b2(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[2] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b2 = value as u8; }
     }
     #[inline(always)]
     fn get_qqqq_b3(&self) -> i32 {
-        self.bytes.get()[3] as i32
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; this copies a scalar field out through the raw
+        // pointer without retaining a reference.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b3 as i32 }
     }
     #[inline(always)]
     fn set_qqqq_b3(&self, value: i32) {
-        let mut __all = self.bytes.get();
-        __all[3] = value as u8;
-        self.bytes.set(__all);
+        // SAFETY: `inner` holds initialized plain-data union
+        // storage; writing this scalar field through the raw pointer
+        // updates only its bytes and creates no references.
+        unsafe { (*self.inner.get()).arm3.f_qqqq.f_b3 = value as u8; }
     }
 }
 

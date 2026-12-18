@@ -91,6 +91,20 @@ struct Cfg {
     prelude: Vec<String>,
 }
 
+/// Rust layout plan for one generated Pascal variant-record union.
+#[derive(Debug, Clone)]
+struct VariantUnionPlan {
+    /// Whether each arm layout struct must use `#[repr(C, packed)]` because
+    /// natural Rust field alignment would insert padding or grow the record.
+    arm_packed: Vec<bool>,
+    /// Alignment of the generated `_Data` union (and wrapper struct).
+    union_align: usize,
+}
+
+fn round_up(value: usize, align: usize) -> usize {
+    value.div_ceil(align) * align
+}
+
 impl Cfg {
     fn alloc(&mut self) -> usize {
         let id = self.states.len();
@@ -397,89 +411,437 @@ impl<'a, 'p> Emitter<'a, 'p> {
         Ok(())
     }
 
+    fn layout_type_for(&self, ty: &Type, span: Span) -> Result<String, Diagnostic> {
+        Ok(match ty {
+            Type::Integer => "i32".to_owned(),
+            Type::Real => "f64".to_owned(),
+            Type::Char | Type::Boolean => "u8".to_owned(),
+            Type::IntegerRange { lo, .. } => {
+                let width = self.type_byte_width(ty).unwrap_or(4);
+                match (width, *lo < 0) {
+                    (1, true) => "i8".to_owned(),
+                    (1, false) => "u8".to_owned(),
+                    (2, true) => "i16".to_owned(),
+                    (2, false) => "u16".to_owned(),
+                    (_, true) => "i32".to_owned(),
+                    (_, false) => "u32".to_owned(),
+                }
+            }
+            Type::Record { name, .. } => format!("{name}_Layout"),
+            Type::VariantRecord { name } => format!("{name}_Data"),
+            other => {
+                return Err(self.type_error(
+                    span,
+                    format!(
+                        "variant field type `{}` cannot be represented in a union arm",
+                        other.describe()
+                    ),
+                ));
+            }
+        })
+    }
+
+    fn layout_align_for(
+        &self,
+        ty: &Type,
+        plans: &mut HashMap<String, VariantUnionPlan>,
+        stack: &mut Vec<String>,
+    ) -> Result<usize, Diagnostic> {
+        Ok(match ty {
+            Type::Integer => 4,
+            Type::Real => 8,
+            Type::Char | Type::Boolean => 1,
+            Type::IntegerRange { .. } => self.type_byte_width(ty).unwrap_or(4).min(4),
+            Type::Record { .. } => 1,
+            Type::VariantRecord { name } => {
+                self.variant_union_plan(name, plans, stack)?.union_align
+            }
+            other => {
+                return Err(self.type_error(
+                    Span::default(),
+                    format!(
+                        "variant field type `{}` cannot be laid out in a union arm",
+                        other.describe()
+                    ),
+                ));
+            }
+        })
+    }
+
+    fn variant_union_plan(
+        &self,
+        name: &str,
+        plans: &mut HashMap<String, VariantUnionPlan>,
+        stack: &mut Vec<String>,
+    ) -> Result<VariantUnionPlan, Diagnostic> {
+        if let Some(plan) = plans.get(name) {
+            return Ok(plan.clone());
+        }
+        if stack.iter().any(|active| active == name) {
+            return Err(self.type_error(
+                Span::default(),
+                format!("recursive variant record layout involving `{name}`"),
+            ));
+        }
+        let info = self
+            .analysis
+            .variant_records
+            .iter()
+            .find(|info| info.name == name)
+            .cloned()
+            .ok_or_else(|| {
+                self.type_error(
+                    Span::default(),
+                    format!("internal error: missing variant record `{name}`"),
+                )
+            })?;
+        stack.push(name.to_owned());
+        let mut packed = Vec::with_capacity(info.arms.len());
+        let mut aligns = Vec::with_capacity(info.arms.len());
+        let mut sizes = Vec::with_capacity(info.arms.len());
+        for arm in &info.arms {
+            let mut logical = 0usize;
+            let mut natural = 0usize;
+            let mut align = 1usize;
+            let mut fits = true;
+            for field in info.fixed.iter().chain(arm.iter()) {
+                let width = self.type_byte_width(&field.ty).ok_or_else(|| {
+                    self.type_error(
+                        Span::default(),
+                        format!(
+                            "variant field type `{}` has no byte width",
+                            field.ty.describe()
+                        ),
+                    )
+                })?;
+                let field_align = self.layout_align_for(&field.ty, plans, stack)?;
+                let natural_offset = round_up(natural, field_align);
+                if natural_offset != logical {
+                    fits = false;
+                }
+                natural = natural_offset + width;
+                logical += width;
+                align = align.max(field_align);
+            }
+            let natural_size = round_up(natural, align);
+            if natural_size > info.size {
+                fits = false;
+            }
+            if fits {
+                packed.push(false);
+                aligns.push(align);
+                sizes.push(natural_size);
+            } else {
+                packed.push(true);
+                aligns.push(1);
+                sizes.push(logical);
+            }
+        }
+        let mut union_align = 1usize;
+        for (is_packed, align) in packed.iter().zip(aligns.iter()) {
+            if !*is_packed {
+                union_align = union_align.max(*align);
+            }
+        }
+        // Natural alignment can round a shorter arm up past the Pascal record
+        // size.  In that case use packed arms (alignment 1) so the Rust union
+        // has exactly the byte layout required by `to_bytes`/`from_bytes`.
+        let max_arm_size = sizes.iter().copied().max().unwrap_or(0).max(info.size);
+        if round_up(max_arm_size, union_align) != info.size {
+            for item in &mut packed {
+                *item = true;
+            }
+            union_align = 1;
+        }
+        stack.pop();
+        let plan = VariantUnionPlan {
+            arm_packed: packed,
+            union_align,
+        };
+        plans.insert(name.to_owned(), plan.clone());
+        Ok(plan)
+    }
+
+    fn emit_layout_record_defs(&mut self) -> Result<(), Diagnostic> {
+        if self.analysis.variant_records.is_empty() {
+            return Ok(());
+        }
+        for (name, fields) in &self.analysis.records {
+            self.line(0, "#[repr(C, packed)]");
+            self.line(0, "#[derive(Clone, Copy)]");
+            self.line(0, &format!("struct {name}_Layout {{"));
+            for field in fields {
+                let ty = self.layout_type_for(&field.ty, Span::default())?;
+                self.line(1, &format!("f_{}: {ty},", field.name));
+            }
+            self.line(0, "}");
+            self.blank();
+        }
+        Ok(())
+    }
+
+    fn variant_layout_path(&self, root: &str, path: &[String]) -> Option<String> {
+        let info = self
+            .analysis
+            .variant_records
+            .iter()
+            .find(|info| info.name == root)?;
+        let first = path.first()?;
+        let (arm_index, mut ty) = if let Some(field) = info.fixed.iter().find(|f| &f.name == first)
+        {
+            (0usize, field.ty.clone())
+        } else {
+            info.arms.iter().enumerate().find_map(|(index, arm)| {
+                arm.iter()
+                    .find(|f| &f.name == first)
+                    .map(|f| (index, f.ty.clone()))
+            })?
+        };
+        let mut expr = format!("arm{arm_index}.f_{first}");
+        for next in &path[1..] {
+            match &ty {
+                Type::VariantRecord { name: child } => {
+                    let child_info = self
+                        .analysis
+                        .variant_records
+                        .iter()
+                        .find(|info| &info.name == child)?;
+                    let (child_arm, field) =
+                        if let Some(field) = child_info.fixed.iter().find(|f| &f.name == next) {
+                            (0usize, field)
+                        } else {
+                            child_info.arms.iter().enumerate().find_map(|(index, arm)| {
+                                arm.iter()
+                                    .find(|f| &f.name == next)
+                                    .map(|f| (index, f))
+                            })?
+                        };
+                    expr.push_str(&format!(".arm{child_arm}.f_{next}"));
+                    ty = field.ty.clone();
+                }
+                Type::Record { name: child, .. } => {
+                    let fields = self
+                        .analysis
+                        .records
+                        .iter()
+                        .find(|(record, _)| record == child)?
+                        .1
+                        .as_slice();
+                    let field = fields.iter().find(|f| &f.name == next)?;
+                    expr.push_str(&format!(".f_{next}"));
+                    ty = field.ty.clone();
+                }
+                _ => return None,
+            }
+        }
+        Some(expr)
+    }
+
+    fn require_union_place(
+        &self,
+        layout_path: &Option<String>,
+        suffix: &str,
+    ) -> Result<String, Diagnostic> {
+        match layout_path {
+            Some(path) => Ok(format!("(*self.inner.get()).{path}")),
+            None => Err(self.type_error(
+                Span::default(),
+                format!("no union accessor for `{suffix}`"),
+            )),
+        }
+    }
+
     fn emit_variant_defs(&mut self) -> Result<(), Diagnostic> {
+        let mut plans = HashMap::new();
         for info in &self.analysis.variant_records {
-            let name = &info.name;
+            let mut stack = Vec::new();
+            self.variant_union_plan(&info.name, &mut plans, &mut stack)?;
+        }
+        self.emit_layout_record_defs()?;
+        for info in &self.analysis.variant_records {
+            let name = info.name.clone();
+            let data = format!("{name}_Data");
             let size = info.size;
-            self.line(0, "#[derive(Clone, Default)]");
+            let plan = plans.get(&name).cloned().ok_or_else(|| {
+                self.type_error(
+                    Span::default(),
+                    format!("internal error: missing union plan for `{name}`"),
+                )
+            })?;
+            for (index, arm) in info.arms.iter().enumerate() {
+                if plan.arm_packed.get(index).copied().unwrap_or(false) {
+                    self.line(0, "#[repr(C, packed)]");
+                } else {
+                    self.line(0, "#[repr(C)]");
+                }
+                self.line(0, "#[derive(Clone, Copy)]");
+                self.line(0, &format!("struct {name}_Arm{index} {{"));
+                for field in info.fixed.iter().chain(arm.iter()) {
+                    let ty = self.layout_type_for(&field.ty, Span::default())?;
+                    self.line(1, &format!("f_{}: {ty},", field.name));
+                }
+                self.line(0, "}");
+                self.blank();
+            }
+            self.line(0, "#[repr(C)]");
+            self.line(0, "#[derive(Clone, Copy)]");
+            self.line(0, &format!("union {data} {{"));
+            for index in 0..info.arms.len() {
+                self.line(1, &format!("arm{index}: {name}_Arm{index},"));
+            }
+            self.line(1, &format!("raw: [u8; {size}],"));
+            self.line(0, "}");
+            self.blank();
+            self.line(0, "#[repr(C)]");
             self.line(0, &format!("struct {name} {{"));
             self.line(
                 1,
-                &format!("bytes: std::cell::Cell<[u8; {size}]>,"),
+                &format!("inner: std::cell::UnsafeCell<{data}>,"),
             );
             self.line(0, "}");
+            self.blank();
+            self.line(0, &format!("impl Clone for {name} {{"));
+            self.line(1, "fn clone(&self) -> Self {");
+            self.line(2, "Self::from_data(self.copy_data())");
+            self.line(1, "}");
+            self.line(0, "}");
+            self.blank();
+            self.line(0, &format!("impl Default for {name} {{"));
+            self.line(1, "fn default() -> Self {");
+            self.line(
+                2,
+                &format!(
+                    "Self {{ inner: std::cell::UnsafeCell::new({data} {{ raw: [0u8; {size}] }}) }}"
+                ),
+            );
+            self.line(1, "}");
+            self.line(0, "}");
+            self.blank();
             self.line(0, &format!("impl {name} {{"));
             self.line(1, "#[inline(always)]");
             self.line(1, "fn from_bytes(__bytes: &[u8]) -> Self {");
             self.line(2, &format!("let mut __b = [0u8; {size}];"));
             self.line(2, &format!("__b.copy_from_slice(&__bytes[..{size}]);"));
-            self.line(2, "Self { bytes: std::cell::Cell::new(__b) }");
+            self.line(
+                2,
+                &format!("Self {{ inner: std::cell::UnsafeCell::new({data} {{ raw: __b }}) }}"),
+            );
             self.line(1, "}");
             self.line(1, "#[inline(always)]");
             self.line(1, "fn to_bytes(&self) -> Vec<u8> {");
-            self.line(2, "self.bytes.get().to_vec()");
+            self.line(2, "self.read_raw().to_vec()");
             self.line(1, "}");
             self.line(1, "#[inline(always)]");
-            self.line(1, "fn __read_u(&self, off: usize, width: usize) -> u64 {");
-            self.line(2, "let __all = self.bytes.get();");
-            self.line(2, "let mut __v = 0u64;");
-            self.line(2, "let mut __i = 0usize;");
-            self.line(2, "while __i < width {");
-            self.line(3, "__v |= (__all[off + __i] as u64) << (8 * __i);");
-            self.line(3, "__i += 1;");
+            self.line(1, &format!("fn from_data(__data: {data}) -> Self {{"));
+            self.line(2, "Self { inner: std::cell::UnsafeCell::new(__data) }");
+            self.line(1, "}");
+            self.line(1, "#[inline(always)]");
+            self.line(1, &format!("fn copy_data(&self) -> {data} {{"));
+            self.line(2, "// SAFETY: `inner` is an initialized `UnsafeCell` owned by");
+            self.line(2, "// this record; all union fields are plain `Copy` data, so copying");
+            self.line(2, "// the union out through the raw pointer creates no references and");
+            self.line(2, "// runs no drop glue.");
+            self.line(2, "unsafe { *self.inner.get() }");
+            self.line(1, "}");
+            self.line(1, "#[inline(always)]");
+            self.line(1, &format!("fn read_raw(&self) -> [u8; {size}] {{"));
+            self.line(2, "// SAFETY: `inner` is an initialized `UnsafeCell` owned by");
+            self.line(2, "// this record; `raw` is a plain byte array covering the whole union,");
+            self.line(2, "// and copying it out forms no reference into the union.");
+            self.line(2, "unsafe { (*self.inner.get()).raw }");
+            self.line(1, "}");
+            self.line(1, "#[inline(always)]");
+            self.line(1, "fn write_raw(&self, off: usize, bytes: &[u8]) {");
+            self.line(2, "// SAFETY: `inner` is an initialized `UnsafeCell` owned by this");
+            self.line(2, "// record; the union contains only plain `Copy` integer/float/byte");
+            self.line(2, "// fields and the write touches exactly the requested byte range");
+            self.line(2, "// through the raw pointer, forming no references.");
+            self.line(2, "unsafe {");
+            self.line(
+                3,
+                "let __dst = std::ptr::addr_of_mut!((*self.inner.get()).raw).cast::<u8>();",
+            );
+            self.line(
+                3,
+                "std::ptr::copy_nonoverlapping(bytes.as_ptr(), __dst.add(off), bytes.len());",
+            );
             self.line(2, "}");
-            self.line(2, "__v");
-            self.line(1, "}");
-            self.line(1, "#[inline(always)]");
-            self.line(1, "fn __read_i(&self, off: usize, width: usize) -> i64 {");
-            self.line(2, "let __u = self.__read_u(off, width);");
-            self.line(2, "if width < 8 && (__u & (1u64 << (width * 8 - 1))) != 0 {");
-            self.line(3, "(__u | (!0u64 << (width * 8))) as i64");
-            self.line(2, "} else {");
-            self.line(3, "__u as i64");
-            self.line(2, "}");
-            self.line(1, "}");
-            self.line(1, "#[inline(always)]");
-            self.line(1, "fn __write_u(&self, off: usize, width: usize, value: i64) {");
-            self.line(2, "let mut __all = self.bytes.get();");
-            self.line(2, "let mut __i = 0usize;");
-            self.line(2, "while __i < width {");
-            self.line(3, "__all[off + __i] = ((value as u64) >> (8 * __i)) as u8;");
-            self.line(3, "__i += 1;");
-            self.line(2, "}");
-            self.line(2, "self.bytes.set(__all);");
-            self.line(1, "}");
-            self.line(1, "#[inline(always)]");
-            self.line(1, "fn __read_f64(&self, off: usize) -> f64 {");
-            self.line(2, "let __all = self.bytes.get();");
-            self.line(2, "f64::from_le_bytes(__all[off..off + 8].try_into().unwrap())");
-            self.line(1, "}");
-            self.line(1, "#[inline(always)]");
-            self.line(1, "fn __write_f64(&self, off: usize, value: f64) {");
-            self.line(2, "let mut __all = self.bytes.get();");
-            self.line(2, "__all[off..off + 8].copy_from_slice(&value.to_le_bytes());");
-            self.line(2, "self.bytes.set(__all);");
             self.line(1, "}");
             for member in &info.members {
                 let suffix = member.path.join("_");
+                let rust_ty = self.rust_type(&member.ty, Span::default())?;
                 let off = member.offset;
                 let width = member.width;
-                let rust_ty = self.rust_type(&member.ty, Span::default())?;
+                let layout_path = self.variant_layout_path(&name, &member.path);
                 self.line(1, "#[inline(always)]");
                 self.line(1, &format!("fn get_{suffix}(&self) -> {rust_ty} {{"));
-                let get = match &member.ty {
-                    Type::Integer => variant_read_int(off, width, true),
-                    Type::Real => format!("self.__read_f64({off})"),
-                    Type::Char => format!("self.bytes.get()[{off}]"),
-                    Type::Boolean => format!("self.bytes.get()[{off}] != 0"),
-                    Type::IntegerRange { lo, .. } => {
-                        variant_read_int(off, width, *lo < 0)
+                match &member.ty {
+                    Type::Integer => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(2, "// pointer without retaining a reference.");
+                        self.line(2, &format!("unsafe {{ {place} }}"));
                     }
-                    Type::Record { name: child, .. }
-                    | Type::VariantRecord { name: child } => {
-                        format!(
-                            "{{ let __all = self.bytes.get(); {child}::from_bytes(&__all[{off}..{off} + {width}]) }}"
-                        )
+                    Type::Real => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(2, "// pointer without retaining a reference.");
+                        self.line(2, &format!("unsafe {{ {place} }}"));
+                    }
+                    Type::Char => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(2, "// pointer without retaining a reference.");
+                        self.line(2, &format!("unsafe {{ {place} as i32 }}"));
+                    }
+                    Type::Boolean => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(2, "// pointer without retaining a reference.");
+                        self.line(2, &format!("unsafe {{ {place} != 0 }}"));
+                    }
+                    Type::IntegerRange { lo, .. } => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        let signed = *lo < 0;
+                        let read = match (width, signed) {
+                            (1, true) => format!("unsafe {{ {place} as i8 as i32 }}"),
+                            (1, false) => format!("unsafe {{ {place} as i32 }}"),
+                            (2, true) => format!("unsafe {{ {place} as i16 as i32 }}"),
+                            (2, false) => format!("unsafe {{ {place} as i32 }}"),
+                            (_, true) => format!("unsafe {{ {place} }}"),
+                            (_, false) => format!("unsafe {{ {place} as i32 }}"),
+                        };
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; this copies a scalar field out through the raw");
+                        self.line(2, "// pointer without retaining a reference.");
+                        self.line(2, &read);
+                    }
+                    Type::Record { name: child, .. } => {
+                        self.line(2, "// SAFETY: `inner` holds initialized union storage; the");
+                        self.line(2, "// whole raw word is copied out before slicing the record");
+                        self.line(2, "// bytes, and no reference into the union escapes.");
+                        self.line(2, "let __all = self.read_raw();");
+                        self.line(
+                            2,
+                            &format!(
+                                "{child}::from_bytes(&__all[{off}..{}])",
+                                off + width
+                            ),
+                        );
+                    }
+                    Type::VariantRecord { name: child } => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: the embedded field is a plain-data `Copy`");
+                        self.line(2, "// union; copying it out through the raw pointer forms no");
+                        self.line(2, "// reference into the parent union.");
+                        self.line(
+                            2,
+                            &format!("{child}::from_data(unsafe {{ {place} }})"),
+                        );
                     }
                     other => {
                         return Err(self.type_error(
@@ -487,8 +849,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                             format!("unsupported variant field type `{}`", other.describe()),
                         ));
                     }
-                };
-                self.line(2, &get);
+                }
                 self.line(1, "}");
                 self.line(1, "#[inline(always)]");
                 self.line(
@@ -497,36 +858,59 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 );
                 match &member.ty {
                     Type::Integer => {
-                        for line in variant_write_int(off, width) {
-                            self.line(2, &line);
-                        }
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(2, "// updates only its bytes and creates no references.");
+                        self.line(2, &format!("unsafe {{ {place} = value; }}"));
                     }
                     Type::Real => {
-                        self.line(2, &format!("self.__write_f64({off}, value);"));
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(2, "// updates only its bytes and creates no references.");
+                        self.line(2, &format!("unsafe {{ {place} = value; }}"));
                     }
                     Type::Char => {
-                        self.line(2, "let mut __all = self.bytes.get();");
-                        self.line(2, &format!("__all[{off}] = value;"));
-                        self.line(2, "self.bytes.set(__all);");
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(2, "// updates only its bytes and creates no references.");
+                        self.line(2, &format!("unsafe {{ {place} = value; }}"));
                     }
                     Type::Boolean => {
-                        self.line(2, "let mut __all = self.bytes.get();");
-                        self.line(2, &format!("__all[{off}] = value as u8;"));
-                        self.line(2, "self.bytes.set(__all);");
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(2, "// updates only its bytes and creates no references.");
+                        self.line(2, &format!("unsafe {{ {place} = value as u8; }}"));
                     }
                     Type::IntegerRange { .. } => {
-                        for line in variant_write_int(off, width) {
-                            self.line(2, &line);
-                        }
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        let layout_ty = self.layout_type_for(&member.ty, Span::default())?;
+                        let write = if layout_ty == "i32" {
+                            "value".to_owned()
+                        } else {
+                            format!("value as {layout_ty}")
+                        };
+                        self.line(2, "// SAFETY: `inner` holds initialized plain-data union");
+                        self.line(2, "// storage; writing this scalar field through the raw pointer");
+                        self.line(2, "// updates only its bytes and creates no references.");
+                        self.line(2, &format!("unsafe {{ {place} = {write}; }}"));
                     }
-                    Type::Record { .. } | Type::VariantRecord { .. } => {
-                        self.line(2, "let __b = value.to_bytes();");
-                        self.line(2, "let mut __all = self.bytes.get();");
-                        self.line(
-                            2,
-                            &format!("__all[{off}..{off} + {width}].copy_from_slice(&__b[..{width}]);"),
-                        );
-                        self.line(2, "self.bytes.set(__all);");
+                    Type::Record { .. } => {
+                        self.line(2, "let __bytes = value.to_bytes();");
+                        self.line(2, "// SAFETY: `write_raw` writes only the record's byte");
+                        self.line(2, "// range inside this record's initialized union storage.");
+                        self.line(2, &format!("self.write_raw({off}, &__bytes[..{width}]);"));
+                    }
+                    Type::VariantRecord { .. } => {
+                        let place = self.require_union_place(&layout_path, &suffix)?;
+                        self.line(2, &format!("let __value = value.copy_data();"));
+                        self.line(2, "// SAFETY: overwrites only the embedded plain-data `Copy`");
+                        self.line(2, "// union field through the raw pointer; no drop or reference");
+                        self.line(2, "// is created.");
+                        self.line(2, &format!("unsafe {{ {place} = __value; }}"));
                     }
                     _ => unreachable!(),
                 }
@@ -3320,55 +3704,6 @@ fn case_value_pattern(code: &str, selector_ty: &Type, label_ty: &Type) -> Option
             }
         }
         _ => None,
-    }
-}
-
-/// Direct little-endian integer load for a variant-record accessor.  Common
-/// widths avoid the generic byte loop (and its bounds checks) in TeX's hot
-/// `memory_word` accesses while preserving the previous zero/sign extension.
-fn variant_read_int(off: usize, width: usize, signed: bool) -> String {
-    match (width, signed) {
-        (1, true) => format!("self.bytes.get()[{off}] as i8 as i32"),
-        (1, false) => format!("self.bytes.get()[{off}] as i32"),
-        (2, signed) => {
-            let ty = if signed { "i16" } else { "u16" };
-            format!(
-                "{{ let __all = self.bytes.get(); {ty}::from_le_bytes([__all[{off}], __all[{}]]) as i32 }}",
-                off + 1
-            )
-        }
-        (4, signed) => {
-            let ty = if signed { "i32" } else { "u32" };
-            format!(
-                "{{ let __all = self.bytes.get(); {ty}::from_le_bytes([__all[{off}], __all[{}], __all[{}], __all[{}]]) as i32 }}",
-                off + 1,
-                off + 2,
-                off + 3
-            )
-        }
-        _ if signed => format!("self.__read_i({off}, {width}) as i32"),
-        _ => format!("self.__read_u({off}, {width}) as i32"),
-    }
-}
-
-fn variant_write_int(off: usize, width: usize) -> Vec<String> {
-    match width {
-        1 => vec![
-            "let mut __all = self.bytes.get();".to_owned(),
-            format!("__all[{off}] = value as u8;"),
-            "self.bytes.set(__all);".to_owned(),
-        ],
-        2 => vec![
-            "let mut __all = self.bytes.get();".to_owned(),
-            format!("__all[{off}..{}].copy_from_slice(&(value as u16).to_le_bytes());", off + 2),
-            "self.bytes.set(__all);".to_owned(),
-        ],
-        4 => vec![
-            "let mut __all = self.bytes.get();".to_owned(),
-            format!("__all[{off}..{}].copy_from_slice(&(value as u32).to_le_bytes());", off + 4),
-            "self.bytes.set(__all);".to_owned(),
-        ],
-        _ => vec![format!("self.__write_u({off}, {width}, value as i64);")],
     }
 }
 
