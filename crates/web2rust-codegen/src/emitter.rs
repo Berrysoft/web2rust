@@ -1210,6 +1210,17 @@ impl<'a, 'p> Emitter<'a, 'p> {
         next: usize,
         cfg: &mut Cfg,
     ) -> Result<usize, Diagnostic> {
+        if matches!(statement.kind, StmtKind::Empty) {
+            return Ok(next);
+        }
+        // Structured statements without labels or gotos can keep their native
+        // Rust `if`/`while`/`for`/`match` lowering even inside a routine that
+        // needs the CFG state machine elsewhere.  Previously all control flow
+        // in such a routine was flattened into one PC dispatch per basic block.
+        if !stmt_has_goto_or_label(statement) {
+            let code = self.capture_simple_stmt(statement)?;
+            return Ok(self.cfg_simple_state(&code, next, cfg));
+        }
         match &statement.kind {
             StmtKind::Empty => Ok(next),
             StmtKind::Compound(body) => self.cfg_compile_list(body, next, cfg),
@@ -3168,6 +3179,40 @@ fn rust_byte_string(bytes: &[u8]) -> String {
     }
     out.push('"');
     out
+}
+
+/// True when a statement subtree contains a Pascal label or goto.  Only such
+/// statements need CFG flattening; all other structured control flow can be
+/// emitted as native Rust `if`/`while`/`for`/`match` inside a state.
+fn stmt_has_goto_or_label(statement: &Stmt) -> bool {
+    match &statement.kind {
+        StmtKind::Goto(_) | StmtKind::Labeled { .. } => true,
+        StmtKind::Compound(body) | StmtKind::Repeat { body, .. } => {
+            body.iter().any(stmt_has_goto_or_label)
+        }
+        StmtKind::If {
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            stmt_has_goto_or_label(then_branch)
+                || else_branch
+                    .as_deref()
+                    .is_some_and(stmt_has_goto_or_label)
+        }
+        StmtKind::For { body, .. } | StmtKind::While { body, .. } => {
+            stmt_has_goto_or_label(body)
+        }
+        StmtKind::Case {
+            arms, otherwise, ..
+        } => {
+            arms.iter().any(|arm| stmt_has_goto_or_label(&arm.body))
+                || otherwise
+                    .as_deref()
+                    .is_some_and(stmt_has_goto_or_label)
+        }
+        _ => false,
+    }
 }
 
 /// Strip redundant outer parentheses from a generated literal expression so
