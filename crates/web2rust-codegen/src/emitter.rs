@@ -1145,6 +1145,8 @@ impl<'a, 'p> Emitter<'a, 'p> {
             }
         }
         coalesce_cfg_chains(&mut cfg, entry);
+        inline_single_reference_targets(&mut cfg, entry);
+        inline_small_shared_targets(&mut cfg, entry);
         for declaration in &cfg.prelude {
             self.line(depth, declaration);
         }
@@ -3485,4 +3487,179 @@ fn coalesce_cfg_chains(cfg: &mut Cfg, entry: usize) {
         }
     }
     cfg.states = codes.into_iter().map(|code| code).collect();
+}
+
+/// Inline transitions to states that are referenced from exactly one place.
+///
+/// A state's code only transfers control through `__pc = N;` statements (or
+/// through `=> N` arms of a generated case match, which are conservatively
+/// counted as references but not rewritten here).  Replacing the unique
+/// `__pc = T;` with T's body removes one dispatch without duplicating code;
+/// because the replacement also works inside conditional branches, nested
+/// targets can be folded iteratively.  Loops and join blocks stay as states.
+fn inline_single_reference_targets(cfg: &mut Cfg, entry: usize) {
+    let count = cfg.states.len();
+    let mut codes: Vec<Option<String>> = cfg.states.clone();
+    let mut active = vec![true; count];
+    for index in 0..count {
+        if codes[index].is_none() {
+            active[index] = false;
+        }
+    }
+    loop {
+        let mut references = vec![0usize; count];
+        if entry < count {
+            references[entry] += 1;
+        }
+        for code in codes.iter().flatten() {
+            for id in cfg_bare_ids(code) {
+                if id < count {
+                    references[id] += 1;
+                }
+            }
+        }
+        let mut changed = false;
+        for target in 0..count {
+            if !active[target] || target == entry || references[target] != 1 {
+                continue;
+            }
+            let needle = format!("__pc = {target};");
+            let mut occurrence: Option<(usize, usize)> = None;
+            let mut occurrences = 0usize;
+            for (source, code) in codes.iter().enumerate() {
+                if !active[source] {
+                    continue;
+                }
+                let Some(code) = code else { continue };
+                let mut search_from = 0usize;
+                while let Some(relative) = code[search_from..].find(&needle) {
+                    let position = search_from + relative;
+                    occurrences += 1;
+                    if occurrences == 1 {
+                        occurrence = Some((source, position));
+                    } else {
+                        break;
+                    }
+                    search_from = position + needle.len();
+                }
+                if occurrences > 1 {
+                    break;
+                }
+            }
+            if occurrences != 1 {
+                continue;
+            }
+            let (source, position) = occurrence.expect("one occurrence");
+            if source == target {
+                continue;
+            }
+            let Some(target_code) = codes[target].take() else {
+                continue;
+            };
+            let Some(mut source_code) = codes[source].take() else {
+                continue;
+            };
+            source_code.replace_range(
+                position..position + needle.len(),
+                target_code.trim_end(),
+            );
+            codes[source] = Some(source_code);
+            active[target] = false;
+            changed = true;
+            break;
+        }
+        if !changed {
+            break;
+        }
+    }
+    cfg.states = codes;
+}
+
+/// Tail-duplicate tiny transition-only states that are entered from a few
+/// branches.  Copying a handful of bytes of `__pc = target;` or a short block
+/// removes a dispatch on every entry, at the cost of bounded code growth.
+fn inline_small_shared_targets(cfg: &mut Cfg, entry: usize) {
+    const MAX_TARGET_LEN: usize = 1200;
+    const MAX_REFERENCES: usize = 16;
+    const MAX_ADDED_BYTES: usize = 512 * 1024;
+    let count = cfg.states.len();
+    let mut codes: Vec<Option<String>> = cfg.states.clone();
+    let mut active = vec![true; count];
+    for index in 0..count {
+        if codes[index].is_none() {
+            active[index] = false;
+        }
+    }
+    let mut added_bytes = 0usize;
+    loop {
+        let mut references = vec![0usize; count];
+        if entry < count {
+            references[entry] += 1;
+        }
+        for code in codes.iter().flatten() {
+            for id in cfg_bare_ids(code) {
+                if id < count {
+                    references[id] += 1;
+                }
+            }
+        }
+        let mut changed = false;
+        for target in 0..count {
+            if !active[target] || target == entry {
+                continue;
+            }
+            let Some(target_code) = codes[target].clone() else {
+                continue;
+            };
+            let reference_count = references[target];
+            if reference_count < 2
+                || reference_count > MAX_REFERENCES
+                || target_code.len() > MAX_TARGET_LEN
+            {
+                continue;
+            }
+            let needle = format!("__pc = {target};");
+            if target_code.contains(&needle) {
+                continue;
+            }
+            let occurrences: usize = codes
+                .iter()
+                .enumerate()
+                .filter(|(source, _)| active[*source])
+                .filter_map(|(_, code)| code.as_ref())
+                .map(|code| code.matches(&needle).count())
+                .sum();
+            if occurrences != reference_count {
+                // Some reference is not a plain `__pc = N;` transition (for
+                // example a case-match arm); leave those states untouched.
+                continue;
+            }
+            let growth = target_code.trim_end().len().saturating_mul(reference_count - 1);
+            if added_bytes + growth > MAX_ADDED_BYTES {
+                continue;
+            }
+            for source in 0..count {
+                if !active[source] {
+                    continue;
+                }
+                let Some(code) = codes[source].clone() else {
+                    continue;
+                };
+                if !code.contains(&needle) {
+                    continue;
+                }
+                let replacement = target_code.trim_end();
+                codes[source] = Some(code.replace(&needle, replacement));
+            }
+            active[target] = false;
+            codes[target] = None;
+            added_bytes += growth;
+            changed = true;
+            break;
+        }
+        if !changed {
+            break;
+        }
+    }
+    cfg.states = codes;
 }
