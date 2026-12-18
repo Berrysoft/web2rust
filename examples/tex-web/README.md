@@ -104,7 +104,7 @@ codegen-units = 1
 ```
 
 `cargo build --release -p tex`（首次全量 LTO 构建约 30 秒）生成
-`target/release/tex.exe`：1,017,856 B。
+`target/release/tex.exe`：991,232 B。
 release 版在同一 `tex.tex` 上生成的 `tex.dvi` 与 debug 版**逐字节相同**
 （2,833,704 B，SHA-256
 `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`）。
@@ -116,7 +116,7 @@ Rust→TL / TL→Rust 交替顺序各跑 5 次。机器为 Intel Core i7-10875H�
 / 32 GB RAM / Windows，单进程运行、未绑核。
 
 ```powershell
-python scripts/benchmark-tex82.py --runs 5 --json out/tex-web/benchmark-results-opt3.json
+python scripts/benchmark-tex82.py --runs 5 --json out/tex-web/benchmark-results-opt4.json
 ```
 
 ### 优化后结果（当前）
@@ -125,14 +125,14 @@ python scripts/benchmark-tex82.py --runs 5 --json out/tex-web/benchmark-results-
 
 | 引擎 | 5 次运行（秒） | 中位数 | 均值 |
 | --- | --- | ---: | ---: |
-| Rust release | 0.339, 0.343, 0.337, 0.337, 0.342 | **0.339** | 0.339 |
-| TeX Live 2026 `tex.exe` | 0.976, 0.937, 0.930, 0.953, 0.913 | **0.937** | 0.942 |
+| Rust release | 0.319, 0.301, 0.297, 0.300, 0.300 | **0.300** | 0.303 |
+| TeX Live 2026 `tex.exe` | 0.935, 0.920, 0.923, 0.942, 0.909 | **0.923** | 0.926 |
 
-即第三轮（`TextFile` 输入/输出快路径）后 Rust release 比 TeX Live 快约
-**2.77×**（0.361× 时间），DVI 大小仍为
+即第四轮（case-match 目标内联 + 单状态循环化简）后 Rust release 比 TeX Live
+快约 **3.08×**（0.325× 时间；第三轮为 2.77×），DVI 大小仍为
 Rust 2,833,704 B / TL 2,832,168 B（1,536 B 差异见上文，来自 `dvi_buf_size`
 的等价运动压缩）。原始数据在
-[`benchmark-results-opt3.json`](../out/tex-web/benchmark-results-opt3.json)
+[`benchmark-results-opt4.json`](../out/tex-web/benchmark-results-opt4.json)
 （ignored 的 `out/tex-web/` 下）。
 
 ### 优化前基线（供对比）
@@ -143,5 +143,5 @@ Rust 2,833,704 B / TL 2,832,168 B（1,536 B 差异见上文，来自 `dvi_buf_si
 （约 4.15 s）、以及为每个简单语句单独分派的 CFG 状态机。修复后逐阶段降到
 5.285 s → 1.189 s → 0.795 s；完整的全目标（POOLtype/TANGLE/WEAVE/TeX）对比、
 根因和基准方法见 [`notes/performance.md`](../../notes/performance.md)。上述
-5.285/1.189/0.795 s 是该文档中逐轮的历史阶段；第三轮后当前值为 0.339 s
-（`notes/performance.md` 第 9 节）。
+5.285/1.189/0.795/0.339 s 是该文档中逐轮的历史阶段；第四轮后当前值为 0.300 s
+（`notes/performance.md` 第 10 节）。

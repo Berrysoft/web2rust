@@ -1,14 +1,15 @@
 # 性能基线与优化记录
 
-本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第三轮（2026-12）最新结论**：
-Windows 原生四目标均快于 TeX Live 2026（完整 TeX 0.339 vs 0.937 s）；WSL/Arch Linux
-tmpfs **公平复测**（Rust 二进制、输入、输出均在 `/tmp`，TL 留 `/usr/sbin`）中，
-第三轮 `TextFile` 输入/输出快路径后 TANGLE/WEAVE 均快于 Arch TL 约 7–20%，POOLtype
-各输入档都快，完整 TeX 仍慢 1.33×。**第 6 节与第 8.4 节的旧 Linux 对照存在可执行文件
-位置偏差（Rust 二进制留在 `/mnt/d`，每次 exec 多约 2 ms），已由第 9 节纠正**；
-第 1–5 节保留 Windows 与早期阶段记录，第 7/8 节保留按 profile 驱动的两轮 TeX 优化过程。
+本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第四轮（2026-12）最新结论**：
+Windows 原生四目标均快于 TeX Live 2026（完整 TeX 0.300 vs 0.923 s，快 3.08×）；WSL/Arch
+Linux tmpfs **公平复测**（Rust 二进制、输入、输出均在 `/tmp`，TL 留 `/usr/sbin`）中，
+第四轮 case-match 目标内联与单状态循环化简后 TANGLE/WEAVE 均快于 Arch TL 约
+15.6–24.2% / 17.8–21.2%，POOLtype 大输入快 2.99×；完整 TeX 仍慢 1.15×（较第三轮的
+1.33× 下降）。**第 6 节与第 8.4 节的旧 Linux 对照存在可执行文件位置偏差（Rust
+二进制留在 `/mnt/d`，每次 exec 多约 2 ms），已由第 9 节纠正**；第 1–5 节保留 Windows
+与早期阶段记录，第 7/8 节保留按 profile 驱动的两轮 TeX 优化，第 10 节记录第四轮。
 
-## Windows 原生结果（第二轮结束时记录；第三轮最终值见 9.4）
+## Windows 原生结果（第二轮结束时记录；最新结果见第 10.4 节）
 
 环境：Intel Core i7-10875H（8C/16T，2.30 GHz），32 GB RAM，Windows；
 Rust 1.102.0-nightly，`[profile.release] lto = true, codegen-units = 1`；
@@ -724,3 +725,150 @@ WEAVE 2334→1665（-29%）；runtime 占比 **23.5%→10.4%** / **21.7%→8.8%*
   `ab-final-tex.json` 与 `out/tex-web/benchmark-results-opt3.json`。TL 无法复制到
   tmpfs，故任何 TANGLE/WEAVE/POOLtype 短进程基准都应把 Rust 可执行文件也复制到
   被计时的工作文件系统后再比较。
+
+## 10. 第四轮：case-match 目标内联与单状态循环化简（2026-12）
+
+### 10.1 改动
+
+第三轮末 `notes/performance.md` 9.5 指出剩余最明确的非算法开销是 PC/case 分发：
+生成的 CFG 为 `case` 语句发出
+
+```rust
+let __case: Ty = selector;
+__pc = match __case {
+    pat => target,
+    _ => otherwise,
+};
+```
+
+再用外层 `loop { match __pc { ... } }` 跳到 target 状态，每次命中 case 都要
+`__pc` 往返一次。第四轮分两个纯 codegen 提交（不改 runtime，不加 `unsafe`）：
+
+- **`2c7d7a0` `perf(codegen): inline case-match target states`**：解析这种生成格式，
+  把整个 case 表达式改成语句 `match`，把可直接执行的 arm target 体放进
+  `pat => { ... }`，不再设置 `__pc`、不再让外层循环调度一次。
+  * **单引用目标**（唯一引用就是该 `=> T`）：无复制内联，并删除 T 状态。
+  * **共享目标**：`T` 体 ≤1200 B 且引用 ≤16，或 ≤64 B 的极短目标（如 `break;`），
+    在总增长 512 KiB 预算内按 arm 尾复制；仅当该 match 的 arm 已覆盖 T 的全部引用时
+    才删除 T 状态。自环状态（体内有 `__pc = T;`）跳过，避免无限展开/无谓膨胀。
+  * 该 pass 在原有单引用/小共享文本内联之前执行，arm 内暴露出的 `__pc = U;`
+    随后继续被原 inliner 折叠，因此 TANGLE/WEAVE/TeX 的 case 分支目标可连锁内联。
+- **`5bf8270` `perf(codegen): simplify single-state CFG loops`**：当内联后只剩
+  entry 一个状态，且代码里的裸状态号只指向 entry 时，直接输出其循环体：
+  `__pc = entry;` 变 `continue;`，保留 `loop { ... }` 以维持 `break` 语义，
+  删除 `let mut __pc`、`match __pc` 和 `_ => unreachable!()`。多状态或含其它
+  状态号时保持原状态机；`crates/web2rust-codegen/tests/compile.rs` 的 goto
+  单测同时覆盖“单状态折叠为普通 loop”和“真正有回边的多状态仍用 CFG 状态机”。
+
+生成结果（相对第三轮末 `8b24127`）：外层状态 arm 数 TANGLE **134→41**、
+WEAVE **122→54**、TeX **584→277**；`match __pc` 出现次数 **17→12 / 25→18 /
+86→70**；新语句 `match __case` 分别 13 / 17 / 113 处。生成源码大小：
+TANGLE 191,793→206,287 B（+7.6%，case 体被放进 arm 后少量布局增长）、
+WEAVE 380,285→372,063 B（-2.2%）、TeX 1,732,729→1,730,905 B（+0.2%）；
+行数 3,648→3,829 / 6,293→6,068 / 26,885→26,658；POOLtype 源码未变。
+
+### 10.2 公平 A/B（WSL/Arch Linux tmpfs）
+
+方法同第 9 节：Rust 二进制、输入、输出都复制到 `/tmp`，TL 留 `/usr/sbin`；
+`ab_tw.py` 每轮交替 base/final/TL，校验输出逐字节一致，31 轮取中位。
+base = 第三轮末 `bins/outputfast-{tangle,weave}`。完整 JSON：
+`out/linux-wsl-opt/tw-prof/ab-final-case-{tangle,weave}.json`。
+
+| 工具/负载 | 第三轮末 base | 第四轮 final | TL | base/TL | final/TL | final 提升 |
+|---|---:|---:|---:|---:|---:|---:|
+| TANGLE tangle.web | 3.18 ms | **2.96 ms** | 3.67 ms | 0.867× | 0.805× | 1.076× |
+| TANGLE weave.web | 4.32 ms | **4.10 ms** | 4.74 ms | 0.913× | 0.865× | 1.056× |
+| TANGLE tex.web | 16.30 ms | **14.96 ms** | 18.33 ms | 0.889× | 0.816× | 1.090× |
+| WEAVE tangle.web | 5.51 ms | **5.24 ms** | 6.36 ms | 0.867× | 0.825× | 1.051× |
+| WEAVE weave.web | 7.52 ms | **7.32 ms** | 8.70 ms | 0.864× | 0.841× | 1.027× |
+| WEAVE tex.web | 37.95 ms | **35.06 ms** | 41.30 ms | 0.919× | 0.849× | 1.082× |
+
+TANGLE/WEAVE 全部负载现在快于 Arch TL：**15.6–24.2% / 17.8–21.2%**。
+阶段对照（21 轮，JSON `ab-case-*.json`、`ab-case2-*.json`）：单引用 case-target
+内联（相对第三轮末）TANGLE 3.30→3.20 / 4.57→4.43 / 16.61→15.38 ms（-3.0% /
+-3.1% / -7.4%），WEAVE 5.63→5.38 / 7.89→7.36 / 38.52→35.45 ms（-4.4% / -6.7% /
+-8.0%）；小共享 case 目标尾复制在其上主要为 0–4% 的额外小收益（WEAVE tex 噪声内）。
+单状态 loop 化简再复测 31 轮（`ab-loop1b-*.json`）为 TANGLE -0.3% / -2.4% /
+-0.6%，WEAVE -0.6% / -1.5% / +0.8% 噪声，主要价值是去掉无用的 `__pc`/match
+并缩小生成码；表中 31 轮最终值已包含两提交的合计效果，结论以最终 A/B 为准。
+
+完整 TeX 11 轮（`ab_tex.py`，JSON `ab-final-case-tex.json`）：
+第三轮前已保存的 `baseline-tex` 中位 **0.3246 s**，第四轮 **0.2793 s**
+（-14.0%，1.162× 加速；第三轮 runtime 快路径对 TeX 仅约 1%），TL **0.2422 s**；
+base/TL 1.341× → final/TL **1.153×**（仍慢 15.3%，较第三轮末约 1.33× 明显收窄）。
+最终 DVI 仍为 **2,833,704 B**，TL 2,832,168 B；无回归。
+
+### 10.3 profile（`cpu-clock`、997 Hz、DWARF/frame pointers）
+
+与第三轮末（runtime 快路径后、case 内联前）的 `tangle-tex-precase/`、
+`weave-tex-precase/` 对比；最终在 `tangle-tex/`、`weave-tex/`：
+
+- TANGLE `tex.web`：样本 **878→763**（-13.1%；profile 进程 elapsed 1.18→1.06 s，
+-10.2%）；WEAVE `tex.web`：**1665→1528**（-8.2%；1.90→1.79 s，-5.8%）。
+- 最终 line 占比：TANGLE generated **76.15%**、runtime 10.75%、rust-std 11.40%、
+  libc 1.44%；WEAVE generated **76.18%**、runtime 9.16%、rust-std 14.14%、
+  libc 0.39%。
+- 与 PC/case 相关的样本行：TANGLE `match __pc` **0.39%**、`match __case` 3.41%、
+  `let __case` 0.13%、`__pc` 赋值 1.97%；WEAVE `match __pc` **0.46%**、
+  `match __case` 3.14%、`let __case` 1.70%、`__pc` 赋值 3.73%。第 9.5 节估计的
+  约 9% PC/case 分派已降到剩余的约 4–5%（外加 2–4% `__pc` 赋值）；剩余
+  `match __case` 主要是算法自身的 Pascal `case` 选择，而不是状态机跳转。
+- 剩余 top self 函数：TANGLE `inputln` 19.27%、`getnext` 15.07%、`idlookup`
+  13.76%、`getoutput` 9.57%、`sendout` 8.39%、`flushbuffer` 6.95%、
+  `scanrepl` 3.80%；WEAVE `inputln` 13.02%、`getnext` 12.17%、`idlookup` 11.91%、
+  `flushbuffer` 9.62%、`makeoutput` 8.18%、`translate` 7.85%、`getoutput` 6.41%、
+  `outname` 4.71%。热路径已是算法/输入输出本身。
+
+### 10.4 Windows 原生基准（第四轮最终 release）
+
+`out/tex-web/benchmark-results-opt4.json`，TeX 536 页完整排版 5 次交替：
+**Rust 0.300 s vs TL 0.923 s（3.08×，比值 0.325；第三轮为 0.339 vs 0.937，
+2.77×）**；DVI 2,833,704 vs 2,832,168 B。其余三目标（JSON
+`win-final-case-{tangle,weave,pooltype}.json`；TL 在 Windows 上含显著固定启动开销，
+倍数仅供同机参考）：
+
+| 目标/负载 | Rust | TL Windows | Rust/TL |
+|---|---:|---:|---:|
+| POOLtype 1× / 10× / 100× / 400× / 1000× | 9.0 / 10.7 / 32.6 / 90.2 / **239.2 ms** | 18.2 / 42.8 / 322.9 / 1154.5 / **3098.7 ms** | 0.49 / 0.25 / 0.10 / 0.08 / 0.08× |
+| TANGLE tangle.web / weave.web / tex.web | 13.8 / 14.0 / **25.4 ms** | 630.1 / 654.8 / **753.9 ms** | 0.022 / 0.021 / 0.034× |
+| WEAVE tangle.web / weave.web / tex.web | 16.0 / 17.9 / **50.2 ms** | 719.1 / 688.9 / **883.0 ms** | 0.022 / 0.026 / 0.057× |
+
+Windows release 二进制大小：POOLtype 187,904 B、TANGLE 319,488 B、WEAVE 386,048 B、
+TeX **991,232 B**（第三轮 1,017,856 B；第四轮 case 内联/loop 化简改变了下游优化与
+布局）。WSL 对应 release：427,088 / 561,488 / 652,984 / 1,318,472 B。
+
+### 10.5 验证与产物
+
+- 测试：Windows `cargo test --workspace` 与 `cargo test --release --workspace`
+  均 **72 个通过**；WSL `cargo test --workspace` **72 个通过**（6 个 TeX differential
+  实际执行，plain 测试加载 Arch TFM）；`cargo check --workspace --all-targets`
+  无 warning。TeX fixture 回放仍为 **19 PASS / 10 FAIL / 5 INFO-DIFF**（身份/预期
+  差异，与之前一致）。A/B 每个负载校验 `.p`/`.pool`/`.tex`/POOLtype stdout 与
+  TL 逐字节相同；TeX release DVI 与之前相同（2,833,704 B）。
+- 生成源码大小/SHA-256：`targets/tangle/src/tangle.rs` 206,287 B /
+  `87f65277927fff24583bb4ab9ec08ba334d3ea095c362218d3c53fca5e5777df`；
+  `targets/weave/src/weave.rs` 372,063 B /
+  `1eabf9910f64eaf144dd0ac8fe819064f1cb8351acdcfbadf97134ce03f73565`；
+  `targets/tex/src/tex.rs` 1,730,905 B /
+  `e49dec88587d5389848a71a370447a8a533b3cb872480d4fea299a7a4bc83f76`；
+  `targets/pooltype/src/pooltype.rs` 未变（15,114 B /
+  `b78edc11ff66e0f199c5a40495e7fb35cd8b56c90adf8f1ed5f64c8479cb1fc1`）。
+- 提交：`2c7d7a0`（case-match 目标内联/小共享尾复制）、`5bf8270`（单状态 CFG
+  loop 化简 + 单测），随后文档更新；全部为 safe Rust。
+- 产物：公平 A/B JSON `ab-final-case-{tangle,weave}.json`、`ab-case-*.json`、
+  `ab-case2-*.json`、`ab-loop1*.json`、`ab-final-case-tex.json`；Windows JSON
+  `win-final-case-*.json` 与 `out/tex-web/benchmark-results-opt4.json`；
+  profiles 在 ignored `out/linux-wsl-opt/tw-prof/{tangle-tex-precase,weave-tex-precase,
+  tangle-tex-case1,weave-tex-case1,tangle-tex,weave-tex}/`；阶段二进制在
+  `tw-prof/bins/{case1-*,case2-*,loop1-*}`，脚本 `dispatch_stats.py` 用于按生成
+  源码行统计分派占比（`dispatch_old.py` 为用旧源码行号对照 pre-case profile）。
+
+### 10.6 后续方向
+
+case 目标内联与单状态 loop 化简已把外层 `match __pc` 压到约 0.4–0.5%，完整 TeX
+仍慢约 15%，主要剩下多状态 CFG 循环/通用循环结构化（`getnext`/`translate`/
+`makeoutput` 等仍有闭环状态）、算法自身的 `case` 选择与数组访问、`memoryword`
+及动态容量/内存布局。后续若继续做 case/循环，可评估对多状态循环做受控
+relooper/结构化，或针对安全嵌套数组 `Box<[Box<[i32]>]>`（`v_bytemem/v_tokmem`）
+做扁平化/行切片布局；每次仍需先保证公平 tmpfs A/B 与 profile 复测，继续保持无
+`unsafe`、全部测试与逐字节输出校验通过。

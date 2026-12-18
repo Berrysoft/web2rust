@@ -11,8 +11,8 @@
   （25,910 B）。**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool`
   与 Rust TANGLE 输出逐字节相同**。
 - `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
-  `targets/tex/src/tex.rs`（1,732,729 B），`cargo build -p tex` 得到纯 safe Rust
-  的 `tex.exe`（Windows release 1,017,856 B）。
+  `targets/tex/src/tex.rs`（1,730,905 B），`cargo build -p tex` 得到纯 safe Rust
+  的 `tex.exe`（Windows release 991,232 B）。
 - 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
   exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
   `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
@@ -69,7 +69,11 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
   Vec 容量/重分配方法；Pascal `case` 的字面量标签生成 Rust `match`（范围/非常量
   标签保留比较链 fallback）；CFG lowerer 对不含 label/goto 的复合语句保留原生
   `if/while/for/match`，并进一步内联单引用状态、尾复制不超过 1200 B / 16 个
-  引用的共享小状态（总增长上限 512 KiB）；仍不使用 unsafe。
+  引用的共享小状态（总增长上限 512 KiB）；第四轮把 CFG `case` 派发的
+  `__pc = match __case` 重写为语句 `match`，单引用 arm 目标直接进 arm 并删状态，
+  小共享 arm 目标按同一 1200 B / 16 引用 / 512 KiB 预算尾复制；内联后只剩 entry
+  一个状态时去掉 `__pc` 与 `match __pc`，自转移变 `continue` 并保留 loop；仍不使用
+  unsafe（见 [`performance.md`](performance.md) 第 10 节）。
 - 任意元素类型的文件（`file of record`、`file of 0..255` 等）与文件数组、无绑定
  的文件全局变量（`--target tex` 专用）。
 
@@ -95,7 +99,9 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
   并把已打开 `OutputFile` 的 `write_char`/`write_newline` 快速路径内联、其余
   落回原通用字节写路径；所有 variant、懒打开、缓冲上限、CRLF 和错误处理语义
   保持不变。公平 tmpfs A/B 下这使 TANGLE/WEAVE 从约慢 0–10% 变为快于 Arch TL
-  约 7–20%（见 [`performance.md`](performance.md) 第 9 节）。
+  约 7–20%（见 [`performance.md`](performance.md) 第 9 节）。第四轮 case-match
+  目标内联与单状态循环化简进一步把 TANGLE/WEAVE 提升到比 Arch TL 快约
+  16–24% / 18–21%，完整 TeX 从 1.33× 缩到 1.15×。
 - 文件名：`clean_dynamic_name` 去尾部空格/NUL、剥离 `TeXformats:` 等 area 前缀；
   输入搜索依次为当前目录、`TEXINPUTS/TEXFONTS/TEXFORMATS/WEB2RUST_TEXMF/TEXMFDIST`、
   `.tex` 自动补全；`.tfm` 优先在已知 TeX Live 常见子目录（`public/cm`、
@@ -304,18 +310,19 @@ codegen-units = 1
 format 构建、WEAVE、DVI→PDF；各 5 次、交替顺序、warm-up 不计），**Rust 中位数
 28.468 s，TL 0.941 s（慢 30.3×）**。
 
-上一轮 runtime/codegen 性能优化（`Rc<[u8]>` 输入、输出与 stdout 缓冲、TFM 常见
+第二轮 runtime/codegen 性能优化（`Rc<[u8]>` 输入、输出与 stdout 缓冲、TFM 常见
 目录快速查找、CFG 单前驱链合并）把同一基准降到 **Rust 0.795 s，TL 0.832 s
-（Rust 快 4.5%）**。本轮按 profile 继续做结构化 CFG、case→`match`、
+（Rust 快 4.5%）**。第三轮按 profile 继续做结构化 CFG、case→`match`、
 `Box<[T]>`、单引用/小共享状态内联与逐字符输出快路径（`notes/performance.md`
-第 8 节），Windows 同一基准复测为 **Rust 0.323 s，TL 0.855 s（快 2.65×）**；
-第三轮再做 `TextFile` 输入/输出快路径后，Windows 复测为 **Rust 0.339 s，
-TL 0.937 s（快 2.77×）**。
+第 8–9 节），Windows 同一基准复测为 **Rust 0.323 s / TL 0.855 s（快 2.65×）**；
+第三轮 `TextFile` 输入/输出快路径后为 **Rust 0.339 s，TL 0.937 s（快 2.77×）**；
+第四轮 case-match 目标内联与单状态循环化简后再降到 **Rust 0.300 s，TL 0.923 s
+（快 3.08×，5 次交替）**。
 release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；TL DVI 2,832,168 B。
-原始数据在 ignored 的 `out/tex-web/benchmark-results-after-cfg2.json` 与
-`out/tex-web/benchmark-results-opt2.json`、`out/tex-web/benchmark-results-opt3.json`，
-阶段记录与全目标（POOLtype/TANGLE/WEAVE/TeX）结果见
-[`performance.md`](performance.md) 第 9 节。
+原始数据在 ignored 的 `out/tex-web/benchmark-results-after-cfg2.json`、
+`benchmark-results-opt2.json`、`benchmark-results-opt3.json`、
+`benchmark-results-opt4.json`，阶段记录与全目标（POOLtype/TANGLE/WEAVE/TeX）
+结果见 [`performance.md`](performance.md) 第 9–10 节。
 
 ## 与 TeX Live 2026 的已知差异
 
