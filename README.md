@@ -9,9 +9,9 @@
 1. **POOLtype**：`pooltype.web` → `pooltype.p` → 手写递归下降 AST → 生成的 Rust `pooltype`，行为与 TeX Live 2026 参考版逐字节一致（34 个内容 golden）。
 2. **TANGLE**：`tangle.web` → `tangle.p` → 同一个编译器生成的 Rust `tangle`。它能自举（用 Rust Tangle 处理 `tangle.web + changes/tangle.ch` 得到同一份 `build/tangle.p`），并且对 `pooltype.web`、`tangle.web`、`weave.web` 和完整 `tex.web` 生成的 `.p`/`.pool` 与参考 `tangle.exe` **逐字节相同**。
 3. **WEAVE**：`weave.web` → `weave.p` → Rust `weave`。**WEAVE 4.5 只写一个 `.tex` 输出**（索引、模块名列表和目录都嵌在 `.tex` 中；没有 `.idx`）。Rust WEAVE 对 raw `weave.web`、`weave.web + TL weave.ch`、`weave.web + 我们自己的 weave.ch`、`tangle.web`、完整 `tex.web` 生成的 `.tex` 都与参考 `weave.exe` **逐字节相同**；`-p`、`-x`、缺失输入、致命容量错误和输出打开失败等路径也已对齐。
-4. **TeX**：raw `tex.web` + 我们自写的 `changes/tex.ch` 经 Rust TANGLE 生成 `build/tex.p`/`build/tex.pool`（与 TeX Live 2026 `tangle.exe` 的产物逐字节相同），再编译为纯 safe Rust 的 `tex.exe`。它能构建/加载 **plain format** 和 **mini format**，并完整跑通 **TRIP** 两个阶段：`hello.dvi`（216 B）与参考逐字节相同；`trip.dvi`（2920 B）除 preamble 时间戳外相同，`tripos.tex`/`8terminal.tex` 逐字节相同；TRIP 日志/stdout 除 web2rust 身份 banner、TeX Live 专属 TeXk 提示与内存/字符串统计行外与参考一致。**身份文案（banner、`--help`、`--version`）全部是 web2rust 自己的**，不复制 TeX Live/kpathsea 的版本与版权文案。**终端宽度也不再固定**：Windows 上检测真实可见 console 宽度，输出换行、错误上下文宽度随之调整（见下文）。详见 [`notes/tex-implementation.md`](notes/tex-implementation.md)。
+4. **TeX**：raw `tex.web` + 我们自写的 `changes/tex.ch` 经 Rust TANGLE 生成 `build/tex.p`/`build/tex.pool`（与 TeX Live 2026 `tangle.exe` 的产物逐字节相同），再编译为 Rust 的 `tex.exe`（仅 variant-record overlay 访问器使用带 `SAFETY` 注释的局部 `unsafe`，其余为 safe Rust）。它能构建/加载 **plain format** 和 **mini format**，并完整跑通 **TRIP** 两个阶段：`hello.dvi`（216 B）与参考逐字节相同；`trip.dvi`（2920 B）除 preamble 时间戳外相同，`tripos.tex`/`8terminal.tex` 逐字节相同；TRIP 日志/stdout 除 web2rust 身份 banner、TeX Live 专属 TeXk 提示与内存/字符串统计行外与参考一致。**身份文案（banner、`--help`、`--version`）全部是 web2rust 自己的**，不复制 TeX Live/kpathsea 的版本与版权文案。**终端宽度也不再固定**：Windows 上检测真实可见 console 宽度，输出换行、错误上下文宽度随之调整（见下文）。详见 [`notes/tex-implementation.md`](notes/tex-implementation.md)。
 
-**性能（2026-12 优化后）**：release profile 开启 `lto = true`、`codegen-units = 1`；修复了 runtime 的逐行 stdout 刷新、输出文件无缓冲、`TextFile` 按值 clone 复制整个输入（O(n²)）、TFM 全树索引、CFG 逐语句分派，以及逐字符 `TextFile` 输入/输出快路径、case-match 目标内联与单状态循环化简等瓶颈。**Windows 原生基准**：最新四目标均快于 TeX Live 2026——POOLtype 1000× 239.2 ms vs 3098.7 ms（13.0×）、TANGLE `tex.web` 25.4 vs 753.9 ms（29.7×）、WEAVE `tex.web` 50.2 vs 883.0 ms（17.6×）、TeX 536 页完整排版 **Rust 0.300 s vs TL 0.923 s（快 3.08×，5 次交替；DVI 2,833,704 vs 2,832,168 B）**（Windows 上 TL TANGLE/WEAVE 有约 0.6–0.9 s 启动开销，会放大倍数）。**WSL/Arch Linux tmpfs 公平复测**（Rust 可执行文件、输入、输出均在 `/tmp`；TL 留 `/usr/sbin`，因其 kpathsea 前缀不能移动）：上一版把 Rust 二进制留在 `/mnt/d`、每次 exec 多约 2 ms 的偏差已纠正。第四轮 case-match 目标内联/循环化简后，31 次交替最终 A/B：TANGLE tangle/weave/tex 中位 **2.96/4.10/14.96 ms vs TL 3.67/4.74/18.33 ms（0.805–0.865×，快 15.6–24.2%）**，WEAVE **5.24/7.32/35.06 ms vs TL 6.36/8.70/41.30 ms（0.825–0.849×，快 17.8–21.2%）**；完整 TeX 11 次 A/B **0.279 s vs TL 0.242 s（仍慢 1.15×）**；POOLtype 1000× 102.8 vs 307.3 ms（快 2.99×）。详见 [`notes/performance.md`](notes/performance.md) 第 9–10 节。
+**性能（2026-12 优化后）**：release profile 开启 `lto = true`、`codegen-units = 1`；修复了 runtime 的逐行 stdout 刷新、输出文件无缓冲、`TextFile` 按值 clone 复制整个输入（O(n²)）、TFM 全树索引、CFG 逐语句分派，以及逐字符 `TextFile` 输入/输出快路径、case-match 目标内联、单状态循环化简等瓶颈；第五轮把 Pascal variant record 从 `Cell<[u8;8]>` 字节缓冲改成 `UnsafeCell<repr(C) union>`（unsafe 块均带 `SAFETY` 说明），并清零全 workspace clippy 警告。**Windows 原生基准**：最新四目标均快于 TeX Live 2026——POOLtype 1000× 185.4 ms vs 2533.3 ms（13.7×）、TANGLE `tex.web` 28.2 vs 653.8 ms（23.2×）、WEAVE `tex.web` 46.1 vs 759.9 ms（16.5×）、TeX 536 页完整排版 **Rust 0.278 s vs TL 0.850 s（快 3.06×，5 次交替；DVI 2,833,704 vs 2,832,168 B）**（Windows 上 TL TANGLE/WEAVE 有约 0.6–0.9 s 启动开销，会放大倍数）。**WSL/Arch Linux tmpfs 公平复测**（Rust 二进制、输入、输出均在 `/tmp`；TL 留 `/usr/sbin`，因其 kpathsea 前缀不能移动）：第五轮完整 TeX 31 轮交替 A/B **0.268→0.258 s（-3.6%）vs TL 0.231 s（慢 1.12×）**；硬件计数 instructions **-3.8%**、cycles **-2.4%**、task-clock **-3.4%**。TANGLE/WEAVE 最终公平复测：TANGLE tangle/weave/tex 中位 **2.75/3.77/13.68 ms vs TL 3.43/4.39/16.85 ms（0.802–0.857×，快 16.6–24.7%）**，WEAVE **4.87/6.49/32.71 ms vs TL 5.97/7.86/37.95 ms（0.816–0.862×，快 16.0–22.5%）**；POOLtype 逻辑未变（仅生成头/字面量 lint 调整），沿用第 9 节公平复测（1000× 102.8 vs 307.3 ms，快 2.99×）。详见 [`notes/performance.md`](notes/performance.md) 第 9–11 节。
 
 ```
 sources/*.web + changes/*.ch
@@ -32,7 +32,7 @@ target/debug/{pooltype,tangle,weave,tex}.exe   ── ignored build output ─�
 | 路径 | 内容 |
 | --- | --- |
 | [`crates/web2rust-pascal/`](crates/web2rust-pascal/) | 手写 byte lexer、手写递归下降 parser、带 span 的 AST、紧凑 AST dump。无 parser generator。 |
-| [`crates/web2rust-codegen/`](crates/web2rust-codegen/) | 常量/类型/名字解析、语义检查、CFG goto lowering、前向声明、Tangle Pascal 子集 → 普通 safe Rust；支持 `real`、variant record、typed/宽元素文件与数组、TeX 目标。 |
+| [`crates/web2rust-codegen/`](crates/web2rust-codegen/) | 常量/类型/名字解析、语义检查、CFG goto lowering、前向声明、Tangle Pascal 子集 → Rust（variant-record union 访问器使用带安全说明的局部 `unsafe`，其余 safe）；支持 `real`、variant record、typed/宽元素文件与数组、TeX 目标。 |
 | [`crates/web2rust-runtime/`](crates/web2rust-runtime/) | `Session`、`TextFile`（输入字节游标、延迟打开输入、惰性输出文件、`Closed`/`Stdout`、动态文件名与宽元素读写）、Simple/Tangle/Weave/Tex 四套 CLI、文件命名/搜索、stdout/stderr 宿主原语、`fail`/`halt`。无第三方依赖。 |
 | [`crates/web2rust-cli/`](crates/web2rust-cli/) | `web2rust` 编译器驱动：`parse` 与 `compile`。**命令行解析使用 `clap` derive**。 |
 | [`targets/pooltype/`](targets/pooltype/) | 生成的 POOLtype bin crate；`tests/differential.rs` 跑参考 golden 与现场参考差分。 |
@@ -152,7 +152,7 @@ ignore 的 PDF/PNG/JSON 等输出。
 * `changes/tangle.ch`：**本仓库自写**，不是 Web2c 的 `tangle.ch`。16,994 字节 / 460 行 / 45 个 hunk；TeX Live 原版约 30 KB / 911 行。SHA-256 `c71e421d57ab207ed4f9f5ae3779cc521507a51b47030f3d7ab31b643b8219ad`。
 * `build/tangle.p`（ignored 生成物）：由我们的 `tangle.ch` 处理 raw `tangle.web` 得到（bootstrap 时使用本机 TeX Live `tangle.exe`，之后由 Rust Tangle 自举验证同一字节）。48,189 字节 / 838 行；SHA-256 `7ccc17daad929767097050c33a713ff4ab2f7f2bcd1377df1e107557f2e4ea1b`。
 * `build/tangle.ast`（ignored 生成物）：`web2rust parse` 生成的紧凑 AST 快照。
-* `targets/tangle/src/tangle.rs`：`web2rust compile` 从 `build/tangle.p` 生成；206,287 字节 / 3,829 行，**不要手改**。
+* `targets/tangle/src/tangle.rs`：`web2rust compile` 从 `build/tangle.p` 生成；206,973 字节 / 3,852 行，**不要手改**。
 * 参考二进制：`C:\texlive\2026\bin\windows\tangle.exe`，`TANGLE 4.6 (TeX Live 2026)`。
 
 ### `changes/tangle.ch` 做了什么
@@ -195,7 +195,7 @@ ignore 的 PDF/PNG/JSON 等输出。
 * `changes/weave.ch`：**本仓库自写**（不是 Web2c 的 `weave.ch`）。11,994 字节 / 350 行 / 36 个 hunk；TeX Live 原版约 25.5 KB。SHA-256 `8beb0e36fc234bdb5fdba1afeaf5d6f0d8a80e241b886da6f6010a8af16f76bb`。
 * `build/weave.p`（ignored 生成物）：用 `sources/weave.web + changes/weave.ch` 经 Tangle（Rust Tangle 或 TeX Live Tangle 结果相同）生成。95,669 字节 / 1,608 行；SHA-256 `a2899efe4cbbbc6e71947a8cc9b97834f75c3ae69f2d7ca1f1cbf2f2a8752555`。
 * `build/weave.ast`（ignored 生成物）：`web2rust parse` 生成的紧凑 AST 快照；192,509 字节。
-* `targets/weave/src/weave.rs`：`web2rust compile --target weave` 生成；372,063 字节 / 6,068 行，**不要手改**。
+* `targets/weave/src/weave.rs`：`web2rust compile --target weave` 生成；372,749 字节 / 6,091 行，**不要手改**。
 * 参考二进制：`C:\texlive\2026\bin\windows\weave.exe`，`WEAVE 4.5 (TeX Live 2026)`。
 
 ### 重要事实：只有一个 `.tex` 输出
@@ -278,7 +278,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 * `changes/tex.ch`：**本仓库自写**，17,339 B / 33 个 hunk（TeX Live 自己的 `tex.ch` 约 100+ KB，包含 C stdio、kpathsea、动态数组和 C 格式 dump，不在此复制）。SHA-256 `c92a1564…`。
 * `build/tex.p` / `build/tex.pool`（ignored 生成物）：Rust TANGLE 处理 `tex.web + changes/tex.ch` 的产物，358,466 B / 25,910 B；**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool` 与 Rust TANGLE 的输出逐字节相同**。`tex.pool` 还以 Rust 字节表形式生成到保留的 `crates/web2rust-runtime/src/tex_pool.rs`，供 TeX 运行时内嵌兜底。
 * `build/tex.ast`（ignored 生成物）：`web2rust parse` 的紧凑 AST 快照（677,845 B）。
-* `targets/tex/src/tex.rs`：`web2rust compile --program-name tex --target tex` 的产物，1,730,905 B；**不要手改**。`cargo build -p tex` 得到纯 safe Rust 的 `tex.exe`（Windows release 991,232 B）。
+* `targets/tex/src/tex.rs`：`web2rust compile --program-name tex --target tex` 的产物，1,738,847 B；**不要手改**。`cargo build -p tex` 得到 Rust 的 `tex.exe`（Windows release 980,992 B；仅 variant-record 访问器含带 `SAFETY` 说明的局部 `unsafe`）。
 * 重建入口：`scripts/regenerate-tex.ps1`（支持 `-Tangle <path>` 用 TL `tangle.exe` bootstrap）；必须同时重建 `.p`、`.pool`、`.ast`、`.rs` 与运行时内嵌的 pool。
 
 ### `changes/tex.ch` 做了什么
@@ -297,7 +297,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 
 ### 编译器与 runtime 扩展
 
-* **Pascal 前端/codegen**：`real`（`f64`）与浮点字面量、variant record（`Cell<[u8; N]>` + `get_*/set_*`/`from_bytes`/`to_bytes`，支持 `hh.lh`、`qqqq.b0` 这类重叠字段和嵌套记录）、普通 record 的小端序列化、任意元素类型的文件/文件数组/无绑定文件全局变量；typed file `f^`、宽元素 `get/eof/put`、二进制 byte file `write`、`close`/`erstat`/`breakin`、字符串或字符数组形式文件名。
+* **Pascal 前端/codegen**：`real`（`f64`）与浮点字面量、variant record（`Case` 生成 `#[repr(C)] union` + `UnsafeCell` + 直接 typed `get_*/set_*`，带 `SAFETY` 注释；支持 `hh.lh`、`qqqq.b0` 这类重叠字段和嵌套记录；`from_bytes`/`to_bytes` 保持逐字节布局）、普通 record 的小端序列化、任意元素类型的文件/文件数组/无绑定文件全局变量；typed file `f^`、宽元素 `get/eof/put`、二进制 byte file `write`、`close`/`erstat`/`breakin`、字符串或字符数组形式文件名。
 * **runtime `TextFile`**：`Closed`/`Stdout`（TTY，Windows CRLF）、动态 `open_input/open_output`、宽元素缓冲读写、`write_char`/`erstat`；去 area 前缀、补 `.tex`、`TEXINPUTS/TEXFONTS/TEXFORMATS/TEXMF*` 路径搜索和 TFM 目录索引兜底（默认 TFM 根包含 Windows TL 2026/2025、`/usr/share/texlive/texmf-dist/fonts/tfm` 与 Arch 的 `/usr/share/texmf-dist/fonts/tfm`、`/usr/share/texmf/fonts/tfm`）；`TEX.POOL` 缺失时使用内嵌 pool（只需 CLI 启动时）；`TTY:` 输入按行惰性读 stdin（优先服务命令行前缀，不再启动时 `read_to_end` 等 EOF）。
 * **TeX CLI/runtime**：支持 `--help/-help`、`--version/-version`（输出 web2rust 自己的帮助/版本文案：`TeX 3.141592653 (web2rust)`、`web2rust 0.1.0`，不再复制 TeX Live/kpathsea 的 help 与版权块）、`--ini/-ini`、`-interaction=…`、`-fmt/-fmt=…`、`--progname=…`、`-output-comment=…`、`-halt-on-error`、`-output-directory`/`-jobname`（仅实际输出文件落盘重映射）、`-no-mktex`/`-recorder`/`-shell-escape` 等静默接受（后几项不实现对应能力）；未知选项按 `tex: unrecognized option \`…'` 写 stderr 后继续。**终端宽度**：stdout 为真实控制台时用 Win32 `GetConsoleScreenBufferInfo` 取可见窗口列数（`srWindow`，不是屏幕缓冲区宽度），同时驱动普通输出换行（`max_print_line`）与错误上下文宽度（`error_line`/`half_error_line`）；`WEB2RUST_TERMINAL_WIDTH=N` 可强制覆盖（适合重定向/脚本/测试），非终端默认 72/64/32。命令行位置参数合成首行注入 TTY 输入：ini 模式直接给文件/命令，非 ini 模式把默认 `plain.fmt` 映射为 `-fmt`/`--progname` 指定的格式（日志仍回显 `**doc`），`&fmt` 显式形式原样传递；有命令行输入时不向 stdout 打印 `**` 提示。
 
@@ -315,8 +315,8 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
   ```
   当前 **29 行中 19 行 PASS、10 行 FAIL；5 个 INFO 观测有差异**。通过：CLI 8/8；mini `mini-load-fmt`、`mini-load-amp`、`mini-load-progname`、`mini-inline`（4/5）；plain `hello`、`message`、`message-batch`、`error-undef-{nonstop,halt,batch}`（6/11）；TRIP `trip-dvitype`（1/3，DVI 经 `dvitype` 与参考一致）。不加 `--web2rust-identity` 时按参考原始字节严格比较，因身份文案不同，CLI help/version 与含 banner 的行会按预期失败。
 * **完整 `tex.web` 文档（真实大输入）**：用 Rust WEAVE 把 raw `tex.web` 织成 `tex.tex`（1,621,316 B，SHA-256 `5022ea70…`），再用 Rust TeX + plain format 排版，得到 **536 页、2,833,704 B 的 `tex.dvi`**（无错误；优化前 debug 构建约 51 秒，当前 release 计时见下）；最后由 TeX Live `dvipdfmx` 转成 [`out/tex-web/tex82.pdf`](out/tex-web/tex82.pdf)（2,206,843 B，ignored 生成物）。同一 `tex.tex` 用 TL `tex.exe` 也是 536 页：两份 PDF 的 `pdftotext` 共 29,520 行**完全相同**，抽查 4 页渲染像素哈希一致；DVI 原始字节长约差 1,536 B，来自 raw `dvi_buf_size=800` 与 TL `dvi_buf_size=16384` 的等价运动压缩选择（`down3` vs `z3`），不影响页面。详见 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
-* **Release 构建与性能**：workspace 根 `Cargo.toml` 设置 `[profile.release] lto = true`、`codegen-units = 1`；Windows 上 `cargo build --release -p tex` 生成 **991,232 B** 的 `target/release/tex.exe`，其 DVI 与 debug 版逐字节相同。`scripts/benchmark-tex82.py` 在 Windows 原生同一 `tex.tex` 上（各 5 次、交替顺序、不含 format/WEAVE/PDF）对比：**优化前基线 Rust 28.468 s vs TL 0.941 s（慢 30.3×）；上一轮 0.795 s vs 0.832 s（快 4.5%）；第四轮最终 Rust 0.300 s vs TL 0.923 s（快 3.08×）**。Windows 最新四目标：POOLtype 1000× 239.2 vs 3098.7 ms（13.0×）、TANGLE `tex.web` 25.4 vs 753.9 ms（29.7×）、WEAVE `tex.web` 50.2 vs 883.0 ms（17.6×）、TeX 0.300 vs 0.923 s（3.08×；TL Windows 启动开销大）。关键收益来自 stdout/输出缓冲、`Rc<[u8]>` 输入共享、TFM 快速查找（避免首次 4.15 s 全树扫描）、CFG 单前驱链合并、case→`match`、`Box<[T]>` 数组、goto-free 子语句原生控制流、单引用/小共享状态内联、`TextFile` 输入/输出快路径，以及第四轮 case-match 目标内联与单状态循环化简；全目标数据、阶段记录与原始结果见 [`notes/performance.md`](notes/performance.md) 第 9–10 节与 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
-* **Linux/WSL 原生验证（tmpfs 公平复测）**：在 Arch Linux WSL2（`texlive-bin 2026.0-4` + `texlive-basic 2026.1-1`，cargo 1.102.0-nightly）原生构建四个 release 目标成功，`cargo test --workspace` **72 个测试全部通过**（plain 测试实际加载 Arch CM TFM 运行，不再跳过）；`.p`/`.pool`/`.tex`/POOLtype stdout 与 Arch TL 逐字节一致。**基准约定：Rust 二进制、输入、输出都在 `/tmp`；TL 留 `/usr/sbin`**（复制到 `/tmp` 会让 kpathsea 按 `argv[0]` 找不到 `texmf.cnf`）。上一版把 Rust 二进制留在 `/mnt/d`，每次 exec 多约 2 ms，已纠正——旧表中 TANGLE/WEAVE 的 1.2–1.7× 慢和 POOLtype 小输入慢均不成立。第四轮最终 31 次交替 A/B（`out/linux-wsl-opt/tw-prof/ab-final-case-*.json`）：TANGLE tangle/weave/tex 中位 **2.96/4.10/14.96 ms vs TL 3.67/4.74/18.33 ms**（0.805/0.865/0.816×），WEAVE **5.24/7.32/35.06 ms vs TL 6.36/8.70/41.30 ms**（0.825/0.841/0.849×）；POOLtype 源码未变，沿用第 9 节公平复测的 1×–1000× **0.7/1.6/11.3/39.8/102.8 ms vs TL 0.9/3.7/31.8/127.1/307.3 ms**（全部快于 TL）。完整 TeX 11 次 A/B：**0.325→0.279 s vs TL 0.242 s（仍慢 1.15×）**；DVI 仍为 2,833,704 vs 2,832,168 B。公平启动对照 `--version` 约 0.6–1.0 ms vs TL 0.6–0.9 ms，差异 ≤0.2 ms。完整数据、perf 剖析与脚本在 ignored 的 `out/linux-wsl-opt/tw-prof/`；WSL 绝对耗时不能与 Windows 本机数字直接比较。
+* **Release 构建与性能**：workspace 根 `Cargo.toml` 设置 `[profile.release] lto = true`、`codegen-units = 1`；Windows 上 `cargo build --release -p tex` 生成 **980,992 B** 的 `target/release/tex.exe`，其 DVI 与 debug 版逐字节相同。`scripts/benchmark-tex82.py` 在 Windows 原生同一 `tex.tex` 上（各 5 次、交替顺序、不含 format/WEAVE/PDF）对比：**优化前基线 Rust 28.468 s vs TL 0.941 s（慢 30.3×）；上一轮 0.795 s vs 0.832 s（快 4.5%）；第五轮最终 Rust 0.278 s vs TL 0.850 s（快 3.06×）**。Windows 最新四目标：POOLtype 1000× 185.4 vs 2533.3 ms（13.7×）、TANGLE `tex.web` 28.2 vs 653.8 ms（23.2×）、WEAVE `tex.web` 46.1 vs 759.9 ms（16.5×）、TeX 0.278 vs 0.850 s（3.06×；TL Windows 启动开销大）。关键收益来自 stdout/输出缓冲、`Rc<[u8]>` 输入共享、TFM 快速查找（避免首次 4.15 s 全树扫描）、CFG 单前驱链合并、case→`match`、`Box<[T]>` 数组、goto-free 子语句原生控制流、单引用/小共享状态内联、`TextFile` 输入/输出快路径、第四轮 case-match 目标内联与单状态循环化简，以及第五轮 variant record `UnsafeCell<union>` 直接访问；全目标数据、阶段记录与原始结果见 [`notes/performance.md`](notes/performance.md) 第 9–11 节与 [`examples/tex-web/README.md`](examples/tex-web/README.md)。
+* **Linux/WSL 原生验证（tmpfs 公平复测）**：在 Arch Linux WSL2（`texlive-bin 2026.0-4` + `texlive-basic 2026.1-1`，cargo 1.102.0-nightly）原生构建四个 release 目标成功，`cargo test --workspace` **73 个测试全部通过**（plain 测试实际加载 Arch CM TFM 运行，不再跳过）；`.p`/`.pool`/`.tex`/POOLtype stdout 与 Arch TL 逐字节一致。**基准约定：Rust 二进制、输入、输出都在 `/tmp`；TL 留 `/usr/sbin`**（复制到 `/tmp` 会让 kpathsea 按 `argv[0]` 找不到 `texmf.cnf`）。上一版把 Rust 二进制留在 `/mnt/d`，每次 exec 多约 2 ms，已纠正——旧表中 TANGLE/WEAVE 的 1.2–1.7× 慢和 POOLtype 小输入慢均不成立。第五轮最终 A/B（`ab-final-union-tex.json` 31 轮；`ab-final-clippy-{tangle,weave}.json` 21 轮）：完整 TeX **0.268→0.258 s（-3.6%）vs TL 0.231 s（慢 1.12×）**，硬件计数 instructions **-3.8%**、cycles **-2.4%**；TANGLE tangle/weave/tex 中位 **2.75/3.77/13.68 ms vs TL 3.43/4.39/16.85 ms**（0.802/0.857/0.812×），WEAVE **4.87/6.49/32.71 ms vs TL 5.97/7.86/37.95 ms**（0.816/0.826/0.862×）；POOLtype 逻辑未变（仅生成头/字面量 lint 调整），沿用第 9 节公平复测的 1×–1000× **0.7/1.6/11.3/39.8/102.8 ms vs TL 0.9/3.7/31.8/127.1/307.3 ms**（全部快于 TL）。完整 TeX DVI 仍为 2,833,704 vs 2,832,168 B。公平启动对照 `--version` 约 0.6–1.0 ms vs TL 0.6–0.9 ms，差异 ≤0.2 ms。完整数据、perf 剖析与脚本在 ignored 的 `out/linux-wsl-opt/tw-prof/`；WSL 绝对耗时不能与 Windows 本机数字直接比较。
 
 ### 和 TeX Live 2026 的已知差异（有意/限制）
 
@@ -335,7 +335,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 已经支持并实际用于 POOLtype/Tangle/WEAVE/TeX：
 
 * 顶层 `program Name(file_params)`；`label`、`const`、`type`、`var`、无参/有参 `procedure`、`function`（value/var 参数、返回类型）、`forward` 声明（用于 WEAVE 的 `outputPascal ↔ makeoutput` 互递归；实现体必须在同一层出现）；尚无嵌套 routine；
-* 类型：`integer`、`char`、`boolean`、`real`（`f64`）、整数 subrange、固定数组（多维脱糖）、`record` 与 variant record（`case [tag:] tag_type of ...`；overlay 用 `Cell<[u8; N]>` 承载）、packed record/数组、`file of T`/`packed file of char` 及文件数组（宽元素 `get/put/eof` 与 typed file `f^`）；
+* 类型：`integer`、`char`、`boolean`、`real`（`f64`）、整数 subrange、固定数组（多维脱糖）、`record` 与 variant record（`case [tag:] tag_type of ...`；overlay 生成 `UnsafeCell<union>` 直接 typed 访问，unsafe 带 `SAFETY` 注释）、packed record/数组、`file of T`/`packed file of char` 及文件数组（宽元素 `get/put/eof` 与 typed file `f^`）；
 * 语句：空、复合、`if/then/else`、`for ... to/downto`、`while`、`repeat/until`、`case ... of`（多标签、范围、`others`）、赋值（标量/数组元素/record 字段/整个 record/数组 copy）、过程/函数调用、`goto` 与 label（CFG）、`f^`/`get`；
 * 表达式：整数/实数/char/boolean/字符串字面量、常量、变量/数组/record 字段/variant 展平字段/文件缓冲、用户函数/过程调用（含递归/互递归）、内建调用、算术/比较/布尔（短路）、括号、一元 `+/-/not`；
 * 文件/流：`reset`, `rewrite`, `read`, `readln`, `write`, `writeln`, `eof`, `eoln`, `get`, `put`, `break`, `breakin`, `close`, `erstat`；`output` 和 `stderr` 是特殊宿主写目标；TeX 目标的文件全局变量可无绑定并由动态文件名打开；支持延迟输入（WEAVE 的 `reset` 时机）和宽元素/byte 文件；
@@ -351,7 +351,7 @@ weave [OPTION] WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]
 
 ## 测试与目录速查
 
-`cargo test --workspace` 当前 **72 个测试全部通过**（原 66 个 + TeX 差异测试 6 个），`cargo check --workspace --all-targets` 无警告。测试需要 `build/` 里的 generated `.p`/`.ast`；全新 checkout 先运行 `pwsh -File scripts/regenerate-all.ps1`（`pascal`/`codegen`/`cli`/`tangle` 测试会读取 `build/`；`tex` 的自包含差异测试只用保留的生成 Rust 源与 fixtures）。
+`cargo test --workspace` 当前 **73 个测试全部通过**（原 66 个 + variant union 1 个 + TeX 差异测试 6 个），`cargo check --workspace --all-targets` 无警告，`cargo clippy --workspace --all-targets -- -D warnings` 无警告（生成代码中的字面量 lowering style lint 在生成头显式 allow，性能 lint 保持启用并已修复）。测试需要 `build/` 里的 generated `.p`/`.ast`；全新 checkout 先运行 `pwsh -File scripts/regenerate-all.ps1`（`pascal`/`codegen`/`cli`/`tangle` 测试会读取 `build/`；`tex` 的自包含差异测试只用保留的生成 Rust 源与 fixtures）。
 
 ```powershell
 cargo test --workspace                    # 全部测试
@@ -382,7 +382,7 @@ TeX fixture 回放需要 TFM 字体（可设置 `WEB2RUST_TEXMF_TFM` 或使用�
 1. **TeX 后续**：在已跑通 plain/TRIP 的基础上，优先补齐动态内存/容量配置或至少可配置的统计口径、Web2C `.fmt` 兼容（或明确的格式转换策略），以及 `-jobname`/`-output-directory` 的内部名字/路径语义；终端行宽已按真实 console 动态采样，后续可考虑运行中响应窗口 resize 与显式 CLI 行宽参数。
 2. 补齐 TeX Live 特化交互与错误提示（errorstop、缺文件/坏输出目录重试文案）、kpathsea 配置/搜索、更多 CLI 选项与 INFO 观测；保持 change file 最小，不盲目移植 Web2C 的 C 实现。
 3. 扩展真实文档差分（更多 plain 文档、TRIP 变体、字体/输入搜索、批量文档）并把 fixture 回放纳入持续回归；保持 Rust Tangle 与 TL Tangle 的 `.p`/`.pool` 逐字节一致性检查。
-4. **性能持续跟踪**：四个目标的 release-vs-TL 基准脚本与结果已入库说明（`notes/performance.md`）；后续改动应重跑基准。第四轮后 TANGLE/WEAVE 在公平 tmpfs A/B 中已快于 Arch TL 约 16–24% / 18–21%，剩余 `match __pc` 仅约 0.4–0.5% 用户 CPU，case 分派约 3–5%、`__pc` 赋值约 2–4%，主要剩下算法与 safe 数组访问；完整 TeX 仍慢 1.15×（多状态循环/状态机、memoryword、安全边界与动态容量/内存布局等）。WSL 复测必须把 Rust 二进制与输入输出都放在 tmpfs，并同会话交替；TL 留在 `/usr/sbin`。
+4. **性能持续跟踪**：四个目标的 release-vs-TL 基准脚本与结果已入库说明（`notes/performance.md`）；后续改动应重跑基准。第五轮后 TANGLE/WEAVE 在公平 tmpfs A/B 中快于 Arch TL 约 16–25% / 16–23%；TeX 仍慢 1.12×（约 27 ms），memoryword 的 Cell/字节复制已由 union 直接访问消除（instructions -3.8%），剩余是多状态 CFG/case 分派（约 8–9%）、安全数组访问/边界、`wrapping` 算术与超大函数代码布局/动态容量等。WSL 复测必须把 Rust 二进制与输入输出都放在 tmpfs，并同会话交替；TL 留在 `/usr/sbin`。
 
 ## 复现哈希
 
@@ -396,21 +396,21 @@ TeX fixture 回放需要 TFM 字体（可设置 `WEB2RUST_TEXMF_TFM` 或使用�
 | `sources/pooltype.web` | `8b4fb22c6c06e321548929c527f5892998bfe10a718f10527dadbd09ca280454` |
 | `changes/pooltype.ch` | `72a7fe511f46d4ba6c20d9219ed66f0c384fc0e45fdbf3aa5fd9fd8d5d6e9107` |
 | `build/pooltype.p` | `7300e65e248b4d8ed2235c923c418761d97f2aa55804cf0188ecd303497ff73b` |
-| `targets/pooltype/src/pooltype.rs` | `b78edc11ff66e0f199c5a40495e7fb35cd8b56c90adf8f1ed5f64c8479cb1fc1` |
+| `targets/pooltype/src/pooltype.rs` | `bc856cad2684bbda16269236e143f407d99609937c0f07ab96d37edce6ebf1fe` |
 | `sources/tangle.web` | `60bb22ffeec81e10682ca903c2ccc5ba5c94eb9fe42387a01afc3173e681bf57` |
 | `changes/tangle.ch` | `c71e421d57ab207ed4f9f5ae3779cc521507a51b47030f3d7ab31b643b8219ad` |
 | `build/tangle.p` | `7ccc17daad929767097050c33a713ff4ab2f7f2bcd1377df1e107557f2e4ea1b` |
-| `targets/tangle/src/tangle.rs` | `87f65277927fff24583bb4ab9ec08ba334d3ea095c362218d3c53fca5e5777df` |
+| `targets/tangle/src/tangle.rs` | `2944b3537049e60197855dc3a0ebc7e4a647a29889c96290cc5862e06907b6ad` |
 | `sources/weave.web` | `cfc60754a531e242407e184860ea3063f27f37f4e804e2ae0b27b50e29a8d352` |
 | `changes/weave.ch` | `8beb0e36fc234bdb5fdba1afeaf5d6f0d8a80e241b886da6f6010a8af16f76bb` |
 | `build/weave.p` | `a2899efe4cbbbc6e71947a8cc9b97834f75c3ae69f2d7ca1f1cbf2f2a8752555` |
-| `targets/weave/src/weave.rs` | `1eabf9910f64eaf144dd0ac8fe819064f1cb8351acdcfbadf97134ce03f73565` |
+| `targets/weave/src/weave.rs` | `7b6fffd2e849f019448a83196f8a9741d1014d05b9aa59597366b281015a33de` |
 | `sources/tex.web` | `c62ab513ef167e93f71a23bd34f311e243210afd7c7a0f9b779614b71e398324` |
 | `changes/tex.ch` | `c92a1564387b92402aca88263b1164f91592d556d0c0796ad7cd8a373b13311f` |
 | `build/tex.p` | `e601f5cdbf094d1cfcda8118cd5c00a037720bd17782e4c855fd55814ee4b4b1`（358,466 B） |
 | `build/tex.pool` | `66f3dd8ae780cace8673c3fbdc6d1799de573370844a843823725d2a83056fd5`（25,910 B） |
 | `build/tex.ast` | `af8b788d56a565647921c77601abf30e10bd143340d1727f5fa9db4c782b0bd0` |
-| `targets/tex/src/tex.rs` | `e49dec88587d5389848a71a370447a8a533b3cb872480d4fea299a7a4bc83f76` |
+| `targets/tex/src/tex.rs` | `1b6002d8ee93643f1c3cf169b35e754a33d4598fde2c7ecb6896c3f6d9330b57` |
 | `crates/web2rust-runtime/src/tex_pool.rs` | `e3512b2d9a856ec55b5265b2216519adf964f064188a125dd4c530749460d1e250` |
 | `out/tex-web/tex82.pdf` | 2,206,843 B / 536 页；PDF 的 `CreationDate` 取当前时间，SHA-256 随运行时间变化（一次运行：`eedd0794…`） |
 | `tex.p`（Tangle 生成，完整参考运行） | `179172acbfb56a06b0b078d6637aefc405d40b1767427f9c9d4d1d20054821f2`（356,839 B） |

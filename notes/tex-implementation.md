@@ -11,8 +11,9 @@
   （25,910 B）。**同一输入用 TeX Live 2026 `tangle.exe` 生成的 `.p`/`.pool`
   与 Rust TANGLE 输出逐字节相同**。
 - `web2rust compile --program-name tex --target tex` 把 `build/tex.p` 编译成
-  `targets/tex/src/tex.rs`（1,730,905 B），`cargo build -p tex` 得到纯 safe Rust
-  的 `tex.exe`（Windows release 991,232 B）。
+  `targets/tex/src/tex.rs`（1,738,847 B），`cargo build -p tex` 得到 Rust 的
+  `tex.exe`（Windows release 980,992 B；仅 variant-record overlay 访问器含带
+  `SAFETY` 注释的局部 `unsafe`，其余为 safe Rust）。
 - 能构建并加载 **plain format**（50 个 Computer Modern 字体、14 个 hyphenation
   exception、trie 6075/181 ops）：`\hello\bye` 生成的 `hello.dvi`（216 B）在
   `-output-comment=FIXTURE-COMMENT` 下与参考 **逐字节相同**；默认输出注释的
@@ -23,8 +24,9 @@
   `8terminal.tex` 0 B。`trip.dvi` 除 10 个 preamble 时间戳字节外与参考逐字节相同；
   `tripos.tex`、`8terminal.tex` 逐字节相同；日志/stdout 除 web2rust 身份 banner、
   TeX Live 专属 TeXk 提示与内存/字符串统计行外全部相同。
-- `cargo test --workspace`：**72 个测试通过**（原 66 + TeX 6 个差异测试）；
-  `cargo check --workspace --all-targets` 无警告。
+- `cargo test --workspace`：**73 个测试通过**（原 66 + variant union 1 +
+  TeX 6 个差异测试）；`cargo check --workspace --all-targets` 无警告；
+  `cargo clippy --workspace --all-targets -- -D warnings` 无警告。
 
 ## 编译链路
 
@@ -60,9 +62,13 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
 - `real` 类型与浮点字面量（`TokenKind::Real`、`ExprKind::Real`、`Type::Real`，
   Rust 侧 `f64`）；支持混合算术、`/`、比较、一元负号、`abs`/`round`/`odd`。
 - **variant record**（`case [tag:] tag_type of ...`）：parser/AST/dump 支持固定字段
-  与变体字段重叠布局；codegen 生成 `struct Rec { bytes: Cell<[u8; N]> }` 与
-  `get_*/set_*`、`from_bytes/to_bytes` 访问器，支持 `hh.lh`、`qqqq.b0` 这类
-  展平字段访问。因使用 `Cell` 内部可变性，variant record 是 `Clone` 但不是 `Copy`。
+  与变体字段重叠布局；第五轮起 codegen 为每个 variant record 生成 `#[repr(C)]`
+  带字段 arm 的 `union Rec_Data`，外层 `struct Rec { inner: UnsafeCell<Rec_Data> }`，
+  以及直接 typed 的 `get_*/set_*` 访问器（`UnsafeCell` 允许 `&self` 写入；每个
+  `unsafe` 块有 `SAFETY` 注释说明有效性与无引用逃逸）和 `from_bytes/to_bytes`；
+  支持 `hh.lh`、`qqqq.b0` 这类展平字段访问。自然对齐可精确匹配 Pascal 布局时 arm
+  用 `#[repr(C)]`，需要去 padding 时自动退为 `#[repr(C, packed)]`；variant record
+  仍是 `Clone` 但不是 `Copy`。见 [`performance.md`](performance.md) 第 11 节。
 - 普通 `record` 也生成按字段宽度小端布局的 `to_bytes/from_bytes`，可嵌入 variant
   record 或数组。
 - 固定数组生成 `Box<[T]>` 而非 `Vec<T>`：元素访问使用直接 slice 指针，不携带
@@ -72,8 +78,9 @@ pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle
   引用的共享小状态（总增长上限 512 KiB）；第四轮把 CFG `case` 派发的
   `__pc = match __case` 重写为语句 `match`，单引用 arm 目标直接进 arm 并删状态，
   小共享 arm 目标按同一 1200 B / 16 引用 / 512 KiB 预算尾复制；内联后只剩 entry
-  一个状态时去掉 `__pc` 与 `match __pc`，自转移变 `continue` 并保留 loop；仍不使用
-  unsafe（见 [`performance.md`](performance.md) 第 10 节）。
+  一个状态时去掉 `__pc` 与 `match __pc`，自转移变 `continue` 并保留 loop（见
+  [`performance.md`](performance.md) 第 10 节）；第五轮 variant-record union 是
+  唯一新增局部 `unsafe` 的地方，其余生成代码仍为 safe Rust（第 11 节）。
 - 任意元素类型的文件（`file of record`、`file of 0..255` 等）与文件数组、无绑定
  的文件全局变量（`--target tex` 专用）。
 
@@ -317,12 +324,14 @@ format 构建、WEAVE、DVI→PDF；各 5 次、交替顺序、warm-up 不计）
 第 8–9 节），Windows 同一基准复测为 **Rust 0.323 s / TL 0.855 s（快 2.65×）**；
 第三轮 `TextFile` 输入/输出快路径后为 **Rust 0.339 s，TL 0.937 s（快 2.77×）**；
 第四轮 case-match 目标内联与单状态循环化简后再降到 **Rust 0.300 s，TL 0.923 s
-（快 3.08×，5 次交替）**。
+（快 3.08×，5 次交替）**；第五轮 variant-record `UnsafeCell<union>` 与 clippy
+清理后为 **Rust 0.278 s，TL 0.850 s（快 3.06×，5 次交替；DVI 不变）**。WSL 公平
+A/B 上第五轮完整 TeX 从 0.268→0.258 s（-3.6%；instructions -3.8%），TL 0.231 s。
 release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；TL DVI 2,832,168 B。
 原始数据在 ignored 的 `out/tex-web/benchmark-results-after-cfg2.json`、
 `benchmark-results-opt2.json`、`benchmark-results-opt3.json`、
-`benchmark-results-opt4.json`，阶段记录与全目标（POOLtype/TANGLE/WEAVE/TeX）
-结果见 [`performance.md`](performance.md) 第 9–10 节。
+`benchmark-results-opt4.json`、`benchmark-results-opt5.json`，阶段记录与全目标
+（POOLtype/TANGLE/WEAVE/TeX）结果见 [`performance.md`](performance.md) 第 9–11 节。
 
 ## 与 TeX Live 2026 的已知差异
 

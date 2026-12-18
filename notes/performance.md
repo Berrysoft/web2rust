@@ -1,15 +1,19 @@
 # 性能基线与优化记录
 
-本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第四轮（2026-12）最新结论**：
-Windows 原生四目标均快于 TeX Live 2026（完整 TeX 0.300 vs 0.923 s，快 3.08×）；WSL/Arch
-Linux tmpfs **公平复测**（Rust 二进制、输入、输出均在 `/tmp`，TL 留 `/usr/sbin`）中，
-第四轮 case-match 目标内联与单状态循环化简后 TANGLE/WEAVE 均快于 Arch TL 约
-15.6–24.2% / 17.8–21.2%，POOLtype 大输入快 2.99×；完整 TeX 仍慢 1.15×（较第三轮的
-1.33× 下降）。**第 6 节与第 8.4 节的旧 Linux 对照存在可执行文件位置偏差（Rust
-二进制留在 `/mnt/d`，每次 exec 多约 2 ms），已由第 9 节纠正**；第 1–5 节保留 Windows
-与早期阶段记录，第 7/8 节保留按 profile 驱动的两轮 TeX 优化，第 10 节记录第四轮。
+本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第五轮（2026-12）最新结论**：
+Windows 原生四目标均快于 TeX Live 2026（完整 TeX 0.278 vs 0.850 s，快 3.06×）；
+WSL/Arch Linux tmpfs **公平复测**（Rust 二进制、输入、输出均在 `/tmp`，TL 留
+`/usr/sbin`）中，第五轮把 variant record 从 `Cell<[u8;8]>` 字节缓冲改成
+`UnsafeCell<repr(C) union>` 后，完整 TeX **0.268→0.258 s（-3.6%）**，TL 0.231 s
+（仍慢 1.12×），硬件计数 instructions -3.8%、cycles -2.4%；TANGLE/WEAVE 快于 Arch
+TL 约 16–25% / 16–23%；POOLtype 大输入快 2.99×。全 workspace clippy 清零
+（`-D warnings` 通过；生成代码的字面量 lowering style lint 在生成头显式 allow，
+性能 lint 保持启用并已修复）。**第 6 节与第 8.4 节的旧 Linux 对照存在可执行文件
+位置偏差（Rust 二进制留在 `/mnt/d`，每次 exec 多约 2 ms），已由第 9 节纠正**；
+第 1–5 节保留 Windows 与早期阶段记录，第 7/8 节保留按 profile 驱动的两轮 TeX 优化，
+第 10 节记录第四轮，第 11 节记录第五轮与 clippy 清理。
 
-## Windows 原生结果（第二轮结束时记录；最新结果见第 10.4 节）
+## Windows 原生结果（第二轮结束时记录；最新结果见第 11.2 节）
 
 环境：Intel Core i7-10875H（8C/16T，2.30 GHz），32 GB RAM，Windows；
 Rust 1.102.0-nightly，`[profile.release] lto = true, codegen-units = 1`；
@@ -872,3 +876,139 @@ case 目标内联与单状态 loop 化简已把外层 `match __pc` 压到约 0.4
 relooper/结构化，或针对安全嵌套数组 `Box<[Box<[i32]>]>`（`v_bytemem/v_tokmem`）
 做扁平化/行切片布局；每次仍需先保证公平 tmpfs A/B 与 profile 复测，继续保持无
 `unsafe`、全部测试与逐字节输出校验通过。
+
+## 11. 第五轮：variant record → `UnsafeCell<union>` 与全项目 clippy 清零（2026-12）
+
+### 11.1 改动（`0d67e7d`）
+
+第四轮 profile 将 `Rec_memoryword` 的 `Cell<[u8;8]>` 字节缓冲列为最大单
+项非算法开销（约 12–13% 样本）。用户明确允许放宽初始“全 safe”要求后，
+把 Pascal `case` variant record 直接编译成 Rust `union`：
+
+- `Rec_memoryword`/`Rec_twohalves` 现在各是
+  `#[repr(C)] struct { inner: UnsafeCell<Rec_*_Data> }`；`_Data` 是按 Pascal
+  variant arm 生成的 `#[repr(C)] union`，每个 arm 是一个带固定字段的字段结构，
+  另有 `raw: [u8; size]` 用于 `from_bytes`/`to_bytes` 的逐字节序列化。
+  `two_halves` 的 `rh` 固定在 offset0、`lh`/`b0,b1` 重叠在 offset2；
+  `memory_word` 的 `int`/`gr`/`hh`/`qqqq` 全部重叠在 offset0（`gr` 为 f64，
+  因此 8 字节；`int`/`hh`/`qqqq` 各 4 字节）。
+- 若 arm 自然对齐下的 Rust 布局恰好等于 Pascal 偏移与记录大小，arm 用
+  `#[repr(C)]`（TeX 的两个 variant record 全部如此，`Rec_memoryword` 对齐 8），
+  否则自动退为 `#[repr(C, packed)]` 并把整个 union 对齐降为 1，确保
+  `size_of`/offset 与逐字节布局一致；普通 record 生成 `*_Layout` packed 镜像
+  作为 union arm 内字段（`qqqq.b0` 等）。
+- `get_*/set_*` 现在直接读写 union 字段，例如
+  `unsafe { (*self.inner.get()).arm0.f_int }`、`set_hh_lh` 直接写
+  `arm2.f_hh.arm0.f_lh = value as u16`；`qqqq.b*` 经 packed layout 镜像直接
+  读写单字节；不再有 `Cell<[u8;8]>` 的整字复制、`copy_from_slice` 或
+  `mem::replace`。整个嵌套 record 的 getter/setter 走 `from_data/copy_data`
+  或 `read_raw/write_raw`（后者用 `addr_of_mut!` + `copy_nonoverlapping`，
+  不创建指向 union 内的引用）。
+- 每个 `unsafe` 块均有 `// SAFETY:` 注释：`inner` 始终由该 record 拥有且
+  已用 `from_bytes`/`from_data`/`Default` 初始化；union 全部字段是 `Copy`
+  的纯整数/浮点/字节/数组（无引用、无 drop、无无效位模式）；所有访问只经
+  `UnsafeCell::get()` 得到的裸指针，读写均按值复制/原地写，绝不把内部引用
+  逃逸；外层 `ProgramState` 单线程串行使用。`#[repr(C)]` 布局与 `from_bytes`/
+  `to_bytes` 保证重叠字节和文件格式不变；新单测
+  `variant_records_are_generated_as_unsafe_cell_unions` 检查生成形态与
+  `SAFETY` 注释，测试总数 72→73。
+
+### 11.2 性能复测
+
+**WSL/Arch Linux tmpfs 公平 A/B（`ab-final-union-tex.json`，31 轮交替，
+base=第四轮末 `bins/loop1-tex`，final=union+clippy `target/linux-wsl/release/tex`，
+TL=`/usr/sbin/tex`）**：
+
+| 引擎/指标 | base（Cell 字节缓冲） | final（union） | 变化 |
+|---|---:|---:|---:|
+| 完整 TeX 中位 | 0.268 s | **0.258 s** | **-3.6%** |
+| 完整 TeX 均值 | 0.271 s | **0.263 s** | **-3.0%** |
+| Arch TL 中位/均值 | 0.231 / 0.234 s | 同左 | final/TL 慢 **1.12×**（base 1.16×） |
+
+**硬件计数（`out/linux-wsl-opt/union_bench.py`，`perf stat -r 10` 同会话交替
+staged 完整 tex82，DVI 均 2,833,704 B）**：
+
+- instructions：**2,677,740,972 → 2,577,193,397（-100,547,575，-3.76%）**
+- cycles：**1,193,909,696 → 1,165,283,337（-28,626,359，-2.40%）**
+- task-clock：292.61→282.66 ms（-3.40%）；同组 31 次 wall 均值
+  264.17→256.59 ms（1.0295×，-2.87%）
+
+union 主要影响 TeX 的 memoryword 访问；对 TANGLE/WEAVE 复测
+（`ab-final-clippy-*.json`，21 轮，base=第四轮末 `loop1-*`）无回归：
+TANGLE tangle/weave/tex 2.86→2.75 / 3.89→3.77 / 13.53→13.68 ms（TL
+3.43/4.39/16.85，final/TL 0.802/0.857/0.812×）；WEAVE 4.92→4.87 /
+6.71→6.49 / 32.94→32.71 ms（TL 5.97/7.86/37.95，0.816/0.826/0.862×）。
+Windows 最新（`win-final-union-*.json`、`benchmark-results-opt5.json`）：
+TeX **0.278 vs TL 0.850 s（3.06×，DVI 不变）**；POOLtype 1000× 185.4 vs
+2533.3 ms（13.7×）；TANGLE tangle/weave/tex 16.7/18.4/28.2 ms vs
+566.1/575.7/653.8 ms；WEAVE 20.0/21.1/46.1 ms vs 614.5/598.7/759.9 ms
+（Windows 绝对耗时会随机器状态波动，倍率参照同会话 TL；主结论以公平 WSL
+A/B 与硬件计数为准）。
+
+### 11.3 profile 变化
+
+`profile-union/`（5993 Hz，union 最终码，1797 样本）与 `profile-round4-hi/`
+（旧 Cell 码，2301 样本）比叶子组成：
+
+- 旧码：generated 77.66%、rust-std 21.16%（`cell.rs` 7.04%、`copy_nonoverlapping`
+  3.69%、`mem::replace` 2.00%、`int_macros` 7.13%）、runtime 0.78%；
+- union 码：generated **90.60%**、rust-std **8.07%**（`int_macros` 6.73% 为
+  实际 wrapping 算术；`cell.rs` 0.11%、`mod.rs` 0.83%，原先的 Cell/字节
+  复制行消失）、runtime 0.83%。
+
+两次高采样 profile 的样本总数不同（高频采样开销/调度噪声，不能直接当 CPU
+时间比），性能结论以 11.2 的 A/B 与 `perf stat` 指令/周期计数为准。union 后
+Top self 函数仍为算法热点：`getnext`14.30%、`maincontrol`12.74%、
+`trybreak`11.19%、`getnode`8.63%、`hlistout`5.95%、`hpack`5.18%、
+`linebreak`4.28%、`flushnodelist`3.39%、`movement`2.78%、`macrocall`2.67%、
+`endtokenlist`2.62%；剩余多状态 CFG/case 分派、安全数组边界、`wrapping`
+算术与超大函数布局仍是下一步方向。
+
+### 11.4 clippy 全项目清理（`d9c5154`）
+
+基线 `cargo clippy --workspace --all-targets` 失败：按 lint 头计 **24,712 条**
+（bin+test 重复；其中生成 targets 24,687 条，源码 crate 25 条）。处理原则：
+
+- **源码 crate（全部修掉）**：`web2rust-runtime` 的 `collapsible_if`（let-chain）、
+  `needless_range_loop`（`peek_buffer_bytes` 改 `iter_mut().enumerate()`）、
+  `manual_pattern_char_comparison`；`web2rust-pascal`/`codegen`/`cli` 的
+  `while_let_loop`、`collapsible_if`、`useless_format`、`manual_flatten`、
+  `manual_slice_fill`、`map_identity`、`manual_range_contains` 等已直接修正。
+- **生成代码的性能相关 lint（照着 clippy 修）**：
+  `clippy::needless_borrow`（生成 `open_input/open_output` 去掉多余的
+  `&__fname`）、`clippy::unnecessary_cast`（`round()` 对已是 f64 的操作数不再
+  生成 `as f64`）；相关 emitter fix 一并重新生成全部 target。
+- **生成代码的字面量 lowering style lint（显式 allow）**：生成 crate 头加入带
+  注释的 `#![allow(...)]`（`double_parens`、`identity_op`、`let_and_return`、
+  `needless_ifs`、`collapsible_if`、`blocks_in_conditions`、`manual_range_contains`、
+  `manual_range_patterns`、`assign_op_pattern`、`unnecessary_operation`、`eq_op`、
+  `collapsible_match`、`manual_clamp`、`never_loop`、`if_same_then_else`、
+  `only_used_in_recursion`、`self_assignment`、`wrong_self_convention`），并在
+  生成头注明 **performance lint 保持启用**，以便后续继续被 clippy 捕获。
+- 结果：`cargo clippy --workspace --all-targets -- -D warnings` **exit 0、无任何
+  warning/error**；`cargo check --workspace --all-targets` 同样无警告。测试：
+  Windows debug/release **73 通过**、WSL **73 通过**；TeX fixture 回放仍
+  **19 PASS / 10 FAIL / 5 INFO-DIFF**。
+
+### 11.5 产物、大小与哈希
+
+- 源码（最终）：`targets/pooltype/src/pooltype.rs` 15,800 B / 314 行 /
+  `bc856cad2684bbda16269236e143f407d99609937c0f07ab96d37edce6ebf1fe`；
+  `targets/tangle/src/tangle.rs` 206,973 B / 3,852 行 /
+  `2944b3537049e60197855dc3a0ebc7e4a647a29889c96290cc5862e06907b6ad`；
+  `targets/weave/src/weave.rs` 372,749 B / 6,091 行 /
+  `7b6fffd2e849f019448a83196f8a9741d1014d05b9aa59597366b281015a33de`；
+  `targets/tex/src/tex.rs` 1,738,847 B / 26,839 行 /
+  `1b6002d8ee93643f1c3cf169b35e754a33d4598fde2c7ecb6896c3f6d9330b57`。
+- Windows release 二进制：POOLtype 187,904 B、TANGLE 319,488 B、WEAVE 386,048 B、
+  TeX **980,992 B**（union 后 991,232→980,992）。WSL release：
+  427,088 / 561,488 / 652,984 / **1,305,616 B**。
+- 产物（ignored）：`out/linux-wsl-opt/profile-union/`（`perf.data`、
+  `perf-script-lines.txt`、`record.log`）；硬件计数脚本
+  `out/linux-wsl-opt/union_bench.py`；`tw-prof/ab-final-union-tex.json`、
+  `ab-final-clippy-{tangle,weave}.json`、`win-final-union-{tangle,weave,pooltype}.json`、
+  `out/tex-web/benchmark-results-opt5.json`；`out/clippy.json`（基线）与
+  `out/clippy2.json`（清零后）。
+- 提交：`0d67e7d`（union variant record）、`d9c5154`（clippy + 生成目标），
+  随后文档更新。唯一新增 `unsafe` 位于生成的 variant-record union 访问器，
+  全部带 `SAFETY` 注释；其余仍为 safe Rust。
