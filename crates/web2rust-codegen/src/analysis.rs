@@ -33,8 +33,8 @@ pub enum Type {
     Char,
     Boolean,
     /// A fixed-size array with a lower bound and a zero-based length.
-    /// Generated Rust uses `Vec<T>` so large tables do not live on the
-    /// stack.
+    /// Generated Rust uses a boxed slice `Box<[T]>` so large tables do not
+    /// live on the stack while element access uses a direct slice pointer.
     Array {
         base: i64,
         len: usize,
@@ -111,7 +111,7 @@ impl Type {
             Type::Boolean => Ok("bool".to_owned()),
             Type::Array { element, .. } => {
                 let element = element.rust_type()?;
-                Ok(format!("Vec<{element}>"))
+                Ok(format!("Box<[{element}]>"))
             }
             Type::Record { name, .. } => Ok(name.clone()),
             Type::VariantRecord { name } => Ok(name.clone()),
@@ -133,7 +133,7 @@ impl Type {
             Type::Boolean => Ok("false".to_owned()),
             Type::Array { len, element, .. } => {
                 let inner = element.default_value()?;
-                Ok(format!("vec![{inner}; {len}]"))
+                Ok(format!("vec![{inner}; {len}].into_boxed_slice()"))
             }
             Type::Record { name, fields } => {
                 let mut text = format!("{name} {{");

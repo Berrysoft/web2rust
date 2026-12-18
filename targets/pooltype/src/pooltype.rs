@@ -14,8 +14,8 @@ const CLI_SPEC: runtime::CliSpec = runtime::CliSpec {
     ],
 };
 struct ProgramState {
-    v_xord: Vec<i32>,
-    v_xchr: Vec<u8>,
+    v_xord: Box<[i32]>,
+    v_xchr: Box<[u8]>,
     v_k: i32,
     v_l: i32,
     v_m: u8,
@@ -29,8 +29,8 @@ struct ProgramState {
 impl ProgramState {
     fn new(host: &mut runtime::Session) -> Self {
         Self {
-            v_xord: vec![0i32; 256],
-            v_xchr: vec![0u8; 256],
+            v_xord: vec![0i32; 256].into_boxed_slice(),
+            v_xchr: vec![0u8; 256].into_boxed_slice(),
             v_k: 0i32,
             v_l: 0i32,
             v_m: 0u8,
