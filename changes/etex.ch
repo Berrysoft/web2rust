@@ -2,23 +2,20 @@
 %
 % The input to our TANGLE is sources/etex.web, which TeX Live's TIE produces
 % from Knuth's raw tex.web plus TeX Live's etexdir/etex.ch (e-TeX changes
-% only, before Web2C's tex.ch).  This file adapts the host-facing pieces of
-% our TeX port (changes/tex.ch) to that combined WEB source and adds the few
-% definitions/behaviors that e-TeX's etex.ch expects from TeX Live's tex.ch:
+% only, before Web2C's tex.ch).  This file keeps the host adaptation from
+% changes/tex.ch (applied to raw tex.web for the TeX target) and adds only
+% the e-TeX-specific pieces.  The shared hunks are byte-identical to
+% changes/tex.ch and checked by targets/etex/tests/differential.rs:
 %
-%   * max_strings=15000, string_vacancies=75000, pool_size=200000, matching
-%     Web2C tex.ch's default capacities.  e-TeX's own string pool plus the
-%     default string-vacancies reserve does not fit raw TeX's 3000/8000/32000.
-%   * expand_depth / expand_depth_count: e-TeX's scan_expr references these
-%     globals, but etex.ch does not declare them; TeX Live's tex.ch supplies
-%     the declaration, initialization and guard around expand (TL [25.366]).
-%     We port those pieces here (default depth 10000, as in TL tex.ch).
-%   * The e-TeX pseudo_input path reuses the input-buffer overflow module,
-%     which raw TeX reaches only through input_ln; our goto-free replacement
-%     is therefore applied to the module itself.
-%   * A redundant `f > infinity' half of e-TeX's 32-bit integer range check
-%     is removed so Rust does not warn about an impossible comparison; the
-%     reachable `f < -infinity' (min_integer) half is unchanged.
+%   * TL/Web2C string-pool capacities, the expansion-depth declarations/
+%     initialization/guard, and the goto-free input-buffer overflow module
+%     (e-TeX's scan_expr and pseudo_input need them too; upstream etex.ch
+%     expects these behaviors from TeX Live's tex.ch).
+%   * e-TeX-specific: log-banner `entering extended mode` lines and the
+%     e-TeX identity string; and dropping the redundant `f > infinity' half
+%     of e-TeX's 32-bit integer range test (`f < -infinity' catches
+%     min_integer; `f > i32::MAX' is impossible and only triggers a Rust
+%     unused-comparison warning).
 %
 % The rest is our own host adaptation: unlike Web2C tex.ch, C stdio,
 % kpathsea, C memory arrays and the C format dump are not patched into WEB;
@@ -66,9 +63,12 @@
 @!max_print_line=72; {width of longest text lines output; should be at least 60}
 @z
 
-% TL/Web2C default string-pool capacities (raw TeX-sized constants cannot
-% hold the e-TeX string pool plus its string-vacancies reserve).
-@x [string capacities] Enlarge pool and string tables for e-TeX.
+% TL/Web2C default string-pool capacities.  TeX Live's tex.ch raises these
+% from raw TeX's 3000/8000/32000 for user macros, font names and messages;
+% e-TeX needs the same headroom for its own strings (and its pool does not
+% fit the raw limits).  Both changes/tex.ch and changes/etex.ch share these
+% values and the expansion-depth guard below.
+@x [string capacities] Use TL's default pool and string capacities.
 @!max_strings=3000; {maximum number of strings; must not exceed |max_halfword|}
 @!string_vacancies=8000; {the minimum number of characters that should be
   available for the user's control sequences and font names,
@@ -149,7 +149,8 @@ else  begin last_nonblank:=first;
 end;
 @z
 
-% e-TeX pseudo_input also expands the overflow module; keep it goto-free.
+% The shared overflow module must also be goto-free: e-TeX's pseudo_input
+% expands this same module, while our input_ln replacement above inlines it.
 @x [input overflow module] Buffer overflow without a non-local goto.
 if format_ident=0 then
   begin write_ln(term_out,'Buffer size exceeded!'); goto final_end;
@@ -389,9 +390,9 @@ for q:=first_count to p-1 do print_char(trick_buf[q mod web2rust_error_line]);
 if m+n>web2rust_error_line then print("...")
 @z
 
-% TL expansion depth guard (from Web2C tex.ch [25.366]); declarations and
-% initialization live in the [print offsets] and [interaction] hunks above.
-% e-TeX's scan_expr also counts against these same globals.
+% TL expansion depth guard (from Web2C tex.ch [25.366]).  The globals are
+% declared in [print offsets] and initialized in [interaction] above; e-TeX's
+% scan_expr also counts against these same globals.
 @x [expand depth enter] Limit recursive calls to expand.
 begin cv_backup:=cur_val; cvl_backup:=cur_val_level; radix_backup:=radix;
 @y

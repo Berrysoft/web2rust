@@ -28,9 +28,10 @@
   target/debug/etex.exe（或 target/release/etex.exe）
   ```
 
-- `cargo test -p etex`：**4 个测试通过**（最小 extended-mode format + 原语、
+- `cargo test -p etex`：**5 个测试通过**（最小 extended-mode format + 原语、
   CLI 身份、extended-mode `plain.fmt` + hello DVI 与 TeX 参考逐字节一致、
-  e-TRIP 两阶段日志/输出差分）。
+  e-TRIP 两阶段日志/输出差分、`changes/tex.ch` 与 `changes/etex.ch` 共享 hunk
+  逐字节一致性）。
 - **e-TRIP** 两阶段通过：INITEX 由 stdin 的首行 `*etrip` 进入 extended mode、
   执行 e-TRIP 的故意错误并仍 dump `etrip.fmt`（exit 1）；生产运行
   `&etrip etrip` 产生 4,427 行 `etrip.log`、220 B `etrip.dvi`、41 B
@@ -46,7 +47,10 @@
 ## `etex.ch` 是否依赖 TeX Live 的 `tex.ch`？
 
 **是，实测有两处核心依赖；此外容量默认值和溢出路径也需要注意。** 不能只把
-TeX Live 的 `etex.ch` 套在 raw `tex.web` 上就完成。
+TeX Live 的 `etex.ch` 套在 raw `tex.web` 上就完成。经你指出后，这三类共享
+宿主适配现在**同时放进 `changes/tex.ch`**（raw TeX 目标也使用）和
+`changes/etex.ch`（e-TeX 目标使用），并由 parity test 校验两个 change 文件中
+的共享 hunk 逐字节一致。
 
 从 TeX Live 自己的构建规则可以看到分层（`texk/web2c/etexdir/am/etex.am`）：
 
@@ -70,33 +74,37 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
      `setup_bound_var (10000)('expand_depth')`，以及相关 `inf_pool_*` 等上限。
    - 首次编译 `etex.p` 时的实际错误就是
      `undefined variable expanddepthcount`。
-   - 我们把 e-TeX 用到的声明、初始化（`expand_depth:=10000`，与 TL 默认一致）、
-     以及 `expand` 的递归深度保护都放进了 `changes/etex.ch` 的 `[print offsets]`、
-     `[interaction]`、`[expand depth enter/leave]` hunk。
+   - 我们把声明、初始化（`expand_depth:=10000`，与 TL 默认一致）、以及 `expand`
+     的递归深度保护放进了 `changes/tex.ch` 的 `[print offsets]`、`[interaction]`、
+     `[expand depth enter/leave]` hunk；`changes/etex.ch` 保留逐字节相同的副本。
+     raw TeX 目标现在也有相同的深度保护。
 2. **raw TeX 的固定字符串池容量装不下 e-TeX 的 pool。**
    - e-TeX 的 `etex.pool` 有 27,884 B；raw `tex.web` 的
      `max_strings=3000, string_vacancies=8000, pool_size=32000` 在加载阶段触发
      `! You have to increase POOLSIZE.`。
    - TL `tex.ch` 的默认值（`setup_bound_var`）是 `pool_size=200000`、
-     `string_vacancies=75000`、`max_strings=15000`。我们在 `changes/etex.ch` 的
-     `[string capacities]` 中使用这三个默认值；目前是编译期常量，不是运行时配置。
+     `string_vacancies=75000`、`max_strings=15000`。我们在 `changes/tex.ch` 的
+     `[string capacities]` 中采用这三个默认值，`changes/etex.ch` 保留相同副本；
+     目前是编译期常量，不是运行时配置。
 3. **e-TeX 的 `pseudo_input` 复用了输入缓冲区溢出模块。**
    - raw TeX 里的 `<Report overflow of the input buffer, and abort>` 只被
-     `input_ln` 使用；e-TeX 新增的 `pseudo_input` 也使用它。我们的 TeX 适配
-     把非局部 `goto final_end` 从 `input_ln` 内联替换掉了，但对 e-TeX 还必须把
-     这个模块定义本身改成 `close_files_and_terminate; halt(1)`，否则生成的代码里
-     仍会有 `goto 9999` 指向过程外标签（编译报错
-     `goto 9999 targets a label that is not declared in this routine`）。
-     该替换是 `changes/etex.ch` 的 `[input overflow module]` hunk。
+     `input_ln` 使用；e-TeX 新增的 `pseudo_input` 也使用它。我们原先的 TeX 适配
+     只把非局部 `goto final_end` 从 `input_ln` 内联替换掉，模块定义本身仍是
+     raw WEB 的 `goto`。e-TeX 用到该模块定义时编译报错
+     `goto 9999 targets a label that is not declared in this routine`，
+     因此现在把模块定义本身在 `changes/tex.ch` 和 `changes/etex.ch` 的
+     `[input overflow module]` 中都改成 `close_files_and_terminate; halt(1)`。
 4. **纯 e-TeX 的 `etex.ch` 不依赖 Web2C 的 C stdio / kpathsea / 动态数组实现。**
    - 这些是 TL `tex.ch` 里 Web2C 宿主集成部分（文件打开、内存数组分配、格式
      锁定、外壳转义等）。我们的 Rust runtime 用自己的 typed files、内存数组与
      CLI 提供同类宿主能力；TeX 已有的宿主适配（`changes/tex.ch`）移植到
      `etex.web` 后即可通过 Tangle 与 web2rust compile。
-   - 除上面列出的兼容补充外，`changes/etex.ch` 基本是 `changes/tex.ch` 的
-     e-TeX 对应版本（33 个基础 hunk → 38 个 hunk；容量、溢出模块、两个
-     `expand` 保护、范围检查简化是净增/变化项）。banner 与 log banner 也改为
-     e-TeX 身份，并保留 e-TeX 的 `if eTeX_ex then ... 'entering extended mode'`。
+   - 现在 `changes/tex.ch` 有 37 个 hunk（原 33 个 + 共享容量、溢出模块与两个
+     `expand` 保护；声明/初始化并入已有 hunk），`changes/etex.ch` 有 38 个：
+     除 `[log banner]`（e-TeX 的日志身份与 `entering extended mode` 行）和
+     e-TeX 独有的 `[numexpr integer range]` 外，其余 hunk 与 `changes/tex.ch`
+     **逐字节相同**。`targets/etex/tests/differential.rs` 的 parity test 解析
+     两个文件的 `@x [tag] … @z` hunk 并强制此约束。
 
 > 注意：TL 安装的 `etex.exe`（Windows/Arch 上均为 pdfTeX 的包装/别名）不是
 > 纯 e-TeX。它的 `--version` 输出 pdfTeX，`--help` 是 pdftex 用法，还带
@@ -110,17 +118,21 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
 - `sources/etex.web`：由 TeX Live 2026 的 `tie.exe -m` 处理
   `sources/tex.web` 与 TL `texk/web2c/etexdir/etex.ch` 得到，保留全部上游
   e-TeX 版权与版本宏（`eTeX_version_string` 为 `-2.6`）。
-- `changes/etex.ch`（22,838 B / 575 行 / 38 hunk）：自写宿主适配，**不是**
-  TL 的 `etex.ch` 副本。它基于 `changes/tex.ch` 的 33 个宿主 hunk，并增加：
-  - `[string capacities]`：TL 默认 `max_strings=15000`、
-    `string_vacancies=75000`、`pool_size=200000`；
-  - `[input overflow module]`：e-TeX `pseudo_input` 的无 goto 溢出处理；
-  - `[expand depth enter/leave]`：从 TL `tex.ch` `[25.366]` 移植的
-    `expand_depth_count` 递归保护；
+- `changes/etex.ch`（22,252 B / 576 行 / 38 hunk）：自写宿主适配，**不是**
+  TL 的 `etex.ch` 副本。它含有 `changes/tex.ch`（20,489 B / 542 行 / 37 hunk）的
+  全部共享宿主 hunk（逐字节相同），另加：
+  - `[log banner]`：e-TeX 日志身份和 e-TeX 专有的 `if eTeX_ex then ...
+    'entering extended mode'` 行（终端 banner 仍由 host runtime 输出，hunk 与
+    TeX 相同）；
   - `[numexpr integer range]`：e-TeX 的范围检查
     `if (f>infinity)or(f<-infinity)` 中，32 位 `f > 2^31-1` 永远为假，Rust
     会对该比较发出 `unused_comparisons` 警告；只保留可触发（`min_integer`）的
     `f < -infinity` 一半，数值行为不变。
+- 共享部分（现同时进入 `changes/tex.ch`）包括：`[string capacities]`（TL 默认
+  `max_strings=15000`、`string_vacancies=75000`、`pool_size=200000`）；
+  `[input overflow module]`；`[print offsets]`/`[interaction]` 中的
+  `expand_depth`/`expand_depth_count` 声明与初始化，以及
+  `[expand depth enter/leave]`（从 TL `tex.ch` `[25.366]` 移植的递归保护）。
 - 其他 hunk 是已有的终端宽度、错误上下文宽度、`jump_out`、`\dump`/格式身份、
   `-halt-on-error`、相对文件名 `./` 显示、banner/log 身份等宿主适配在
   e-TeX 源码上的对应调整。
@@ -130,6 +142,16 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   增加 `clippy::single_match`（e-TeX 的 `scan_glue` 生成单分支 `case`，属于
   Pascal→Rust 的字面 lowering 风格）；七个 checked-in target 都已重新生成，
   其余六个生成产物各只多这一行 allow。
+- **共享适配也更新了 raw TeX target**：`changes/tex.ch` 新增共享容量、溢出
+  模块和 `expand_depth` 保护后，`build/tex.p` 变为 358,696 B（SHA-256
+  `d3ca8bd8…`）、`build/tex.pool` 25,928 B（`578a3563…`）、
+  `targets/tex/src/tex.rs` 1,841,553 B（`902717e5…`）；pool 增大的原因之一是
+  新增字符串 `"expansion depth"` 使字符串池编号后移。TL 2026 `tangle.exe`
+  对 `tex.web + changes/tex.ch` 的输出与 Rust TANGLE 仍逐字节相同。
+  `cargo test -p tex` 的 6 个测试全部通过（mini/plain/TRIP/CLI/终端宽度），
+  `hello.dvi` 216 B 与 `trip.dvi` 等行为不变。e-TeX 侧的 `etex.p`/`etex.pool`/
+  `etex.rs`/`etex_pool.rs` 产物与本轮之前逐字节相同（共享 hunk 原本已在
+  `changes/etex.ch` 中，只是现改为与 `changes/tex.ch` 同文）。
 
 ### Runtime：CLI、banner、内嵌 pool
 
@@ -186,7 +208,7 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   32,613 行，SHA-256 `487c262c84a184162bce7d3e4aa48dfaf4a87c586a0878b6c1f610653b1e9326`；
   无警告。生成时 `etex.pool` 同时写入 runtime 的 `etex_pool.rs`。
 
-### 自带测试（`cargo test -p etex`，3 个）
+### 自带测试（`cargo test -p etex`，5 个）
 
 1. `cli_identifies_etex_and_keeps_tex_usage_shape`
    - `--version`：exit 0，`e-TeX 3.141592653-2.6 (web2rust)` / `Knuth's e-TeX`；
@@ -249,6 +271,12 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
      日期、`Memory usage...` 行、字符串/内存/字体/断词/栈统计行。完整
      transcript 的其他内容（包括故意错误消息、show/trace 输出、e-TRIP 的
      `\message`、e-TeX 功能结果）不屏蔽。
+5. `shared_host_hunks_match_between_tex_ch_and_etex_ch`
+   - 从两个 change file 解析 `@x [tag] … @z` hunk；除 `[log banner]` 外，
+     `changes/tex.ch` 的每个 hunk 必须与 `changes/etex.ch` 同 tag 的 hunk
+     逐字节一致；`changes/etex.ch` 只允许额外有 `[numexpr integer range]`。
+   - 这把“共享适配只维护一份语义、两个文件保持一致”变成自动回归，
+     防止以后只改其中一个。
 
 ### 手工验证记录
 
@@ -268,18 +296,21 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   逐字节相同。
 - `--version`/`--help` 与无参数行为见测试；`cargo clippy
   --workspace --all-targets -- -D warnings` 无警告；`cargo test --workspace`
-  **87 个测试全部通过**（原有 83 个 + e-TeX 4 个）。WSL/Arch 上
-  `CARGO_TARGET_DIR=target/linux-wsl cargo test -p etex` 也 4/4 通过，plain
+  **88 个测试全部通过**（原有 83 个 + e-TeX 5 个）。WSL/Arch 上
+  `CARGO_TARGET_DIR=target/linux-wsl cargo test -p etex` 也 5/5 通过，plain
   测试实际加载 `/usr/share/texmf-dist/fonts/tfm` 下的 TFM，hello DVI 与参考
-  逐字节一致。`cargo test -p etex --release` 也 4/4 通过（走 release 的
+  逐字节一致。`cargo test -p etex --release` 也 5/5 通过（走 release 的
   `--unchecked-index` 路径）。
 
 ### 全量再生成
 
-`pwsh -File scripts/regenerate-all.ps1` 依次运行七个脚本成功；`git diff --stat`
-显示另有六个原有生成目标的生成源各增加一行 `clippy::single_match` allow，
-无其他变化。`scripts/regenerate-etex.ps1` 分别用 Rust TANGLE 和
-`-Tangle C:\texlive\2026\bin\windows\tangle.exe` 运行，产物相同。
+`pwsh -File scripts/regenerate-all.ps1` 依次运行七个脚本成功；上一轮加入
+`clippy::single_match` allow 时六个原有生成目标各只多一行。本轮把共享适配
+加入 `changes/tex.ch` 后，`regenerate-tex.ps1` 更新了 TeX 的 `.p`/`.pool`/
+`.ast`/`.rs` 和 `tex_pool.rs`，e-TeX 侧产物不变。`scripts/regenerate-etex.ps1`
+分别用 Rust TANGLE 和 `-Tangle C:\texlive\2026\bin\windows\tangle.exe` 运行，
+产物相同；更新后的 `tex.web + changes/tex.ch` 也用 TL `tangle.exe` 交叉验证为
+与 Rust TANGLE 逐字节相同。
 
 ## 已知限制与有意差异
 

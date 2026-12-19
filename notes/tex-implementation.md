@@ -4,6 +4,17 @@
 以及对照 TeX Live 2026 `tex.exe` 的验证结果。参考探测与 Pascal 子集分析见
 [`tex-reference.md`](tex-reference.md)、[`tex-pascal-subset.md`](tex-pascal-subset.md)。
 
+> **2026-12 e-TeX 里程碑更新**：`changes/tex.ch` 现有 37 个 hunk，新增了与
+> e-TeX 共享的 TL `tex.ch` 宿主适配——默认字符串池容量
+> `max_strings=15000`/`string_vacancies=75000`/`pool_size=200000`、
+> `expand_depth=10000` 递归深度保护、以及 goto-free 的输入缓冲溢出模块。
+> 因此 `build/tex.p` 为 358,696 B、`build/tex.pool` 为 25,928 B、
+> `targets/tex/src/tex.rs` 为 1,841,553 B（SHA-256 `902717e5…`）；
+> `cargo test -p tex` 的 6 个测试全部通过，`hello.dvi`/`trip.dvi` 行为不变。
+> 本文下面关于旧哈希、文件大小和“33 个 hunk / 未提高字符串容量”的记载保留为
+> 当时里程碑的记录；当前细节见 [`etex-implementation.md`](etex-implementation.md)
+> 与仓库 `README.md`。
+
 ## 结果概览
 
 - raw `sources/tex.web`（1,031,999 B，SHA-256 `c62ab513…`）经 Rust TANGLE +

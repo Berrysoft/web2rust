@@ -45,6 +45,31 @@
 @!max_print_line=72; {width of longest text lines output; should be at least 60}
 @z
 
+% TL/Web2C default string-pool capacities.  TeX Live's tex.ch raises these
+% from raw TeX's 3000/8000/32000 for user macros, font names and messages;
+% e-TeX needs the same headroom for its own strings (and its pool does not
+% fit the raw limits).  Both changes/tex.ch and changes/etex.ch share these
+% values and the expansion-depth guard below.
+@x [string capacities] Use TL's default pool and string capacities.
+@!max_strings=3000; {maximum number of strings; must not exceed |max_halfword|}
+@!string_vacancies=8000; {the minimum number of characters that should be
+  available for the user's control sequences and font names,
+  after \TeX's own error messages are stored}
+@!pool_size=32000; {maximum number of characters in strings, including all
+  error messages and help texts, and the names of all fonts and
+  control sequences; must exceed |string_vacancies| by the total
+  length of \TeX's own strings, which is currently about 23000}
+@y
+@!max_strings=15000; {maximum number of strings; must not exceed |max_halfword|}
+@!string_vacancies=75000; {the minimum number of characters that should be
+  available for the user's control sequences and font names,
+  after \TeX's own error messages are stored}
+@!pool_size=200000; {maximum number of characters in strings, including all
+  error messages and help texts, and the names of all fonts and
+  control sequences; must exceed |string_vacancies| by the total
+  length of \TeX's own strings, which is currently about 23000}
+@z
+
 % TL H194 analog: the reference binary uses the larger trie op table;
 % TRIP's hyphenation statistics print this capacity.
 @x [trie_op_size] Use TL's trie op capacity.
@@ -106,6 +131,27 @@ else  begin last_nonblank:=first;
 end;
 @z
 
+% The shared overflow module must also be goto-free: e-TeX's pseudo_input
+% expands this same module, while our input_ln replacement above inlines it.
+@x [input overflow module] Buffer overflow without a non-local goto.
+if format_ident=0 then
+  begin write_ln(term_out,'Buffer size exceeded!'); goto final_end;
+@.Buffer size exceeded@>
+  end
+else begin cur_input.loc_field:=first; cur_input.limit_field:=last-1;
+  overflow("buffer size",buf_size);
+@:TeX capacity exceeded buffer size}{\quad buffer size@>
+  end
+@y
+if format_ident=0 then
+  begin write_ln(term_out,'Buffer size exceeded!');
+  close_files_and_terminate; halt(1);
+  end
+else begin cur_input.loc_field:=first; cur_input.limit_field:=last-1;
+  overflow("buffer size",buf_size);
+  end
+@z
+
 % TL [3.37]: terminate the EOF message with a newline.
 @x [terminal EOF] Newline after the terminal EOF message.
     write(term_out,'! End of file on the terminal... why?');
@@ -129,6 +175,8 @@ end;
 @!web2rust_term_width : integer; {columns available on the real terminal}
 @!web2rust_error_line : integer; {runtime width for error context lines}
 @!web2rust_half_error_line : integer; {runtime width for the first context line}
+@!expand_depth : integer; {limits recursive calls to the |expand| procedure}
+@!expand_depth_count : integer; {current recursion depth of |expand|}
 @z
 
 @x [trick buffer] Reserve up to 255 columns for runtime error context.
@@ -224,6 +272,7 @@ update_terminal;
 @ @<Set init...@>=interaction:=error_stop_mode;
 @y
 @ @<Set init...@>=interaction:=host_option_int('tex_interaction');
+expand_depth:=10000; expand_depth_count:=0;
 @z
 
 % H047/H306 analog: jump_out had the only non-local goto to end_of_TEX.
@@ -321,6 +370,25 @@ if m+n<=web2rust_error_line then p:=first_count+m
 else p:=first_count+(web2rust_error_line-n-3);
 for q:=first_count to p-1 do print_char(trick_buf[q mod web2rust_error_line]);
 if m+n>web2rust_error_line then print("...")
+@z
+
+% TL expansion depth guard (from Web2C tex.ch [25.366]).  The globals are
+% declared in [print offsets] and initialized in [interaction] above; e-TeX's
+% scan_expr also counts against these same globals.
+@x [expand depth enter] Limit recursive calls to expand.
+begin cv_backup:=cur_val; cvl_backup:=cur_val_level; radix_backup:=radix;
+@y
+begin
+incr(expand_depth_count);
+if expand_depth_count>=expand_depth then overflow("expansion depth",expand_depth);
+cv_backup:=cur_val; cvl_backup:=cur_val_level; radix_backup:=radix;
+@z
+
+@x [expand depth leave] Leave the expansion depth guard.
+cur_order:=co_backup; link(backup_head):=backup_backup;
+@y
+cur_order:=co_backup; link(backup_head):=backup_backup;
+decr(expand_depth_count);
 @z
 
 % TL filename display: input files in the current directory are shown as

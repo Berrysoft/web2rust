@@ -10,6 +10,7 @@
 //! that e-TeX's `hello.dvi` is byte-identical to the TeX Live TeX reference
 //! capture.  It is skipped when Computer Modern TFMs are not installed.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -159,6 +160,64 @@ fn assert_etrip_log_equal(label: &str, actual: &str, expected: &str) {
         expected_lines.get(first_diff),
         actual_lines.get(first_diff),
     );
+}
+
+/// Split a Tangle change file into its `@x [tag] ... @z` hunks, keyed by tag.
+fn change_hunks(source: &str) -> BTreeMap<String, String> {
+    let mut hunks = BTreeMap::new();
+    let mut current: Option<(String, String)> = None;
+    for line in source.lines() {
+        if let Some((_, body)) = current.as_mut() {
+            body.push_str(line);
+            body.push('\n');
+            if line == "@z" {
+                let (tag, body) = current.take().expect("current hunk");
+                hunks.insert(tag, body);
+            }
+        } else if let Some(rest) = line.strip_prefix("@x [") {
+            let tag = rest
+                .split_once(']')
+                .expect("change hunk tag is closed")
+                .0
+                .to_owned();
+            current = Some((tag, format!("{line}\n")));
+        }
+    }
+    assert!(current.is_none(), "unterminated change hunk");
+    hunks
+}
+
+#[test]
+fn shared_host_hunks_match_between_tex_ch_and_etex_ch() {
+    let root = repo_root();
+    let tex = fs::read_to_string(root.join("changes").join("tex.ch")).expect("read tex.ch");
+    let etex = fs::read_to_string(root.join("changes").join("etex.ch")).expect("read etex.ch");
+    let tex_hunks = change_hunks(&tex);
+    let etex_hunks = change_hunks(&etex);
+    assert!(!tex_hunks.is_empty());
+    let mut shared = 0usize;
+    for (tag, body) in &tex_hunks {
+        if tag == "log banner" {
+            // The e-TeX log adds `if eTeX_ex then ... 'entering extended mode'`
+            // lines around the identity and uses the e-TeX banner string.
+            assert!(etex_hunks.contains_key(tag));
+            continue;
+        }
+        assert_eq!(
+            etex_hunks.get(tag),
+            Some(body),
+            "change hunk `{tag}` is shared between TeX and e-TeX and must stay \
+             byte-identical in changes/tex.ch and changes/etex.ch"
+        );
+        shared += 1;
+    }
+    let etex_only: Vec<&str> = etex_hunks
+        .keys()
+        .filter(|tag| !tex_hunks.contains_key(*tag))
+        .map(String::as_str)
+        .collect();
+    assert_eq!(etex_only, ["numexpr integer range"]);
+    assert_eq!(shared + 2, etex_hunks.len());
 }
 
 fn tfm_available() -> bool {
