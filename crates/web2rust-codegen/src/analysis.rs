@@ -33,8 +33,9 @@ pub enum Type {
     Char,
     Boolean,
     /// A fixed-size array with a lower bound and a zero-based length.
-    /// Generated Rust uses a boxed slice `Box<[T]>` so large tables do not
-    /// live on the stack while element access uses a direct slice pointer.
+    /// Generated Rust uses `Box<[T]>` for tables/buffers so large data does not
+    /// live in `ProgramState`; tiny scalar arrays (the line-breaking width and
+    /// demerit arrays) are emitted inline as `[T; N]`.
     Array {
         base: i64,
         len: usize,

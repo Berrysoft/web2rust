@@ -179,6 +179,23 @@ end."#;
 }
 
 #[test]
+fn tiny_scalar_arrays_are_inlined_in_program_state() {
+    let source = br#"program P(output);
+var
+  small: array[1..6] of integer;
+  large: array[1..8] of integer;
+begin
+  small[1] := 7;
+  large[1] := 9;
+  writeln(small[1], large[1]);
+end."#;
+    let generated = small_program(std::str::from_utf8(source).unwrap()).unwrap();
+    assert!(generated.contains("v_small: [i32; 6]"), "{generated}");
+    assert!(generated.contains("v_small: [0i32; 6]"), "{generated}");
+    assert!(generated.contains("v_large: Box<[i32]>"), "{generated}");
+}
+
+#[test]
 fn stderr_is_a_write_target_for_fatal_diagnostics() {
     // WEAVE's fatal_error macro writes its message to stderr.  `stderr` and
     // `output` are host-provided stream names, not declared Pascal variables.

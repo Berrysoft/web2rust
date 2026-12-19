@@ -170,6 +170,36 @@ impl<'a, 'p> Emitter<'a, 'p> {
             .map_err(|message| self.type_error(span, message))
     }
 
+    /// Tiny scalar arrays live directly inside `ProgramState` instead of a
+    /// separate `Box<[T]>` allocation.  This covers the line-breaking
+    /// width/demerit arrays (4–6 elements); larger scalar arrays stay boxed
+    /// because inlining them was measured to regress hot CFG functions.
+    fn inline_small_array(ty: &Type) -> Option<(&Type, usize)> {
+        let Type::Array { len, element, .. } = ty
+        else {
+            return None;
+        };
+        let scalar = matches!(
+            element.as_ref(),
+            Type::Integer
+                | Type::IntegerRange { .. }
+                | Type::Real
+                | Type::Char
+                | Type::Boolean
+        );
+        const MAX_INLINE_SCALAR_ARRAY: usize = 7;
+        (*len <= MAX_INLINE_SCALAR_ARRAY && scalar).then_some((element.as_ref(), *len))
+    }
+
+    fn state_field_type(&self, ty: &Type, span: Span) -> Result<String, Diagnostic> {
+        if let Some((element, len)) = Self::inline_small_array(ty) {
+            let element_ty = self.rust_type(element, span)?;
+            Ok(format!("[{element_ty}; {len}]"))
+        } else {
+            self.rust_type(ty, span)
+        }
+    }
+
     // ------------------------------------------------------------------
     // Program structure
     // ------------------------------------------------------------------
@@ -1006,7 +1036,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
     fn emit_state_struct(&mut self) -> Result<(), Diagnostic> {
         self.line(0, "struct ProgramState {");
         for global in &self.analysis.globals {
-            let ty = self.rust_type(&global.ty, global.span)?;
+            let ty = self.state_field_type(&global.ty, global.span)?;
             let field = Self::field_name(&global.name);
             self.line(1, &format!("{field}: {ty},"));
         }
@@ -1047,6 +1077,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
     }
 
     fn emit_initial_value(&mut self, global: &GlobalInfo) -> Result<String, Diagnostic> {
+        if let Some((element, len)) = Self::inline_small_array(&global.ty) {
+            let inner = self.default_value(element, global.span)?;
+            return Ok(format!("[{inner}; {len}]"));
+        }
         if global.ty.is_file() {
             if global.file_param.is_none() && self.analysis.target == TargetKind::Tex {
                 return Ok("runtime::TextFile::closed()".to_owned());
