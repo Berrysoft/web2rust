@@ -98,8 +98,11 @@ fn read_text(path: &Path) -> String {
 
 /// Mask only reference-volatile material in the e-TRIP transcript: the
 /// implementation identity/date banner, format dump date, and memory/string
-/// statistics (this port deliberately keeps compact static capacities, and
-/// the TeX Live capture ran with triptrap's small `texmf.cnf` values).
+/// statistics.  The test runs with the fixture's small `texmf.cnf`
+/// (`main_memory=3999`, `max_strings=3300`, `font_max=75`, ...), so the main
+/// memory, font-info and stack statistics agree with the reference; the
+/// string counts remain masked because this port's TANGLE pool carries the
+/// full raw help strings (985 bytes more than Web2C's pool).
 fn normalize_etrip_log(text: &str) -> String {
     let mut out = String::new();
     for line in text.lines() {
@@ -483,7 +486,7 @@ fn etrip_matches_tex_reference_apart_from_banner_dates_and_memory_statistics() {
     const ETHASH: &str = "etrip-differential";
     let dir = scratch(ETHASH);
     let etrip = fixtures().join("etex").join("etrip");
-    for name in ["etrip.tex", "etrip.tfm", "etrip2.in"] {
+    for name in ["etrip.tex", "etrip.tfm", "etrip2.in", "texmf.cnf"] {
         fs::copy(etrip.join(name), dir.join(name)).expect("copy e-TRIP fixture");
     }
     let tfm_dir = dir.to_string_lossy().into_owned();
@@ -491,6 +494,10 @@ fn etrip_matches_tex_reference_apart_from_banner_dates_and_memory_statistics() {
         ("TEXFORMATS", "."),
         ("TEXFONTS", "."),
         ("TFMFONTS", "."),
+        // Small capacities from the e-TRIP fixture's texmf.cnf; the runtime
+        // resolves them before constructing ProgramState and initializes the
+        // Pascal capacity globals from the same values.
+        ("TEXMFCNF", "."),
         ("WEB2RUST_TEXMF_TFM", tfm_dir.as_str()),
     ];
 

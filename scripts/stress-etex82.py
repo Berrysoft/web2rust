@@ -110,12 +110,29 @@ def parse_memory_stats(log: str) -> list[str]:
     return stats
 
 
+def mask_dvi_comment_timestamp(dvi: bytes) -> bytes:
+    """Replace ASCII digits in the DVI preamble comment (normally the date)."""
+    if len(dvi) < 15:
+        return dvi
+    masked = bytearray(dvi)
+    comment_length = int.from_bytes(masked[13:15], "big")
+    for index in range(15, min(15 + comment_length, len(masked))):
+        if 48 <= masked[index] <= 57:
+            masked[index] = 48
+    return bytes(masked)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--etex", default=str(default_binary("etex")))
     parser.add_argument("--tex", default=str(default_binary("tex")))
     parser.add_argument("--weave", default=str(default_binary("weave")))
     parser.add_argument("--webmac", default=None)
+    parser.add_argument(
+        "--tl-tex-dvi",
+        default=None,
+        help="optional TeX Live TeX DVI reference; compares ignoring the DVI comment timestamp",
+    )
     parser.add_argument("--work-dir", default=None, help="keep working tree at this path")
     parser.add_argument("--json", default=None, help="optional JSON summary output")
     args = parser.parse_args()
@@ -220,10 +237,25 @@ def main() -> int:
             "etex_stats_seconds": stats_time,
             "memory_stats": stats,
         }
+        if args.tl_tex_dvi:
+            tl_dvi_path = Path(args.tl_tex_dvi).resolve()
+            tl_dvi = tl_dvi_path.read_bytes()
+            identical = mask_dvi_comment_timestamp(etex_dvi) == mask_dvi_comment_timestamp(tl_dvi)
+            summary["tl_tex_dvi"] = str(tl_dvi_path)
+            summary["tl_tex_dvi_bytes"] = len(tl_dvi)
+            summary["tl_dvi_identical_except_comment_timestamp"] = identical
+            if not identical:
+                raise SystemExit(
+                    "DVI differs from the TeX Live reference beyond the preamble timestamp comment"
+                )
         print(f"source tex.tex: {summary['source_tex_sha256']}")
         print(f"e-TeX: {etex_pages} pages, {etex_bytes} bytes, {etex_time:.3f} s (build plain.fmt {build_etex_time:.3f} s)")
         print(f"TeX:   {tex_pages} pages, {tex_bytes} bytes, {tex_time:.3f} s (build tex.fmt {build_tex_time:.3f} s)")
         print("DVI byte-identical to Rust TeX: yes")
+        if args.tl_tex_dvi:
+            print(
+                f"TeX Live DVI: {len(tl_dvi)} bytes, identical except the preamble timestamp comment: yes"
+            )
         print("transcripts/stdout identical after e-TeX banner + 'entering extended mode': yes")
         print(f"errors: 0, Overfull \\hbox warnings: {overfull}")
         print("e-TeX capacity usage:")

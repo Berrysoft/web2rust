@@ -1133,6 +1133,23 @@ impl<'a, 'p> Emitter<'a, 'p> {
     }
 
     fn emit_initial_value(&mut self, global: &GlobalInfo) -> Result<String, Diagnostic> {
+        if let Type::DynamicArray {
+            base,
+            key,
+            default_hi,
+            offset,
+            element,
+        } = &global.ty
+        {
+            let inner = self.default_value(element, global.span)?;
+            let capacity = format!("host.capacity({}, {default_hi}i32)", rust_string(key));
+            let len = format!(
+                "((({capacity}) as i64) + ({offset}i64) - ({base}i64) + 1).max(1) as usize"
+            );
+            return Ok(format!(
+                "vec![{inner}; {len}].into_boxed_slice()"
+            ));
+        }
         if let Some((element, len)) = Self::inline_small_array(&global.ty) {
             let inner = self.default_value(element, global.span)?;
             return Ok(format!("[{inner}; {len}]"));
@@ -2312,6 +2329,9 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     let (base, element) = match &place.ty {
                         Type::Array {
                             base, element, ..
+                        }
+                        | Type::DynamicArray {
+                            base, element, ..
                         } => (*base, (**element).clone()),
                         other => {
                             return Err(self.type_error(
@@ -2527,6 +2547,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 .find(|info| &info.name == name)
                 .map(|info| info.size)?,
             Type::Array { len, element, .. } => len * self.type_byte_width(element)?,
+            Type::DynamicArray { .. } => return None,
             Type::File(_) => return None,
         })
     }
@@ -3293,6 +3314,36 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     return Err(self.type_error(span, "`host_terminal_width` expects no arguments"));
                 }
                 Ok(Some(("host.terminal_width()".to_owned(), Type::Integer)))
+            }
+            "host_capacity" | "hostcapacity" => {
+                value_args(args)?;
+                if args.len() != 2 {
+                    return Err(self.type_error(
+                        span,
+                        "`host_capacity` expects a capacity name and an integer default",
+                    ));
+                }
+                let name = match &args[0].value.kind {
+                    ExprKind::String(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+                    ExprKind::Char(byte) => String::from_utf8(vec![*byte]).unwrap(),
+                    _ => {
+                        return Err(self.type_error(
+                            args[0].value.span,
+                            "`host_capacity` expects a string literal capacity name",
+                        ));
+                    }
+                };
+                let (default_code, default_ty) = self.emit_expr(&args[1].value)?;
+                if !default_ty.is_integer() {
+                    return Err(self.type_error(
+                        args[1].span,
+                        "`host_capacity` default must be an integer",
+                    ));
+                }
+                Ok(Some((
+                    format!("host.capacity({}, {default_code})", rust_string(&name)),
+                    Type::Integer,
+                )))
             }
             _ if builtin_function_names().contains(&callee) => Err(self.type_error(
                 span,

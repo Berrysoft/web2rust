@@ -1,0 +1,18 @@
+% Small runtime capacities for e-TRIP, modeled on TeX Live's
+% etexdir/etrip/texmf.cnf.  These values exercise web2rust's runtime
+% capacity configuration on the same constrained memory budget as the
+% reference e-TRIP run (main_memory=3999).
+%
+% Our TANGLE-generated string pool is larger than Web2C's (it still carries
+% Knuth's full help strings), so pool_size must be at least 25283 + 8000.
+main_memory = 3999
+max_strings = 3300
+pool_size = 40000
+string_vacancies = 8000
+font_mem_size = 20000
+font_max = 75
+stack_size = 200
+nest_size = 40
+buf_size = 500
+save_size = 600
+dvi_buf_size = 800

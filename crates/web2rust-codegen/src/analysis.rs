@@ -8,7 +8,7 @@
 //! constructs produce source-located diagnostics rather than being silently
 //! miscompiled.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use web2rust_pascal::{
     BinaryOp, Block, ConstDecl, Diagnostic, Expr, ExprKind, FieldDecl, Program, RoutineDecl, Span,
@@ -39,6 +39,17 @@ pub enum Type {
     Array {
         base: i64,
         len: usize,
+        element: Box<Type>,
+    },
+    /// A program-global array whose high bound is a runtime capacity, written
+    /// as `array[base..host_capacity('name', default) ± offset] of element`.
+    /// The initial Rust storage is allocated from the configured capacity;
+    /// locals, record fields and parameters cannot hold runtime-sized arrays.
+    DynamicArray {
+        base: i64,
+        key: String,
+        default_hi: i64,
+        offset: i64,
         element: Box<Type>,
     },
     /// A record type.  `name` is the generated Rust struct name.
@@ -108,7 +119,7 @@ impl Type {
             Type::Integer | Type::IntegerRange { .. } | Type::Real | Type::Char | Type::Boolean => {
                 true
             }
-            Type::Array { .. } => false,
+            Type::Array { .. } | Type::DynamicArray { .. } => false,
             Type::Record { fields, .. } => fields.iter().all(|field| field.ty.is_copy()),
             Type::VariantRecord { .. } => false,
             Type::File(_) => false,
@@ -122,7 +133,7 @@ impl Type {
             Type::Real => Ok("f64".to_owned()),
             Type::Char => Ok("u8".to_owned()),
             Type::Boolean => Ok("bool".to_owned()),
-            Type::Array { element, .. } => {
+            Type::Array { element, .. } | Type::DynamicArray { element, .. } => {
                 let element = element.rust_type()?;
                 Ok(format!("Box<[{element}]>"))
             }
@@ -148,6 +159,9 @@ impl Type {
                 let inner = element.default_value()?;
                 Ok(format!("vec![{inner}; {len}].into_boxed_slice()"))
             }
+            Type::DynamicArray { .. } => Err(
+                "runtime-sized arrays are only supported as program globals".to_owned(),
+            ),
             Type::Record { name, fields } => {
                 let mut text = format!("{name} {{");
                 for field in fields {
@@ -173,6 +187,16 @@ impl Type {
             Type::Array { len, element, .. } => {
                 format!("array of {len} x {}", element.describe())
             }
+            Type::DynamicArray {
+                key,
+                default_hi,
+                offset,
+                element,
+                ..
+            } => format!(
+                "runtime-sized array of {} (capacity {key}, default {default_hi}{offset:+})",
+                element.describe()
+            ),
             Type::Record { name, .. } => format!("record {name}"),
             Type::VariantRecord { name } => format!("variant record {name}"),
             Type::File(element) => format!("file of {}", element.describe()),
@@ -184,6 +208,7 @@ impl Type {
         match self {
             Type::File(_) => false,
             Type::Array { element, .. } => element.is_storable(),
+            Type::DynamicArray { .. } => false,
             Type::Record { fields, .. } => fields.iter().all(|field| field.ty.is_storable()),
             Type::VariantRecord { .. } => true,
             _ => true,
@@ -197,6 +222,7 @@ impl Type {
             Type::Array { element, .. } => {
                 matches!(element.as_ref(), Type::File(_)) || element.is_storable()
             }
+            Type::DynamicArray { element, .. } => element.is_storable(),
             _ => self.is_storable(),
         }
     }
@@ -225,6 +251,10 @@ pub fn compatible(expected: &Type, actual: &Type) -> bool {
                 ..
             },
         ) => ll == rl && compatible(le, re),
+        (
+            Type::DynamicArray { element: le, .. },
+            Type::DynamicArray { element: re, .. },
+        ) => compatible(le, re),
         (Type::File(le), Type::File(re)) => compatible(le, re),
         _ => false,
     }
@@ -383,6 +413,7 @@ pub struct TypeEnv<'a> {
     decls: HashMap<String, &'a TypeSpec>,
     resolved: HashMap<String, Type>,
     constants: &'a Constants,
+    variable_names: HashSet<String>,
     next_record: usize,
     variant_records: Vec<VariantRecordInfo>,
 }
@@ -402,6 +433,11 @@ impl<'a> TypeEnv<'a> {
             decls,
             resolved: HashMap::new(),
             constants,
+            variable_names: block
+                .var_decls
+                .iter()
+                .flat_map(|decl| decl.names.iter().map(|name| name.name.clone()))
+                .collect(),
             next_record: 0,
             variant_records: Vec::new(),
         };
@@ -463,8 +499,21 @@ impl<'a> TypeEnv<'a> {
         match &spec.kind {
             TypeKind::Named(ident) => self.resolve_named(&ident.name, ident.span, stack, suggested),
             TypeKind::Subrange { low, high } => {
-                let lo = self.const_eval(low)?;
-                let hi = self.const_eval(high)?;
+                let (lo, hi) = match (self.const_eval(low), self.const_eval(high)) {
+                    (Ok(lo), Ok(hi)) => (lo, hi),
+                    // Local variables and named types may use a runtime
+                    // capacity variable as a subrange bound (for example
+                    // `k: 0..buf_size`).  Such subranges are represented as
+                    // ordinary 32-bit integers; the compiler does not emit
+                    // range checks for subranges anyway.  Unknown identifiers
+                    // still produce the original constant-expression error.
+                    (Err(_), _) | (_, Err(_))
+                        if self.is_runtime_bound(low) && self.is_runtime_bound(high) =>
+                    {
+                        return Ok(Type::Integer);
+                    }
+                    (low_result, high_result) => (low_result?, high_result?),
+                };
                 if lo > hi {
                     return Err(Diagnostic::new(
                         format!("subrange lower bound {lo} exceeds upper bound {hi}"),
@@ -480,6 +529,36 @@ impl<'a> TypeEnv<'a> {
                 Ok(Type::IntegerRange { lo, hi })
             }
             TypeKind::Array { index, element } => {
+                // Runtime-sized global arrays: `array[base..
+                // host_capacity('key', default) ± offset] of T`.
+                if let TypeKind::Subrange { low, high } = &index.kind {
+                    let base = self.const_eval(low)?;
+                    if let Some((key, default_hi, offset)) = self.extract_dynamic_bound(high) {
+                        let default_high = default_hi.checked_add(offset).ok_or_else(|| {
+                            Diagnostic::new("runtime array bound overflow", index.span)
+                        })?;
+                        if default_high < base {
+                            return Err(Diagnostic::new(
+                                "runtime array default upper bound is below its lower bound",
+                                index.span,
+                            ));
+                        }
+                        let element = self.resolve_spec_inner(element, stack, None)?;
+                        if !element.is_storable() && !element.is_file() {
+                            return Err(Diagnostic::new(
+                                "arrays of records containing files are not supported",
+                                spec.span,
+                            ));
+                        }
+                        return Ok(Type::DynamicArray {
+                            base,
+                            key,
+                            default_hi,
+                            offset,
+                            element: Box::new(element),
+                        });
+                    }
+                }
                 let index_ty = self.resolve_spec_inner(index, stack, None)?;
                 let (lo, hi) = match &index_ty {
                     Type::Char => (0i64, 255i64),
@@ -788,6 +867,12 @@ impl<'a> TypeEnv<'a> {
                     )
                 })?,
             Type::Array { len, element, .. } => len * self.type_byte_width(element, span)?,
+            Type::DynamicArray { .. } => {
+                return Err(Diagnostic::new(
+                    "runtime-sized arrays cannot be stored in fixed-layout records",
+                    span,
+                ));
+            }
             Type::File(_) => {
                 return Err(Diagnostic::new(
                     "files cannot be stored inside variant records",
@@ -807,6 +892,71 @@ impl<'a> TypeEnv<'a> {
         // cheap for the small constant sets Tangle emits.
         let mut stack = Vec::new();
         constants.eval(expr, &mut stack)
+    }
+
+    /// Recognise `host_capacity('key', default)` plus optional integer
+    /// offsets (`+ n` / `- n`) in a runtime array's upper bound.
+    fn extract_dynamic_bound(&self, expr: &Expr) -> Option<(String, i64, i64)> {
+        match &expr.kind {
+            ExprKind::Call { name, args }
+                if matches!(name.name.as_str(), "host_capacity" | "hostcapacity")
+                    && args.len() == 2 =>
+            {
+                let key = match &args[0].value.kind {
+                    ExprKind::String(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+                    ExprKind::Char(byte) => String::from_utf8(vec![*byte]).ok()?,
+                    _ => return None,
+                };
+                let default_hi = self.const_eval(&args[1].value).ok()?;
+                Some((key, default_hi, 0))
+            }
+            ExprKind::Binary { op, left, right } => match op {
+                BinaryOp::Sub => {
+                    let (key, default_hi, offset) = self.extract_dynamic_bound(left)?;
+                    let delta = self.const_eval(right).ok()?;
+                    Some((key, default_hi, offset.checked_sub(delta)?))
+                }
+                BinaryOp::Add => {
+                    if let Some((key, default_hi, offset)) =
+                        self.extract_dynamic_bound(left)
+                    {
+                        let delta = self.const_eval(right).ok()?;
+                        Some((key, default_hi, offset.checked_add(delta)?))
+                    } else {
+                        let (key, default_hi, offset) =
+                            self.extract_dynamic_bound(right)?;
+                        let delta = self.const_eval(left).ok()?;
+                        Some((key, default_hi, offset.checked_add(delta)?))
+                    }
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn is_runtime_bound(&self, expr: &Expr) -> bool {
+        match &expr.kind {
+            ExprKind::Integer(_) | ExprKind::Char(_) => true,
+            ExprKind::Designator(designator) if designator.selectors.is_empty() => {
+                self.variable_names.contains(&designator.name.name)
+            }
+            ExprKind::Unary { op, operand } => {
+                matches!(op, UnaryOp::Plus | UnaryOp::Minus) && self.is_runtime_bound(operand)
+            }
+            ExprKind::Binary { op, left, right } => {
+                matches!(
+                    op,
+                    BinaryOp::Add
+                        | BinaryOp::Sub
+                        | BinaryOp::Mul
+                        | BinaryOp::Div
+                        | BinaryOp::Mod
+                ) && self.is_runtime_bound(left)
+                    && self.is_runtime_bound(right)
+            }
+            _ => false,
+        }
     }
 }
 
@@ -905,6 +1055,8 @@ pub fn builtin_function_names() -> &'static [&'static str] {
         "erstat",
         "host_option_bool",
         "host_option_int",
+        "host_capacity",
+        "hostcapacity",
         "host_terminal_width",
         "hostterminalwidth",
         "host_tex_output_comment_byte",

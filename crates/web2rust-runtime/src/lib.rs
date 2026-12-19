@@ -13,6 +13,7 @@
 //! contains only what is properly supplied by its host.
 
 mod session;
+pub mod capacity;
 pub mod tex_pool;
 pub mod etex_pool;
 mod text_file;

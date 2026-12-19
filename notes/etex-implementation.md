@@ -82,10 +82,12 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
    - e-TeX 的 `etex.pool` 有 27,884 B；raw `tex.web` 的
      `max_strings=3000, string_vacancies=8000, pool_size=32000` 在加载阶段触发
      `! You have to increase POOLSIZE.`。
-   - TL `tex.ch` 的默认值（`setup_bound_var`）是 `pool_size=200000`、
-     `string_vacancies=75000`、`max_strings=15000`。我们在 `changes/tex.ch` 的
-     `[string capacities]` 中采用这三个默认值，`changes/etex.ch` 保留相同副本；
-     目前是编译期常量，不是运行时配置。
+  - TL `tex.ch` 的默认值（`setup_bound_var`）是 `pool_size=200000`、
+    `string_vacancies=75000`、`max_strings=15000`。我们在 `changes/tex.ch` 的
+    `[string capacities]` 中采用这三个默认值，`changes/etex.ch` 保留相同副本；
+    当时是编译期常量；后续动态容量阶段已改成启动时从 `texmf.cnf`/环境变量
+    读取的运行时全局变量（数组也按该值分配），见
+    [`notes/dynamic-capacity.md`](dynamic-capacity.md)。
 3. **e-TeX 的 `pseudo_input` 复用了输入缓冲区溢出模块。**
    - raw TeX 里的 `<Report overflow of the input buffer, and abort>` 只被
      `input_ln` 使用；e-TeX 新增的 `pseudo_input` 也使用它。我们原先的 TeX 适配
@@ -304,10 +306,10 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   逐字节相同。
 - `--version`/`--help` 与无参数行为见测试；`cargo clippy
   --workspace --all-targets -- -D warnings` 无警告；`cargo test --workspace`
-  **89 个测试全部通过**（原有 83 个 + e-TeX 5 个 + 非局部 goto 诊断 1 个）。
-  WSL/Arch 上
-  `CARGO_TARGET_DIR=target/linux-wsl cargo test -p etex` 也 5/5 通过，plain
-  测试实际加载 `/usr/share/texmf-dist/fonts/tfm` 下的 TFM，hello DVI 与参考
+  **92 个测试全部通过**（在 e-TeX 阶段的 89 个基础上，动态容量阶段新增
+  codegen/runtime/TeX 各 1 个测试）。WSL/Arch 上 `cargo test -p tex -p etex`
+  12/12 通过（TeX 7、e-TeX 5）；plain 测试实际加载
+  `/usr/share/texmf-dist/fonts/tfm` 下的 TFM，hello DVI 与参考
   逐字节一致。`cargo test -p etex --release` 也 5/5 通过（走 release 的
   `--unchecked-index` 路径）。
 
@@ -315,34 +317,43 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
 
 `scripts/stress-etex82.py` 用 Rust WEAVE 从 `sources/tex.web` 生成完整
 `tex.tex`（1,621,316 B，SHA-256 `5022ea70…`），分别以 e-TeX extended-mode
-`plain.fmt` 和 Rust TeX `tex.fmt` 排版，并与 Rust TeX 逐字节比较：
+`plain.fmt` 和 Rust TeX `tex.fmt` 排版，并与 Rust TeX 及 TeX Live 参考比较。
 
-- e-TeX（release）：**536 页**、`tex.dvi` **2,833,704 B**，SHA-256
-  `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`；
-  排版约 0.318 s（构建 `plain.fmt` 约 0.058 s）。debug 版约 2.54 s，同样成功。
-  - 与当前 Rust TeX 生成的完整 `tex.dvi` **逐字节相同**（同 SHA-256）；
-    `tex.log` 的 204 行正文与 stdout 在去掉首行身份 banner 和 e-TeX 的
-    `entering extended mode` 行后完全相同。
+- e-TeX（release，动态容量默认值即 TL 默认值）：**536 页**、
+  `tex.dvi` **2,832,168 B**；排版约 0.26–0.32 s（构建 `plain.fmt` 约
+  0.036–0.058 s）。重生成的 Rust TeX 结果相同（同为 536 页、2,832,168 B）。
+  - 与 Rust TeX 生成的完整 `tex.dvi` **逐字节相同**；`tex.log` 正文与 stdout
+    在去掉首行身份 banner 和 e-TeX 的 `entering extended mode` 行后完全相同。
   - 退出码 0、stderr 空；无错误（`! ` 0 条），11 条 Overfull `\hbox`
     警告与 TeX 一致。
-  - 作为已知外部参照，TL 2026 TeX 的同一文档为 536 页、2,832,168 B
-    （SHA-256 `705cd609…`）；与 Rust DVI 的 1,536 B 差异仍来自
-    `dvi_buf_size=800` 与 TL 16,384 的等价的运动/压缩选择，页面内容一致。
-- 额外以 `\tracingstats=1\input tex` 得到结束时容量使用：
+  - 与 TL 2026 TeX 参考 `tex.dvi`（2,832,168 B，SHA-256 `705cd609…`）相比，
+    **除 DVI 前导 output comment 里的 9 个时间戳数字字节外逐字节相同**；
+    `scripts/stress-etex82.py --tl-tex-dvi <path>` 会自动验证这一点。
+    （在动态容量改动之前，`dvi_buf_size=800` 曾产生 2,833,704 B 的差异；
+    现在默认 16,384 与 TL 一致，尺寸与内容都对齐。）
+- 额外以 `\tracingstats=1\input tex` 得到结束时容量使用（默认配置）：
 
   ```
    95 strings out of 12912
    561 string characters out of 170524
-   25353 words of memory out of 30001
-   1078 multiletter control sequences out of 2100
-   15005 words of font info for 52 fonts, out of 20000 for 75
-   14 hyphenation exceptions out of 307
-   9i,8n,8p,122b,59s stack positions out of 200i,40n,60p,500b,600s
+   25353 words of memory out of 250000
+   1078 multiletter control sequences out of 15000
+   15005 words of font info for 52 fonts, out of 100000 for 255
+   14 hyphenation exceptions out of 659
+   9i,8n,8p,122b,59s stack positions out of 300i,50n,60p,3000b,4000s
   ```
 
-  **内存字 25,353/30,001（84.5%）、font_info 15,005/20,000（75.0%）、
-  多字母控制序列 1,078/2,100（51.3%）** 表明当前 raw 容量对完整 TeX82
-  文档已接近上限，这正是下一步动态/可配置容量要解决的问题。
+  这些默认值来自下一步的动态容量实现（`main_memory=250000`、
+  `font_mem_size=100000`、`font_max` 物理上限 255 等），使用率降到
+  内存 10.1%、font_info 15.0%、多字母控制序列 7.2%。
+- 用环境变量把容量压回接近旧 raw 上限：`WEB2RUST_CAP_MAIN_MEMORY=30000`、
+  `WEB2RUST_CAP_FONT_MEM_SIZE=16000`、`WEB2RUST_CAP_FONT_MAX=60`，
+  不重新编译即可构建/加载 format 并完成同一 536 页文档，结果仍为 536 页、
+  2,832,168 B、0 错误、同样 11 Overfull 警告，统计显示
+  `25353 words of memory out of 30000`、
+  `15005 words of font info for 52 fonts, out of 16000 for 60`。
+  这说明容量确实在运行时分配并生效，而不是把生成代码中的常量整体调大。
+  动态容量的实现、配置方式和限制见 [`notes/dynamic-capacity.md`](dynamic-capacity.md)。
 
 ### 全量再生成
 
@@ -364,22 +375,27 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   不是 Web2C 的 `.fmt`；不能与 TL `etex`/pdfTeX 或 Rust TeX 的 `.fmt` 互换。
   必须先用本目标的 `-ini` 构建 format。TL `etex` 的 `plain.fmt` 也不能直接
   加载到本目标。
-- **容量是紧凑的静态常量**：只把 TL 默认的字符串池/字符串数量（见上）放进
-  编译期常量；其余仍是 raw e-TeX 的小容量（`mem_max=30000`、`save_size=600`、
-  `nest_size=40`、`param_size=60`、`font_max=75`、`font_mem_size=20000`、
-  `dvi_buf_size=800`、`buf_size=500`、`trie_size=8000` 等）。小型/普通 plain
-  文档通过全部测试，但大型 e-TeX 文档可能遇到 capacity exceeded；没有实现
-  Web2C 的 `setup_bound_var`/动态内存增长，也不能用 `texmf.cnf` 调整这些容量。
+- **容量是启动时可配置的，不是运行中自动增长的**：主内存（`main_memory`）、
+  字符串池、字体表、`trie`、栈和缓冲区的数组长度由启动时的 `texmf.cnf`/
+  环境变量决定，并在同一次运行中固定；没有实现 Web2C 的 `extra_mem`/按需
+  `realloc` 或运行中扩容。`hash_size=15000`、`hyph_size=659` 是静态 TL 默认
+  值，`font_max` 受 quarterword 字体号限制最高 255（TL 的 500 需要改节点
+  存储布局）；详见 [`notes/dynamic-capacity.md`](dynamic-capacity.md)。
+  修改 `main_memory` 会改变 `mem_top`，必须重建 format；字符串/字体等
+  容量变小到放不下已有 format 时也会按 TeX 的 `bad_fmt`/capacity 规则拒绝。
 - **未移植 TeX Live 的外层宿主扩展**：kpathsea 仅使用现有 TeX runtime 的
-  有限搜索/回退；不支持完整 `texmf.cnf` 配置、shell escape、命令行
+  有限搜索/回退；`TEXMFCNF`/`WEB2RUST_TEXMF_CNF` 只解析整数容量赋值
+  （含 `name.program` 形式），不支持完整 `texmf.cnf` 的搜索路径/表达式、
+  shell escape、命令行
   `%&-line` 解析、mktex 自动生成格式等（与现有 TeX 目标的限制一致）。
 - **e-TeX 功能验证范围**：最小 format 验证了 extended mode 激活、`\eTeXversion`、
   `\numexpr`、`\detokenize`、`\unexpanded`、`\protected`；plain 构建验证了
   完整字体/断词/排版路径与 DVI 字节；**e-TRIP 两阶段**通过（见测试 4），
   对扩展原语、表达式、marks/groups、保存恢复、trace/show、错误恢复及
   e-TRIP 的故意错误路径做了整体验证。仍未覆盖的是 TL `etex` 包装层特有的
-  pdfTeX 扩展/选项（本目标有意不实现）以及未在 e-TRIP 中出现的极端容量
-  超限路径（紧凑静态容量，见上）。
+  pdfTeX 扩展/选项（本目标有意不实现）以及所有容量超限错误路径的穷举；
+  小容量 `main_memory=3999` 的 e-TRIP、`main_memory=3000` 的 TRIP 和
+  显式环境变量覆盖均已通过。
 - **`etex.ch` 里的 `\numexpr` 范围检查**做了上述安全简化；这是为 Rust 编译
   警告做的最小调整，不改变 32 位可表示整数的结果。
 - `--unchecked-index` 仍是显式 opt-in 的通用 codegen 选项（七个 checked-in

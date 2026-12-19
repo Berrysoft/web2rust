@@ -454,6 +454,58 @@ fn plain_build_and_hello_match_reference_dvi() {
 }
 
 #[test]
+fn runtime_capacity_environment_overrides_are_reported() {
+    if !tfm_available() {
+        eprintln!("skipping capacity override test: Computer Modern TFM files not installed");
+        return;
+    }
+    let dir = stage_fixture("plain");
+    let capacity_env = [
+        ("WEB2RUST_CAP_MAIN_MEMORY", "30000"),
+        ("WEB2RUST_CAP_FONT_MEM_SIZE", "16000"),
+        ("WEB2RUST_CAP_FONT_MAX", "60"),
+    ];
+    let build = run(
+        &dir,
+        &["-ini", "-interaction=nonstopmode", "tex.ini"],
+        None,
+        &capacity_env,
+    );
+    assert_eq!(
+        build.status(),
+        0,
+        "plain build with tight runtime capacities failed: {}",
+        build.stdout()
+    );
+    fs::write(
+        dir.join("capacity.tex"),
+        b"\\tracingstats=1\n\\bye\n",
+    )
+    .expect("write capacity test document");
+    let stats = run(
+        &dir,
+        &["-interaction=nonstopmode", "-fmt=tex", "capacity"],
+        None,
+        &capacity_env,
+    );
+    assert_eq!(
+        stats.status(),
+        0,
+        "capacity stats run failed: {}",
+        stats.stdout()
+    );
+    let log = read_text(&dir.join("capacity.log"));
+    assert!(
+        log.contains("words of memory out of 30000"),
+        "main_memory override was not reflected:\n{log}"
+    );
+    assert!(
+        log.contains("words of font info for 50 fonts, out of 16000 for 60"),
+        "font_mem_size/font_max overrides were not reflected:\n{log}"
+    );
+}
+
+#[test]
 fn trip_stage1_and_stage2_match_reference_behavior() {
     let dir = stage_fixture("trip");
     let reference = fixtures().join("cases").join("trip");

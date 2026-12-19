@@ -12,7 +12,7 @@ tex.tex  (1,621,316 B, SHA-256 5022ea70…)
    │  target/debug/tex.exe（Rust TeX，由同一份 tex.web 经 Tangle→Pascal→Rust 编译而来）
    │  加载本地 plain format（50 个 CM 字体）
    ▼
-tex.dvi  (2,833,704 B，536 页)
+tex.dvi  (2,833,704 B，536 页；旧 dvi_buf_size=800 下生成)
    │  TeX Live 2026 dvipdfmx（仅做 DVI→PDF 转换）
    ▼
 tex82.pdf  (2,206,843 B，536 页 A4，PDF 1.7)
@@ -20,6 +20,12 @@ tex82.pdf  (2,206,843 B，536 页 A4，PDF 1.7)
 
 没有使用 TeX Live 的 TeX 引擎来产生 DVI；TeX Live 只提供了 `webmac.tex` 宏包、
 Computer Modern TFM 指标（供 Rust TeX 加载）以及最后一步的 `dvipdfmx`。
+
+> **动态容量更新**：当前默认 `dvi_buf_size=16384`（TL 默认）下，同一份
+> `tex.tex` 生成的 `tex.dvi` 为 2,832,168 B、536 页，与 TL 参考仅差 preamble
+> output comment 的时间戳数字；这里保留的 `tex82.pdf` 是由旧的 2,833,704 B
+> DVI 转出的历史生成物，页面内容与校验结论不变。可用
+> `python scripts/stress-etex82.py --tl-tex-dvi <TL tex.dvi>` 复现当前结果。
 
 预览：[第 1 页](../out/tex-web/tex82-page-1.png)、[最后一页（目录）](../out/tex-web/tex82-page-536.png)。
 

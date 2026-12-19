@@ -129,6 +129,30 @@ fn unused_label_without_goto_is_accepted() {
 }
 
 #[test]
+fn runtime_capacity_arrays_are_allocated_from_the_host() {
+    let source = b"program P(output); var a: array[0..host_capacity('demo_size', 7)] of integer; begin a[3] := 1; writeln(a[3]) end.";
+    let program = parse(source).unwrap();
+    let generated = compile(&program, &CodegenOptions::default()).unwrap();
+    assert!(
+        generated.contains("host.capacity(\"demo_size\", 7i32)"),
+        "{generated}"
+    );
+    assert!(generated.contains("vec![0i32;"), "{generated}");
+
+    // A runtime-sized array is only legal as a program global; locals and
+    // fixed-layout records keep requiring static storage.
+    let local = b"program P(output); procedure Q; var a: array[0..host_capacity('x', 3)] of integer; begin end; begin Q end.";
+    let local = parse(local).unwrap();
+    let error = compile(&local, &CodegenOptions::default()).unwrap_err();
+    assert!(
+        error.message.contains("runtime-sized array")
+            && error.message.contains("are not supported"),
+        "message was: {}",
+        error.message
+    );
+}
+
+#[test]
 fn forward_declarations_support_mutual_recursion() {
     // WEAVE's outputPascal <-> makeoutput pair is mutually recursive and
     // uses a forward declaration.  Rust methods can be emitted in any order,

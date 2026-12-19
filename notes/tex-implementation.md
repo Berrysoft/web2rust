@@ -4,16 +4,18 @@
 以及对照 TeX Live 2026 `tex.exe` 的验证结果。参考探测与 Pascal 子集分析见
 [`tex-reference.md`](tex-reference.md)、[`tex-pascal-subset.md`](tex-pascal-subset.md)。
 
-> **2026-12 e-TeX 里程碑更新**：`changes/tex.ch` 现有 37 个 hunk，新增了与
-> e-TeX 共享的 TL `tex.ch` 宿主适配——默认字符串池容量
-> `max_strings=15000`/`string_vacancies=75000`/`pool_size=200000`、
-> `expand_depth=10000` 递归深度保护、以及 goto-free 的输入缓冲溢出模块。
-> 因此 `build/tex.p` 为 358,696 B、`build/tex.pool` 为 25,928 B、
-> `targets/tex/src/tex.rs` 为 1,841,553 B（SHA-256 `902717e5…`）；
-> `cargo test -p tex` 的 6 个测试全部通过，`hello.dvi`/`trip.dvi` 行为不变。
+> **2026-12 动态容量更新**：`changes/tex.ch` 现有 64 个 hunk。在 e-TeX 共享
+> 宿主适配之外，新增运行时容量配置：`main_memory=250000`、`max_strings=15000`、
+> `pool_size=200000`、`font_mem_size=100000`、`font_max`（≤255）、栈/trie/
+> `dvi_buf_size=16384` 等默认值对齐 TL，可由 `texmf.cnf`/`WEB2RUST_CAP_*`
+> 覆盖；29 位 halfword 支持更大的主内存。当前生成物为 `build/tex.p`
+> 361,485 B、`build/tex.pool` 25,928 B、`targets/tex/src/tex.rs` 1,854,205 B；
+> `cargo test -p tex` 的 7 个测试全部通过（新增环境变量容量覆盖测试）。
+> 大文档 DVI 现为 2,832,168 B，与 TL 仅差时间戳。详见
+> [`dynamic-capacity.md`](dynamic-capacity.md)。
 > 本文下面关于旧哈希、文件大小和“33 个 hunk / 未提高字符串容量”的记载保留为
 > 当时里程碑的记录；当前细节见 [`etex-implementation.md`](etex-implementation.md)
-> 与仓库 `README.md`。
+>、[`dynamic-capacity.md`](dynamic-capacity.md) 与仓库 `README.md`。
 
 ## 结果概览
 
@@ -319,6 +321,9 @@ PDF 的 `pdftotext` 文本共 29,520 行逐行相同；抽查第 1/50/300/536 �
 像素哈希完全一致。两份 DVI 的长度差来自运动优化：raw TeX 的
 `dvi_buf_size=800`，TL `texmf.cnf` 默认 `dvi_buf_size=16384`；更大缓冲区让优化器
 可将部分 `down3` 改写为等价的 `z3`。这是合法的 DVI 等价表示，不影响任何页面。
+动态容量改动后默认 `dvi_buf_size` 已采用 TL 的 16,384：现在完整 DVI 为
+2,832,168 B，除 preamble output comment 的 9 个时间戳数字字节外与 TL 参考
+逐字节相同（见 [`dynamic-capacity.md`](dynamic-capacity.md)）。
 复现步骤见 [`examples/tex-web/README.md`](../examples/tex-web/README.md)。
 
 ### Release profile 与耗时对比
@@ -359,11 +364,13 @@ release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；TL DVI 
 
 ## 与 TeX Live 2026 的已知差异
 
-1. **固定内存与容量**：编译器仍用 raw WEB 的 `mem_max=30000`、固定数组等；
-   TL/Web2C 用 `texmf.cnf` 动态配置（TRIP 配置 `main_memory=3000`、`mem_bot=1`）。
-   因此 TRIP 日志中的 `still untouched`、内存 words、字符串/多字母控制序列容量等
-   统计值不同（如 `1613` vs `28614`；`3556 words of memory out of 30001` vs
-   `2825 out of 3000`）；所有算法、盒子/页输出、DVI/文本内容相同。
+1. **内存与容量**：`main_memory`、字符串池、字体表、栈、trie、`dvi_buf_size`
+   等已实现启动时运行时配置（默认对齐 TL；TRIP 的 `main_memory.tex/.initex=3000`
+   已生效，当前 TRIP 末尾内存为 `2825 out of 3000`，字体/栈统计也与参考对齐）。
+   `hash_size=15000`、`hyph_size=659` 为静态 TL 默认；`font_max` 最高 255；
+   `mem_bot` 仍为 0（TRIP 的 `mem_bot.tex=1` 被忽略）；没有运行中自动扩容。
+   字符串计数/多字母 `15000+0` 与 `still untouched` 等统计仍与参考有差异。
+   见 [`dynamic-capacity.md`](dynamic-capacity.md)。
 2. **字符串统计**：编译期 change 引入了少量额外/缺少的池字符串，dump 时
    `1307 strings ...` vs TL `1356`（mini）、`1325` vs `1374`（TRIP stage 1）、
    stage 2 结束 `47 strings` vs `44`；不影响 TeX 行为或 DVI。
@@ -375,8 +382,9 @@ release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；TL DVI 
    （如 `tex.ini`/`mini.tex`）。`TEX.POOL` 已作为生成的 Rust 字节表内嵌在
    `crates/web2rust-runtime/src/tex_pool.rs`（也可由工作目录提供）；不再需要
    保留 ignored 的 `build/tex.pool`。
-5. **kpathsea 仅实现最小子集**：`TEXINPUTS/TEXFONTS/TEXFORMATS`、`TEXMFCNF`
-   文件本身未解析；不实现完整搜索路径/魔法配置/`-no-mktex` 的行为。TFM 用
+5. **kpathsea 仅实现最小子集**：`TEXINPUTS/TEXFONTS/TEXFORMATS`；`TEXMFCNF`/
+   `WEB2RUST_TEXMF_CNF` 只解析整数容量赋值（含 `name.program` 限定键），
+   不实现完整搜索路径/魔法配置/`-no-mktex` 的行为。TFM 用
    目录索引兜底；普通 `.tex` 输入需在 cwd 或上述环境路径。
 6. **CLI 只覆盖参考夹具涉及的选项**：支持 help/version（输出 web2rust 自己的
    简洁帮助与 `TeX 3.141592653 (web2rust)` / `web2rust 0.1.0` 版本行，不复制
@@ -390,15 +398,18 @@ release 版产出的 DVI 与 debug 版逐字节相同（2,833,704 B）；TL DVI 
 7. **错误/交互细节**：errorstop 提示、缺文件/坏输出目录的 TL 特化提示与 Web2C
    不完全一致；`-jobname`/`-output-directory` 只做实际文件重映射，不改变 TeX
    内部 jobname/消息中的路径。
-8. **change file 最小化原则**：`changes/tex.ch` 是本仓库自写的 33 个 hunk（其中 13 个是运行时终端/错误宽度支持），
-   不复制 TL 的 Web2C change file；因此不会得到 TL 的 C 实现细节、动态数组、
-   `write18`、源特殊文件、SyncTeX 等扩展。TeX 算法本体保持 Knuth 的 `tex.web`。
+8. **change file 最小化原则**：`changes/tex.ch` 是本仓库自写的 64 个 hunk
+   （含运行时容量、终端/错误宽度与 goto-free 适配），不复制 TL 的 Web2C
+   change file；因此没有 TL 的 C 实现细节、运行中自动内存扩容、`write18`、
+   源特殊文件、SyncTeX 等扩展。TeX 算法本体保持 Knuth 的 `tex.web`。
 9. **文件/换行**：`trip.tex` 的 `\write` 文本文件是 LF；DVI 二进制与参考一致；
    TL 的 `.log` 换行是 LF、stdout 是 CRLF，这里保持一致。
-10. **DVI 等价表示**：raw `dvi_buf_size=800` 与 TL 配置的 `dvi_buf_size=16384`
-    会让 DVI 运动优化选择不同的等价命令（`down3` vs `z3`），从而完整大文档的
-    DVI 字节长度/内容与 TL 不同，但页面文本、布局与渲染结果相同；小文档（hello、
-    trip）已逐字节验证一致（时间戳除外）。`fix_date_and_time` 在 raw 源中固定为
+10. **DVI 时间戳**：当前默认 `dvi_buf_size=16384` 与 TL 相同，完整大文档的
+    DVI 与 TL 参考只差 preamble output comment 的时间戳（9 个数字字节），
+    页面文本、布局与渲染结果相同；小文档（hello、trip）同样仅时间戳不同
+    （`-output-comment` 固定时逐字节相同）。旧记录中 raw `dvi_buf_size=800`
+    造成 `down3` vs `z3` 等价的 1,536 B 差异已不再是当前默认行为。
+    `fix_date_and_time` 在 raw 源中固定为
     1776.7.4 12:00，因此日志/PDF 元数据的日期与 TL 当前时间不同。
 11. **身份文案**：stdout/日志 banner 为
     `This is TeX, Version 3.141592653 (web2rust)`（INITEX 加 `(INITEX)`，生产模式

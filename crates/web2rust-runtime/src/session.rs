@@ -1235,6 +1235,16 @@ impl Session {
         }
     }
 
+    /// Runtime capacity from `texmf.cnf`/environment (see `capacity` module).
+    pub fn capacity(&self, name: &str, default: i32) -> i32 {
+        let program = self.tex.progname.as_deref().unwrap_or(if self.tex.etex {
+            "etex"
+        } else {
+            "tex"
+        });
+        crate::capacity::capacity_for(Some(program), name, default)
+    }
+
     pub fn option_real(&self, name: &str) -> f64 {
         match name.to_ascii_lowercase().as_str() {
             "dvitype_resolution" => self.dvitype.resolution,
