@@ -11611,13 +11611,9 @@ impl ProgramState {
     }
 
     fn fn_writedvi(&mut self, host: &mut runtime::Session, mut p_a: i32, mut p_b: i32) {
-        let mut l_k: i32 = 0i32;
-        let __for_start_2099: i32 = (p_a);
-        let __for_end_2100: i32 = (p_b);
-        l_k = __for_start_2099;
-        while (l_k) <= __for_end_2100 {
-            self.v_dvifile.write_char((self.v_dvibuf[(((l_k) as i64) - (0i64)) as usize]) as u8);
-            l_k = (l_k).wrapping_add(1);
+        let _ = host;
+        if p_a <= p_b {
+            self.v_dvifile.write_i32_bytes(&self.v_dvibuf[p_a as usize..=p_b as usize]);
         }
     }
 

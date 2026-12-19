@@ -1136,6 +1136,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
         let (params, return_type) = self.routine_signature(routine)?;
         let method = Self::method_name(&routine.decl.name.name);
         self.line(1, &format!("fn {method}({params}){return_type} {{"));
+        if self.emit_bulk_tex_dvi_write(routine) {
+            self.line(1, "}");
+            return Ok(());
+        }
         for local in &routine.locals {
             let name = Self::local_name(&local.name);
             let ty = self.rust_type(&local.ty, local.span)?;
@@ -1158,6 +1162,42 @@ impl<'a, 'p> Emitter<'a, 'p> {
         }
         self.line(1, "}");
         Ok(())
+    }
+
+    /// TeX Live's change file replaces `write_dvi` with a bulk `fwrite` over
+    /// the DVI buffer.  Generated TeX uses the same strategy: hand the whole
+    /// chunk to the runtime instead of calling `write_char` once per byte.
+    fn emit_bulk_tex_dvi_write(&mut self, routine: &RoutineInfo<'_>) -> bool {
+        let is_write_dvi = matches!(routine.decl.name.name.as_str(), "writedvi" | "write_dvi");
+        if self.analysis.target != TargetKind::Tex
+            || !is_write_dvi
+            || routine.params.len() != 2
+            || routine.return_type.is_some()
+            || routine.params.iter().any(|param| param.by_ref)
+            || !self.analysis.globals.iter().any(|global| global.name == "dvibuf")
+            || !self
+                .analysis
+                .globals
+                .iter()
+                .any(|global| global.name == "dvifile")
+        {
+            return false;
+        }
+        let first = Self::param_name(&routine.params[0].name);
+        let last = Self::param_name(&routine.params[1].name);
+        // Keep the generated temporary numbering stable with the generic
+        // for-loop lowering (`for_start`/`for_end`) that this replaces.
+        self.temp_counter += 2;
+        self.line(2, "let _ = host;");
+        self.line(2, &format!("if {first} <= {last} {{"));
+        self.line(
+            3,
+            &format!(
+                "self.v_dvifile.write_i32_bytes(&self.v_dvibuf[{first} as usize..={last} as usize]);"
+            ),
+        );
+        self.line(2, "}");
+        true
     }
 
     fn emit_program_body(&mut self) -> Result<(), Diagnostic> {

@@ -634,6 +634,30 @@ impl TextFile {
         self.write_bytes_output(bytes);
     }
 
+    /// Write a slice of integer byte values (TeX's `dvibuf`) in bulk.
+    ///
+    /// TeX Live's change file replaces `write_dvi`'s per-byte loop with a
+    /// single `fwrite` over the byte buffer.  The generated Rust buffer uses
+    /// `i32` elements for Pascal arithmetic; convert one chunk at a time and
+    /// hand it to the normal buffered writer, keeping the fast path to one
+    /// `RefCell` borrow per DVI flush instead of one per byte.
+    #[inline]
+    pub fn write_i32_bytes(&mut self, values: &[i32]) {
+        if values.is_empty() {
+            return;
+        }
+        if let TextFile::Output(handle) = self {
+            let mut out = handle.borrow_mut();
+            if out.file.is_some() && out.pending.len() + values.len() <= OUTPUT_BUFFER_CAPACITY {
+                out.pending.extend(values.iter().map(|&value| value as u8));
+                return;
+            }
+        }
+        let mut bytes = Vec::with_capacity(values.len());
+        bytes.extend(values.iter().map(|&value| value as u8));
+        self.write_bytes_output(&bytes);
+    }
+
     #[inline(always)]
     pub fn write_char(&mut self, value: u8) {
         // TeX/TANGLE/WEAVE print their output one character at a time.  Keep
