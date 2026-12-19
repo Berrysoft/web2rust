@@ -19,7 +19,7 @@ use std::sync::OnceLock;
 
 use crate::text_file::{
     TextFile, flush_all_output_files, format_pascal_real, set_default_format, set_jobname,
-    set_output_directory, set_tty_prefix,
+    set_etex_mode, set_output_directory, set_tty_prefix,
 };
 
 /// Description of one command-line input file parameter of a generated
@@ -43,6 +43,8 @@ pub enum CliMode {
     Weave,
     /// Knuth's TeX command line (in progress).
     Tex,
+    /// e-TeX: TeX's command line and runtime, with e-TeX's extended primitives.
+    Etex,
     /// Knuth's DVItype command line (DVI verifier/lister; dynamic TFMs).
     Dvitype,
     /// Knuth's BibTeX command line (dynamic aux/bib/bst files).
@@ -95,6 +97,7 @@ pub struct WeaveOptions {
 #[derive(Debug, Clone)]
 pub struct TexOptions {
     pub ini: bool,
+    pub etex: bool,
     pub interaction: i32,
     pub interaction_set: bool,
     pub halt_on_error: bool,
@@ -156,6 +159,7 @@ impl Default for TexOptions {
     fn default() -> Self {
         Self {
             ini: false,
+            etex: false,
             interaction: 3,
             interaction_set: false,
             halt_on_error: false,
@@ -195,6 +199,7 @@ impl Session {
             CliMode::Tangle => Self::from_tangle_env(spec, argv0, args),
             CliMode::Weave => Self::from_weave_env(spec, argv0, args),
             CliMode::Tex => Self::from_tex_env(spec, argv0, args),
+            CliMode::Etex => Self::from_etex_env(spec, argv0, args),
             CliMode::Dvitype => Self::from_dvitype_env(spec, argv0, args),
             CliMode::Bibtex => Self::from_bibtex_env(spec, argv0, args),
         }
@@ -605,6 +610,14 @@ impl Session {
     }
 
     fn from_tex_env(spec: &CliSpec, _argv0: OsString, args: Vec<OsString>) -> Self {
+        Self::from_tex_like_env(spec, args, false)
+    }
+
+    fn from_etex_env(spec: &CliSpec, _argv0: OsString, args: Vec<OsString>) -> Self {
+        Self::from_tex_like_env(spec, args, true)
+    }
+
+    fn from_tex_like_env(spec: &CliSpec, args: Vec<OsString>, etex: bool) -> Self {
         fn option_value(
             inline: Option<&str>,
             index: &mut usize,
@@ -618,7 +631,10 @@ impl Session {
                 .map(|arg| arg.to_string_lossy().into_owned())
         }
 
-        let mut options = TexOptions::default();
+        let mut options = TexOptions {
+            etex,
+            ..TexOptions::default()
+        };
         let mut positional: Vec<String> = Vec::new();
         let mut end_options = false;
         let mut index = 0usize;
@@ -708,7 +724,10 @@ impl Session {
                     | "-no-parse-first-line"
                     | "--no-parse-first-line" => {}
                     _ => {
-                        write_stderr_text(&format!("tex: unrecognized option `{arg}'\n"));
+                        write_stderr_text(&format!(
+                            "{}: unrecognized option `{arg}'\n",
+                            spec.program
+                        ));
                     }
                 }
                 index += 1;
@@ -723,7 +742,7 @@ impl Session {
             .clone()
             .or_else(|| options.progname.clone())
             .filter(|name| !name.eq_ignore_ascii_case("initex"))
-            .unwrap_or_else(|| "tex".to_owned());
+            .unwrap_or_else(|| if etex { "etex" } else { "tex" }.to_owned());
         let mut prefix = Vec::new();
         if !positional.is_empty() {
             let line = positional.join(" ");
@@ -734,6 +753,7 @@ impl Session {
         set_output_directory(options.output_directory.as_ref().map(PathBuf::from));
         set_jobname(options.jobname.clone());
         set_default_format(Some(fmt));
+        set_etex_mode(etex);
         Self {
             out: BufWriter::new(io::stdout()),
             files: Vec::new(),
@@ -1119,6 +1139,11 @@ impl Session {
 
     /// Print the TeX banner through the Pascal `termout` file.
     pub fn tex_write_banner(&mut self, file: &mut TextFile) {
+        let prefix = if self.tex.etex {
+            "This is e-TeX, Version 3.141592653-2.6 (web2rust)"
+        } else {
+            "This is TeX, Version 3.141592653 (web2rust)"
+        };
         let ini = self.tex.ini
             || self
                 .tex
@@ -1126,7 +1151,7 @@ impl Session {
                 .as_deref()
                 .is_some_and(|name| name.eq_ignore_ascii_case("initex"));
         if ini {
-            file.write_bytes(b"This is TeX, Version 3.141592653 (web2rust) (INITEX)");
+            file.write_bytes(format!("{prefix} (INITEX)").as_bytes());
             file.write_newline();
             return;
         }
@@ -1140,8 +1165,8 @@ impl Session {
                     .clone()
                     .filter(|name| !name.eq_ignore_ascii_case("initex"))
             })
-            .unwrap_or_else(|| "tex".to_owned());
-        let line = format!("This is TeX, Version 3.141592653 (web2rust) (preloaded format={fmt})");
+            .unwrap_or_else(|| if self.tex.etex { "etex" } else { "tex" }.to_owned());
+        let line = format!("{prefix} (preloaded format={fmt})");
         file.write_bytes(line.as_bytes());
         file.write_newline();
     }
@@ -1728,12 +1753,17 @@ fn print_version_and_exit(spec: &CliSpec) -> ! {
 }
 
 fn print_tex_help_and_exit(spec: &CliSpec) -> ! {
+    let engine = if spec.mode == CliMode::Etex {
+        "e-TeX"
+    } else {
+        "TeX"
+    };
     let text = format!(
         r#"Usage: {program} [OPTION]... [TEXNAME[.tex]] [COMMANDS]
    or: {program} [OPTION]... \FIRST-LINE
    or: {program} [OPTION]... &FMT ARGS
 
-Run TeX (web2rust, a Rust port of Knuth's TeX) on TEXNAME, usually
+Run {engine} (web2rust, a Rust port of Knuth's TeX) on TEXNAME, usually
 creating TEXNAME.dvi.  Any remaining COMMANDS are processed as TeX
 input after TEXNAME is read.
 
@@ -1758,11 +1788,12 @@ Options:
   -parse-first-line        accepted for compatibility; not supported
   -no-parse-first-line     accepted for compatibility
 
-This is the web2rust implementation of TeX.
+This is the web2rust implementation of {engine}.
 On Windows, output wraps to the real console width; set
 WEB2RUST_TERMINAL_WIDTH=N to override the detected width.
 "#,
-        program = spec.program
+        program = spec.program,
+        engine = engine
     );
     let mut stdout = io::stdout().lock();
     let _ = stdout.write_all(native_newlines(&text).as_bytes());
@@ -1771,11 +1802,19 @@ WEB2RUST_TERMINAL_WIDTH=N to override the detected width.
 }
 
 fn print_tex_version_and_exit(spec: &CliSpec) -> ! {
-    let text = format!(
-        "TeX 3.141592653 (web2rust)\n\
-         web2rust {version}: Knuth's TeX compiled from WEB/Pascal to Rust\n",
-        version = spec.version
-    );
+    let text = if spec.mode == CliMode::Etex {
+        format!(
+            "e-TeX 3.141592653-2.6 (web2rust)\n\
+             web2rust {version}: Knuth's e-TeX compiled from WEB/Pascal to Rust\n",
+            version = spec.version
+        )
+    } else {
+        format!(
+            "TeX 3.141592653 (web2rust)\n\
+             web2rust {version}: Knuth's TeX compiled from WEB/Pascal to Rust\n",
+            version = spec.version
+        )
+    };
     let mut stdout = io::stdout().lock();
     let _ = stdout.write_all(native_newlines(&text).as_bytes());
     let _ = stdout.flush();

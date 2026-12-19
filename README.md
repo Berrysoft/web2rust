@@ -2,9 +2,9 @@
 
 把 Knuth 的 WEB 程序经 Tangle 展开后的 Pascal 子集编译到 Rust 的实验。
 
-长期方向是保留 Tangle 作为 WEB → Pascal 的前端，由 `web2rust` 承担 Pascal → Rust 的编译器和共享 runtime；先逐个把 `pooltype`、`tangle`、`weave`、`tex`、`dvitype`、`bibtex` 编译成 Rust，再考虑 TRIP 等验证。最终目标是为 Knuth 的 TeX 程序提供一个可工作的 Rust target，而不是重写一套 TeX Live。
+长期方向是保留 Tangle 作为 WEB → Pascal 的前端，由 `web2rust` 承担 Pascal → Rust 的编译器和共享 runtime；先逐个把 `pooltype`、`tangle`、`weave`、`tex`、`etex`、`dvitype`、`bibtex` 编译成 Rust，再考虑 TRIP 等验证。最终目标是为 Knuth 的 TeX 程序提供一个可工作的 Rust target，而不是重写一套 TeX Live。
 
-**当前六个里程碑已打通：**
+**当前七个里程碑已打通：**
 
 1. **POOLtype**：`pooltype.web` → `pooltype.p` → 手写递归下降 AST → 生成的 Rust `pooltype`，行为与 TeX Live 2026 参考版逐字节一致（34 个内容 golden）。
 2. **TANGLE**：`tangle.web` → `tangle.p` → 同一个编译器生成的 Rust `tangle`。它能自举（用 Rust Tangle 处理 `tangle.web + changes/tangle.ch` 得到同一份 `build/tangle.p`），并且对 `pooltype.web`、`tangle.web`、`weave.web` 和完整 `tex.web` 生成的 `.p`/`.pool` 与参考 `tangle.exe` **逐字节相同**。
@@ -12,6 +12,7 @@
 4. **TeX**：raw `tex.web` + 我们自写的 `changes/tex.ch` 经 Rust TANGLE 生成 `build/tex.p`/`build/tex.pool`（与 TeX Live 2026 `tangle.exe` 的产物逐字节相同），再编译为 Rust 的 `tex.exe`（`unsafe` 仅限带 `SAFETY` 注释的 variant-record overlay 访问器，以及由通用 `--unchecked-index` 选项为任意目标/程序生成的数组索引 helper；后者带 `SAFETY` 与 debug 断言且默认不启用，其余为 safe Rust）。它能构建/加载 **plain format** 和 **mini format**，并完整跑通 **TRIP** 两个阶段：`hello.dvi`（216 B）与参考逐字节相同；`trip.dvi`（2920 B）除 preamble 时间戳外相同，`tripos.tex`/`8terminal.tex` 逐字节相同；TRIP 日志/stdout 除 web2rust 身份 banner、TeX Live 专属 TeXk 提示与内存/字符串统计行外与参考一致。**身份文案（banner、`--help`、`--version`）全部是 web2rust 自己的**，不复制 TeX Live/kpathsea 的版本与版权文案。**终端宽度也不再固定**：Windows 上检测真实可见 console 宽度，输出换行、错误上下文宽度随之调整（见下文）。详见 [`notes/tex-implementation.md`](notes/tex-implementation.md)。
 5. **DVItype**：raw `dvitype.web` + 自写 5-hunk `changes/dvitype.ch` → Rust `dvitype.exe`。支持 `-dpi`、`-magnification`、`-max-pages`、`-output-level`、`-page-start`、`-show-opcodes`、`-help`、`-version` 与默认 `.dvi` 扩展名；`hello.dvi`、`trip.dvi`、选项组合、坏 DVI、缺失输入（先打印 banner/选项摘要，再在 stderr 报 `<path>: 原因` / `<program>: `，exit 1）的 stdout/stderr/exit 与 TL 2026 一致（banner 除外），完整 536 页 `tex.dvi` 的 `-output-level=0`（22,132 B）与 `-output-level=2`（40,938,627 B）输出与参考**逐字节相同**。详见 [`notes/dvitype-bibtex-implementation.md`](notes/dvitype-bibtex-implementation.md)。
 6. **BibTeX**：raw `bibtex.web` + 自写约 23-hunk `changes/bibtex.ch` → Rust `bibtex.exe`。支持 `AUXFILE[.aux]`、`-min-crossrefs=NUMBER`、`-terse`、`-help`、`-version`。`exampl`（TL `bibtex.test`）、`longline`、`auxinclude`（嵌套 `\@input`）、`bigauth`（57 KB 单条作者列表）以及缺 bib/style/aux、未定义引用等错误路径：stdout、`.bbl`、`.blg`（banner/动态扩容提示除外）与 exit code 全部对齐 TL 2026；`-terse` 与统计输出也已对齐。BibTeX 使用与 TL 缺省一致的字符串/哈希/缓冲容量与统计输出，但为静态容量（未移植动态数组增长；`bibtex-mem.test` 这类超限压力用例不在验收范围）。通用编译器对局部 `type` 声明的支持已记录为暂缓事项（BibTeX 唯一一处局部类型在 change file 中内联）；详见 [`notes/dvitype-bibtex-implementation.md`](notes/dvitype-bibtex-implementation.md)。
+7. **e-TeX**：纯 e-TeX（**不是** TeX Live 的 pdfTeX-in-DVI-mode `etex`）。`sources/etex.web` 由 TeX Live 的 TIE 把 raw `tex.web` 与 `etexdir/etex.ch` 合成，再由我们自写的 `changes/etex.ch` 经 Rust TANGLE + `web2rust compile --target etex` 编译为 Rust `etex.exe`。支持 extended mode（INITEX 初始命令行行首 `*`）、`\eTeXversion`/`\numexpr`/`\detokenize`/`\unexpanded`/`\protected` 等 e-TeX 扩展原语，能构建/加载 extended-mode 的最小 format 与 `plain.fmt`；`plain hello.dvi`（216 B）与 TeX Live TeX 参考逐字节相同；并通过 TL `etexdir/etrip` 的 **e-TRIP** 两阶段（4,427 行日志除身份/日期/内存统计外与参考一致，`etrip.out` 逐字节相同）。`etex.ch` 对 TeX Live `tex.ch` 的少量依赖（`expand_depth` 全局量/递归保护、放大后的默认字符串池容量）已显式并入并记录；不实现 pdfTeX 扩展，raw Pascal `.fmt` 不与 Web2C `.fmt` 互换。详见 [`notes/etex-implementation.md`](notes/etex-implementation.md)。
 
 **性能（2026-12 优化后）**：**第六轮按 Web2C C 对照报告落地通用优化**（自环 CFG、极小数组内联、通用二进制写循环批量写、通用 opt-in `--unchecked-index`；`input_ln` 例程特判因不通用已撤销，CFG lowerer 仅评估），在 WSL/Arch tmpfs 完整 TeX **61 轮交替公平 A/B** 中：**0.271→0.234 s（-13.9%）**，比 Arch TL 的 0.240 s 中位快约 **2.5%**（均值基本持平），距 Web2C C 参考 0.217 s 约 **7.6%**；instructions **2.577G→1.941G（-24.7%）**、branches **-39.8%**、L1 loads **-28.1%**、cycles **-14.1%**；DVI 仍为 2,833,704 B（SHA-256 `6c72cc1d…`）；相对 C 的 instructions 差距由 +48.4% 收窄到 +11.8%，branches +64.5%→-0.9%，cycles +26.8%→+8.9%。以下保留前五轮记录。release profile 开启 `lto = true`、`codegen-units = 1`；修复了 runtime 的逐行 stdout 刷新、输出文件无缓冲、`TextFile` 按值 clone 复制整个输入（O(n²)）、TFM 全树索引、CFG 逐语句分派，以及逐字符 `TextFile` 输入/输出快路径、case-match 目标内联、单状态循环化简等瓶颈；第五轮把 Pascal variant record 从 `Cell<[u8;8]>` 字节缓冲改成 `UnsafeCell<repr(C) union>`（unsafe 块均带 `SAFETY` 说明），并清零全 workspace clippy 警告。**Windows 原生基准**：最新四目标均快于 TeX Live 2026——POOLtype 1000× 185.4 ms vs 2533.3 ms（13.7×）、TANGLE `tex.web` 28.2 vs 653.8 ms（23.2×）、WEAVE `tex.web` 46.1 vs 759.9 ms（16.5×）、TeX 536 页完整排版 **Rust 0.278 s vs TL 0.850 s（快 3.06×，5 次交替；DVI 2,833,704 vs 2,832,168 B）**（Windows 上 TL TANGLE/WEAVE 有约 0.6–0.9 s 启动开销，会放大倍数）。**WSL/Arch Linux tmpfs 公平复测**（Rust 二进制、输入、输出均在 `/tmp`；TL 留 `/usr/sbin`，因其 kpathsea 前缀不能移动）：第五轮完整 TeX 31 轮交替 A/B **0.268→0.258 s（-3.6%）vs TL 0.231 s（慢 1.12×）**；硬件计数 instructions **-3.8%**、cycles **-2.4%**、task-clock **-3.4%**。TANGLE/WEAVE 最终公平复测：TANGLE tangle/weave/tex 中位 **2.75/3.77/13.68 ms vs TL 3.43/4.39/16.85 ms（0.802–0.857×，快 16.6–24.7%）**，WEAVE **4.87/6.49/32.71 ms vs TL 5.97/7.86/37.95 ms（0.816–0.862×，快 16.0–22.5%）**；POOLtype 逻辑未变（仅生成头/字面量 lint 调整），沿用第 9 节公平复测（1000× 102.8 vs 307.3 ms，快 2.99×）。详见 [`notes/performance.md`](notes/performance.md) 第 9–12 节。
 
@@ -19,14 +20,14 @@
 sources/*.web + changes/*.ch
         │ Rust TANGLE
         ▼
-build/*.p (+ build/tex.pool)          ── ignored intermediate ──
+build/*.p (+ build/*.pool)           ── ignored intermediate ──
         │ web2rust parse → build/*.ast ── ignored intermediate ──
-        │ web2rust compile (--target simple|tangle|weave|tex|dvitype|bibtex)
+        │ web2rust compile (--target simple|tangle|weave|tex|etex|dvitype|bibtex)
         ▼
 targets/*/src/*.rs                    ── kept generated Rust source ──
         │ cargo build
         ▼
-target/debug/{pooltype,tangle,weave,tex,dvitype,bibtex}.exe   ── ignored build output ──
+target/debug/{pooltype,tangle,weave,tex,etex,dvitype,bibtex}.exe   ── ignored build output ──
 ```
 
 ## 现在能用什么
@@ -34,26 +35,29 @@ target/debug/{pooltype,tangle,weave,tex,dvitype,bibtex}.exe   ── ignored bui
 | 路径 | 内容 |
 | --- | --- |
 | [`crates/web2rust-pascal/`](crates/web2rust-pascal/) | 手写 byte lexer、手写递归下降 parser、带 span 的 AST、紧凑 AST dump。无 parser generator。 |
-| [`crates/web2rust-codegen/`](crates/web2rust-codegen/) | 常量/类型/名字解析、语义检查、CFG goto lowering、前向声明、Tangle Pascal 子集 → Rust（variant-record union 访问器使用带安全说明的局部 `unsafe`；显式 `--unchecked-index` 时额外生成带 `SAFETY`/debug 断言的数组 helper，默认不生成，其余 safe）；支持 `real`、variant record、typed/宽元素文件与数组、值数组参数、字符数组整体输出、二进制定位/字节读取、实数格式化、TeX/DVItype/BibTeX 目标。 |
-| [`crates/web2rust-runtime/`](crates/web2rust-runtime/) | `Session`、`TextFile`（输入字节游标、延迟打开输入、惰性输出文件、`Closed`/`Stdout`、动态文件名与宽元素读写、`set_pos`/`cur_pos`、实数/字符数组输出）、Simple/Tangle/Weave/Tex/DVItype/BibTeX 六套 CLI、文件命名/搜索、stdout/stderr 宿主原语、`fail`/`halt`。无第三方依赖。 |
+| [`crates/web2rust-codegen/`](crates/web2rust-codegen/) | 常量/类型/名字解析、语义检查、CFG goto lowering、前向声明、Tangle Pascal 子集 → Rust（variant-record union 访问器使用带安全说明的局部 `unsafe`；显式 `--unchecked-index` 时额外生成带 `SAFETY`/debug 断言的数组 helper，默认不生成，其余 safe）；支持 `real`、variant record、typed/宽元素文件与数组、值数组参数、字符数组整体输出、二进制定位/字节读取、实数格式化、TeX/e-TeX/DVItype/BibTeX 目标。 |
+| [`crates/web2rust-runtime/`](crates/web2rust-runtime/) | `Session`、`TextFile`（输入字节游标、延迟打开输入、惰性输出文件、`Closed`/`Stdout`、动态文件名与宽元素读写、`set_pos`/`cur_pos`、实数/字符数组输出）、Simple/Tangle/Weave/Tex/Etex/DVItype/BibTeX 七套 CLI、文件命名/搜索、stdout/stderr 宿主原语、`fail`/`halt`；TeX 与 e-TeX 各自内嵌 TANGLE 字符串池作为无 `TEX.POOL` 时的兜底。无第三方依赖。 |
 | [`crates/web2rust-cli/`](crates/web2rust-cli/) | `web2rust` 编译器驱动：`parse` 与 `compile`。**命令行解析使用 `clap` derive**。 |
 | [`targets/pooltype/`](targets/pooltype/) | 生成的 POOLtype bin crate；`tests/differential.rs` 跑参考 golden 与现场参考差分。 |
 | [`targets/tangle/`](targets/tangle/) | 生成的 Tangle bin crate；`tests/differential.rs` 回放 35 个 fixture + 3 个真实参考案例并验证自举。 |
 | [`targets/weave/`](targets/weave/) | 生成的 WEAVE bin crate；`tests/differential.rs` 回放 33 个 fixture + 3 个真实参考案例，并测试自处理、致命路径和 `tex.web`。 |
 | [`targets/tex/`](targets/tex/) | 生成的 Rust TeX bin crate；`src/tex.rs` 约 1.84 MB；`tests/differential.rs` 校验 mini 往返、plain format/hello DVI 与 TRIP stage 1/2。 |
+| [`targets/etex/`](targets/etex/) | 生成的 Rust e-TeX bin crate；`src/etex.rs` 约 2.25 MB；`tests/differential.rs`（4 个测试）校验 e-TeX CLI 身份、最小 extended-mode format 与 `\eTeXversion`/`\numexpr`/`\detokenize`/`\unexpanded`/`\protected`、extended-mode `plain.fmt` 构建与 hello DVI 对 TeX 参考逐字节一致，以及 e-TRIP 两阶段日志/输出对 TL 参考的差分。 |
 | [`targets/dvitype/`](targets/dvitype/) | 生成的 Rust DVItype bin crate；`src/dvitype.rs` 约 150 KB；`tests/differential.rs` 对照 hello/trip/选项/坏 DVI 参考捕获。 |
 | [`targets/bibtex/`](targets/bibtex/) | 生成的 Rust BibTeX bin crate；`src/bibtex.rs` 约 540 KB；`tests/differential.rs` 对照 exampl/longline/auxinclude/bigauth/错误路径/terse 参考捕获。 |
 | [`sources/pooltype.web`](sources/pooltype.web)、[`changes/pooltype.ch`](changes/pooltype.ch) | POOLtype 上游源与我们的 2-hunk change file。 |
 | [`sources/tangle.web`](sources/tangle.web)、[`changes/tangle.ch`](changes/tangle.ch) | Tangle 上游 Knuth 源与我们自写的 change file。 |
 | [`sources/weave.web`](sources/weave.web)、[`changes/weave.ch`](changes/weave.ch) | WEAVE 上游 Knuth 源与我们自写的 change file。 |
 | [`sources/tex.web`](sources/tex.web)、[`changes/tex.ch`](changes/tex.ch) | Knuth raw `tex.web`（1,031,999 B，未加 TL/Web2C change）与我们自写的 20-hunk Rust 适配 change file。 |
+| [`sources/etex.web`](sources/etex.web)、[`changes/etex.ch`](changes/etex.ch) | `tex.web` + TeX Live 2026 `etexdir/etex.ch` 经 TIE 合成的纯 e-TeX WEB（1,182,798 B）与我们自写的宿主/兼容 change file（含 e-TeX 依赖的 `tex.ch` 容量、`expand_depth` 与溢出模块适配）。 |
 | [`sources/dvitype.web`](sources/dvitype.web)、[`changes/dvitype.ch`](changes/dvitype.ch) | Knuth raw `dvitype.web`（103,952 B）与自写 5-hunk change file（身份、stderr/exit、`-show-opcodes`、host 选项）。 |
 | [`sources/bibtex.web`](sources/bibtex.web)、[`changes/bibtex.ch`](changes/bibtex.ch) | Knuth raw `bibtex.web`（384,455 B）与自写宿主/容量/统计适配 change file（非 Web2C change）。 |
-| [`targets/*/src/*.rs`](targets/) + [`crates/web2rust-runtime/src/tex_pool.rs`](crates/web2rust-runtime/src/tex_pool.rs) | **保留在版本库中的生成 Rust 源代码**：`web2rust compile` 输出，以及 TeX 内嵌的 TANGLE 字符串池字节表；`cargo build` 不依赖 `build/`。 |
+| [`targets/*/src/*.rs`](targets/) + [`crates/web2rust-runtime/src/tex_pool.rs`](crates/web2rust-runtime/src/tex_pool.rs) / [`etex_pool.rs`](crates/web2rust-runtime/src/etex_pool.rs) | **保留在版本库中的生成 Rust 源代码**：`web2rust compile` 输出，以及 TeX/e-TeX 内嵌的 TANGLE 字符串池字节表；`cargo build` 不依赖 `build/`。 |
 | [`tests/fixtures/pooltype/`](tests/fixtures/pooltype/) | POOLtype 34 个内容 golden、manifest、CLI/环境观测及 README。 |
 | [`tests/fixtures/tangle/`](tests/fixtures/tangle/) | Tangle 50 个 exact golden（35 fixture + 12 CLI + 3 real）+ 14 个观测；含回放工具和 [README](tests/fixtures/tangle/README.md)。 |
 | [`tests/fixtures/weave/`](tests/fixtures/weave/) | WEAVE 48 个 exact golden（33 fixture + 12 CLI + 3 real）+ 13 个观测；含回放工具和 [README](tests/fixtures/weave/README.md)。 |
 | [`tests/fixtures/tex/`](tests/fixtures/tex/) | 参考 TeX Live 2026 的 10 个 case、29 个 replay 行、5 个 INFO 观测、DVI/TFM/输入/期望输出；含 [README](tests/fixtures/tex/README.md) 和 `tools/check_fixtures.py`。 |
+| [`tests/fixtures/etex/`](tests/fixtures/etex/) | e-TeX 最小 extended-mode format 源 `etex.ini`、TL `etexdir/etrip` 的 e-TRIP 源/输入/参考日志与 `etrip.tfm`，以及 [README](tests/fixtures/etex/README.md)；plain 测试复用 TeX 夹具中的 `plain.tex`/`hyphen.tex`/`hello.tex` 和参考 `hello.dvi`，无需另存捕获。 |
 | [`tests/fixtures/dvitype/`](tests/fixtures/dvitype/) | 参考 DVItype 捕获：hello/trip DVI、cmr10 TFM、缺 TFM/坏 DVI、选项与 opcode 列表的期望 stdout/stderr（10 个文件）。 |
 | [`tests/fixtures/bibtex/`](tests/fixtures/bibtex/) | 参考 BibTeX 捕获：exampl/bigauth/auxinclude/longline/badbib 的 aux/bib/bst、期望 stdout/`.bbl`/`.blg`、exit code 与 terse 输出（41 个文件）。 |
 | [`tests/fixtures/tangle/tools/check_fixtures.py`](tests/fixtures/tangle/tools/check_fixtures.py)、[`tests/fixtures/weave/tools/check_fixtures.py`](tests/fixtures/weave/tools/check_fixtures.py)、[`tests/fixtures/tex/tools/check_fixtures.py`](tests/fixtures/tex/tools/check_fixtures.py) | 对任意候选二进制回放/抓取 manifest 的原始字节工具（TeX 版支持日期/banner/DVI 归一化与 `--include-info`）。 |
@@ -62,14 +66,15 @@ target/debug/{pooltype,tangle,weave,tex,dvitype,bibtex}.exe   ── ignored bui
 | [`notes/pooltype-reference.md`](notes/pooltype-reference.md) | 参考 `pooltype.exe` 的 `eof/eoln/readln`、错误路径、字节映射和 CLI 探测报告。 |
 | [`notes/tex-reference.md`](notes/tex-reference.md)、[`notes/tex-pascal-subset.md`](notes/tex-pascal-subset.md)、[`notes/tex-implementation.md`](notes/tex-implementation.md) | TeX Live 2026 CLI/输出参考探测、raw TeX 的 Pascal 子集与风险分析、以及本仓库 TeX 移植实现/验证/已知差异记录。 |
 | [`notes/dvitype-bibtex-implementation.md`](notes/dvitype-bibtex-implementation.md) | DVItype/BibTeX 的宿主适配、新增通用 compiler/runtime 能力、参考对比、已知差异与容量/动态数组限制。 |
+| [`notes/etex-implementation.md`](notes/etex-implementation.md) | e-TeX 的 TIE/TANGLE 来源、`etex.ch` 对 TeX Live `tex.ch` 的显式依赖（`expand_depth`、容量、溢出模块）、runtime 内嵌 pool、验证结果与限制。 |
 | [`notes/performance.md`](notes/performance.md)、[`scripts/benchmark-pooltype.py`](scripts/benchmark-pooltype.py)、[`scripts/benchmark-tangle.py`](scripts/benchmark-tangle.py)、[`scripts/benchmark-weave.py`](scripts/benchmark-weave.py)、[`scripts/benchmark-tex82.py`](scripts/benchmark-tex82.py) | 四个目标的性能基线与优化记录；可复现的 release-vs-TeX-Live 基准脚本（含输出一致性校验）。 |
 | [`examples/tex-web/`](examples/tex-web/) | TeX82 文档（536 页）的复现说明；生成的 [`out/tex-web/tex82.pdf`](out/tex-web/tex82.pdf)、首页/目录 PNG 与 benchmark JSON 位于 ignored 的 `out/`。 |
 
 ## 目录结构与生成物
 
 * **手写/上游源**：`sources/*.web`、`changes/*.ch`、`crates/`、`scripts/`、`notes/`、`examples/`、`tests/fixtures/`。
-* **保留的生成 Rust 源**：`targets/*/src/*.rs`（web2rust 生成）与 `crates/web2rust-runtime/src/tex_pool.rs`（由 `build/tex.pool` 生成的字节表）。只 `cargo build` 不需要 `build/`。
-* **ignored 中间文件 `build/`**：Tangle 生成的 `*.p`/`*.pool`（`pooltype.p`、`tangle.p`、`weave.p`、`tex.p`、`tex.pool`、`dvitype.p`、`bibtex.p`）与 `web2rust parse` 的 `*.ast`（`pooltype.ast`、`tangle.ast`、`weave.ast`、`tex.ast`、`dvitype.ast`、`bibtex.ast`）。由 `scripts/regenerate-*.ps1` 重建，测试会读取这些文件。
+* **保留的生成 Rust 源**：`targets/*/src/*.rs`（web2rust 生成）与 `crates/web2rust-runtime/src/tex_pool.rs`/`etex_pool.rs`（由 `build/tex.pool`/`build/etex.pool` 生成的字节表）。只 `cargo build` 不需要 `build/`。
+* **ignored 中间文件 `build/`**：Tangle 生成的 `*.p`/`*.pool`（`pooltype.p`、`tangle.p`、`weave.p`、`tex.p`、`tex.pool`、`etex.p`、`etex.pool`、`dvitype.p`、`bibtex.p`）与 `web2rust parse` 的 `*.ast`（`pooltype.ast`、`tangle.ast`、`weave.ast`、`tex.ast`、`etex.ast`、`dvitype.ast`、`bibtex.ast`）。由 `scripts/regenerate-*.ps1` 重建，测试会读取这些文件。
 * **ignored 输出 `out/`**：`tex82.pdf`、页面 PNG、benchmark JSON 等渲染/测量结果；TeX 运行也会产生 `.dvi`/`.fmt`/`.log`。
 * `.gitignore` 还兜底忽略 `*.p`、`*.pool`、`*.ast`、`*.fmt`、`*.dvi`、`*.log`、`*.tex`、`*.pdf`、`*.png` 等中间/输出类型；但 `tests/fixtures/**` 是**参考捕获**（有意包含期望的 `.dvi`/`.log`/`.p`/`.pool`/`.tex` 字节），通过 `!tests/fixtures/**` 保持跟踪。
 * **全新 checkout**：先运行 `pwsh -File scripts/regenerate-all.ps1` 生成 `build/`，再 `cargo test --workspace`；生成的 Rust 源已保留，因此 `cargo build` / 直接运行目标不需要先生成中间文件。
@@ -87,6 +92,7 @@ cargo run -p web2rust-cli -- parse build/pooltype.p --ast
 cargo run -p web2rust-cli -- parse build/tangle.p | Select-Object -First 30
 cargo run -p web2rust-cli -- parse build/weave.p  | Select-Object -First 30
 cargo run -p web2rust-cli -- parse build/tex.p    | Select-Object -First 30
+cargo run -p web2rust-cli -- parse build/etex.p   | Select-Object -First 30
 cargo run -p web2rust-cli -- parse build/dvitype.p | Select-Object -First 30
 cargo run -p web2rust-cli -- parse build/bibtex.p | Select-Object -First 30
 
@@ -102,11 +108,13 @@ cargo run -p web2rust-cli -- compile build/weave.p `
   -o targets/weave/src/weave.rs --program-name weave --target weave --unchecked-index
 cargo run -p web2rust-cli -- compile build/tex.p `
   -o targets/tex/src/tex.rs --program-name tex --target tex --unchecked-index
+cargo run -p web2rust-cli -- compile build/etex.p `
+  -o targets/etex/src/etex.rs --program-name etex --target etex --unchecked-index
 cargo run -p web2rust-cli -- compile build/dvitype.p `
   -o targets/dvitype/src/dvitype.rs --program-name dvitype --input-extension dvi --target dvitype --unchecked-index
 cargo run -p web2rust-cli -- compile build/bibtex.p `
   -o targets/bibtex/src/bibtex.rs --program-name bibtex --target bibtex --unchecked-index
-cargo build -p tangle -p weave -p tex -p dvitype -p bibtex
+cargo build -p tangle -p weave -p tex -p etex -p dvitype -p bibtex
 
 # 4. 在临时目录里运行 Rust TANGLE 或 WEAVE（输出落在当前目录）
 cargo build -p weave
@@ -118,7 +126,7 @@ Push-Location $d
 # 生成 $d\weave.tex；stdout 打印进度，详见下文“WEAVE 里程碑细节”
 Pop-Location
 
-# 5. 全部测试（解析器、codegen、runtime、CLI、六个目标与差异回放）
+# 5. 全部测试（解析器、codegen、runtime、CLI、七个目标与差异回放）
 cargo test --workspace
 ```
 
@@ -132,9 +140,11 @@ pwsh -File scripts/regenerate-weave.ps1          # 用 Rust Tangle 处理 weave.
 pwsh -File scripts/regenerate-weave.ps1 -Tangle C:\texlive\2026\bin\windows\tangle.exe
 pwsh -File scripts/regenerate-tex.ps1            # 用 Rust Tangle 处理 tex.web+tex.ch；重建 tex.p/.pool/.ast/.rs 并构建 tex
 pwsh -File scripts/regenerate-tex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle.exe
+pwsh -File scripts/regenerate-etex.ps1           # 用 Rust Tangle 处理 etex.web+etex.ch；重建 etex.p/.pool/.ast/.rs 并构建 etex
+pwsh -File scripts/regenerate-etex.ps1 -Tangle C:\texlive\2026\bin\windows\tangle.exe
 pwsh -File scripts/regenerate-dvitype.ps1         # 用本机 tangle.exe 处理 dvitype.web+dvitype.ch；重建 dvitype.p/.ast/.rs
 pwsh -File scripts/regenerate-bibtex.ps1          # 用本机 tangle.exe 处理 bibtex.web+bibtex.ch；重建 bibtex.p/.ast/.rs
-pwsh -File scripts/regenerate-all.ps1             # 依次运行上面六个脚本
+pwsh -File scripts/regenerate-all.ps1             # 依次运行上面七个脚本
 ```
 
 性能基准（先 `cargo build --release -p pooltype -p tangle -p weave -p tex`）：
@@ -151,19 +161,20 @@ Linux/Arch 下需安装 `texlive-basic` 以提供 plain 宏、CM TFM、`webmac.t
 结果写到 ignored 的 `out/`；当前基线、各阶段耗时和根因见 [`notes/performance.md`](notes/performance.md)。
 
 `*.p`、`*.pool`、`*.ast` 写入被 ignore 的 `build/`；`targets/*/src/*.rs` 与
-`crates/web2rust-runtime/src/tex_pool.rs` 是保留下来的生成 Rust 源；`out/` 存放被
+`crates/web2rust-runtime/src/tex_pool.rs`/`etex_pool.rs` 是保留下来的生成 Rust 源；`out/` 存放被
 ignore 的 PDF/PNG/JSON 等输出。
 
-`web2rust compile` 接受 `--target simple|tangle|weave|tex|dvitype|bibtex`（默认 `simple`）：
+`web2rust compile` 接受 `--target simple|tangle|weave|tex|etex|dvitype|bibtex`（默认 `simple`）：
 
 * `simple`：Wirth 风格的位置参数，每个输入一个参数（POOLtype）。
 * `tangle`：`CliMode::Tangle`，绑定 `webfile`/`changefile`/`pascalfile`/`pool`，带 `.p/.pool` 命名、标识符选项和 Tangle 的 `-` change 捷径。
 * `weave`：`CliMode::Weave`，绑定 `webfile`/`changefile`/`texfile`；只产生一个 `.tex` 输出，支持 `-p`/`-x`、延迟打开输入（使 banner 先于输入缺失诊断出现）、`stderr` 写目标以及致命路径的 history 输出。
 * `tex`：`CliMode::Tex`，不按 Pascal 程序头绑定固定输入文件，文件由 TeX 自己在运行时按名字打开；生成代码使用 `web2rust-runtime` 的动态 TeX 文件和 TeX CLI/banner/格式注释宿主接口。
+* `etex`：`CliMode::Etex`，与 `tex` 相同的动态文件/格式/终端模型，但默认格式名为 `etex`，banner/help/version 标识为 e-TeX；runtime 为无 `TEX.POOL` 的启动选择内嵌 `ETEX_POOL`，并输出 e-TeX 的 `entering extended mode` 语义（后者由生成的 e-TeX 程序自身判断）。
 * `dvitype`：`CliMode::Dvitype`，绑定一个 `.dvi` 输入参数，支持 DVItype 的选项/页起始/输出级别/opcode 注释；TFM 文件在运行时按名打开。
 * `bibtex`：`CliMode::Bibtex`，由 runtime 解析一个 AUXFILE 与 `-min-crossrefs`/`-terse`；aux/bib/bst/log/bbl 全部由生成的 BibTeX 在运行时按名打开，支持 `BIBINPUTS`/`BSTINPUTS`。
 
-`--unchecked-index` 是独立于 `--target` 的通用编译选项（默认关闭）：开启后**任意目标/任意程序**的数组索引改用带 `SAFETY` 注释和 debug `debug_assert!` 的 `__index`/`__index_mut` helper（release 用 `get_unchecked`）；不传该选项时保持 checked 索引生成。当前六个 checked-in target 的 `scripts/regenerate-*.ps1` 统一传入该选项；这不是 TeX 专属行为。
+`--unchecked-index` 是独立于 `--target` 的通用编译选项（默认关闭）：开启后**任意目标/任意程序**的数组索引改用带 `SAFETY` 注释和 debug `debug_assert!` 的 `__index`/`__index_mut` helper（release 用 `get_unchecked`）；不传该选项时保持 checked 索引生成。当前七个 checked-in target 的 `scripts/regenerate-*.ps1` 统一传入该选项；这不是 TeX 专属行为。
 
 ## TANGLE 里程碑细节
 

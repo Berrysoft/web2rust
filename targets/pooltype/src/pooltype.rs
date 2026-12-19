@@ -24,6 +24,7 @@
     clippy::never_loop,
     clippy::only_used_in_recursion,
     clippy::self_assignment,
+    clippy::single_match,
     clippy::unnecessary_operation,
     clippy::wrong_self_convention
 )]

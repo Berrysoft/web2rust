@@ -235,6 +235,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
     clippy::never_loop,
     clippy::only_used_in_recursion,
     clippy::self_assignment,
+    clippy::single_match,
     clippy::unnecessary_operation,
     clippy::wrong_self_convention
 )]
@@ -243,7 +244,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         );
         if matches!(
             self.analysis.target,
-            TargetKind::Tex | TargetKind::Dvitype | TargetKind::Bibtex
+            TargetKind::Tex | TargetKind::Etex | TargetKind::Dvitype | TargetKind::Bibtex
         ) {
             self.out
                 .push_str("#![allow(unreachable_code, unreachable_patterns)]\n\n");
@@ -265,7 +266,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
     fn emit_cli_spec(&mut self) {
         let inputs = if matches!(
             self.analysis.target,
-            TargetKind::Tangle | TargetKind::Weave | TargetKind::Tex
+            TargetKind::Tangle | TargetKind::Weave | TargetKind::Tex | TargetKind::Etex
         ) || self.analysis.inputs.is_empty()
         {
             "&[]".to_owned()
@@ -291,6 +292,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             TargetKind::Tangle => "Tangle",
             TargetKind::Weave => "Weave",
             TargetKind::Tex => "Tex",
+            TargetKind::Etex => "Etex",
             TargetKind::Dvitype => "Dvitype",
             TargetKind::Bibtex => "Bibtex",
         };
@@ -1139,7 +1141,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
             if global.file_param.is_none()
                 && matches!(
                     self.analysis.target,
-                    TargetKind::Tex | TargetKind::Dvitype | TargetKind::Bibtex
+                    TargetKind::Tex
+                        | TargetKind::Etex
+                        | TargetKind::Dvitype
+                        | TargetKind::Bibtex
                 )
             {
                 return Ok("runtime::TextFile::closed()".to_owned());
@@ -1155,7 +1160,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
             })?;
             let accessor = if matches!(
                 self.analysis.target,
-                TargetKind::Tangle | TargetKind::Weave | TargetKind::Tex
+                TargetKind::Tangle
+                    | TargetKind::Weave
+                    | TargetKind::Tex
+                    | TargetKind::Etex
             ) {
                 "take_file"
             } else {

@@ -32,6 +32,8 @@ pub enum TargetKind {
     /// Knuth's TeX: no file parameters; files are opened dynamically by the
     /// generated program through the runtime.
     Tex,
+    /// e-TeX: Knuth's TeX plus the e-TeX WEB change file (extended mode).
+    Etex,
     /// Knuth's DVItype: one positional `.dvi` input plus DVItype options and
     /// program files opened dynamically by name (TFM files).
     Dvitype,

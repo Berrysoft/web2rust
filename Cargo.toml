@@ -9,6 +9,7 @@ members = [
     "targets/tangle",
     "targets/weave",
     "targets/tex",
+    "targets/etex",
     "targets/dvitype",
     "targets/bibtex",
 ]

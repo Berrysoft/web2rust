@@ -4,6 +4,7 @@ tests/fixtures/pooltype/** -text
 tests/fixtures/tangle/** -text
 tests/fixtures/weave/** -text
 tests/fixtures/tex/** -text
+tests/fixtures/etex/** -text
 tests/fixtures/dvitype/** -text
 tests/fixtures/bibtex/** -text
 
@@ -14,6 +15,8 @@ targets/pooltype/src/pooltype.rs -text
 targets/tangle/src/tangle.rs -text
 targets/weave/src/weave.rs -text
 targets/tex/src/tex.rs -text
+targets/etex/src/etex.rs -text
 targets/dvitype/src/dvitype.rs -text
 targets/bibtex/src/bibtex.rs -text
 crates/web2rust-runtime/src/tex_pool.rs -text
+crates/web2rust-runtime/src/etex_pool.rs -text

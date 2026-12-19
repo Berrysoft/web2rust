@@ -70,6 +70,8 @@ enum TargetArg {
     Weave,
     /// Knuth's TeX (dynamic file opens, terminal/format runtime)
     Tex,
+    /// e-TeX (Knuth's TeX plus the e-TeX extended-mode primitives)
+    Etex,
     /// Knuth's DVItype (DVI verifier/lister, dynamic TFM file opens)
     Dvitype,
     /// Knuth's BibTeX (dynamic aux/bib/bst/log/bbl files)
@@ -107,6 +109,7 @@ fn run(cli: Cli) -> Result<(), String> {
                 TargetArg::Tangle => TargetKind::Tangle,
                 TargetArg::Weave => TargetKind::Weave,
                 TargetArg::Tex => TargetKind::Tex,
+                TargetArg::Etex => TargetKind::Etex,
                 TargetArg::Dvitype => TargetKind::Dvitype,
                 TargetArg::Bibtex => TargetKind::Bibtex,
             },

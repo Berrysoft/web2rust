@@ -14,6 +14,7 @@
 
 mod session;
 pub mod tex_pool;
+pub mod etex_pool;
 mod text_file;
 
 pub use session::{CliMode, CliSpec, InputSpec, Session, TangleOptions, WeaveOptions};

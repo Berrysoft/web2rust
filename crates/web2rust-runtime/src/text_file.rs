@@ -37,6 +37,7 @@ static JOBNAME: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 static DEFAULT_FORMAT: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 static TFM_INDEX: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
 static SUPPRESS_TEX_HISTORY_PROMPT: AtomicBool = AtomicBool::new(false);
+static ETEX_MODE: AtomicBool = AtomicBool::new(false);
 
 const OUTPUT_BUFFER_CAPACITY: usize = 64 * 1024;
 
@@ -52,6 +53,11 @@ pub fn set_tty_prefix(bytes: Vec<u8>) {
     let slot = TTY_PREFIX.get_or_init(|| Mutex::new(Vec::new()));
     SUPPRESS_TEX_HISTORY_PROMPT.store(!bytes.is_empty(), Ordering::Relaxed);
     *slot.lock().unwrap() = bytes;
+}
+
+/// Select the embedded `TEX.POOL` used by a generated TeX-like program.
+pub fn set_etex_mode(enabled: bool) {
+    ETEX_MODE.store(enabled, Ordering::Relaxed);
 }
 
 /// Install the `-output-directory` for dynamically opened TeX outputs.
@@ -840,8 +846,13 @@ impl TextFile {
         // (no-argument startup, option diagnostics) work from an arbitrary
         // directory without the ignored `build/` tree.
         if cleaned.eq_ignore_ascii_case("TEX.POOL") {
+            let pool: &'static [u8] = if ETEX_MODE.load(Ordering::Relaxed) {
+                crate::etex_pool::ETEX_POOL
+            } else {
+                crate::tex_pool::TEX_POOL
+            };
             *self = TextFile::Input {
-                bytes: Rc::from(crate::tex_pool::TEX_POOL),
+                bytes: Rc::from(pool),
                 pos: 0,
             };
             return true;

@@ -2,7 +2,7 @@
 param(
     # Optional bootstrap tangle.exe passed to the individual scripts.
     # Without it: pooltype uses tangle on PATH or TeX Live 2026, while
-    # tangle/weave/tex use the checked-in Rust TANGLE binary.
+    # tangle/weave/tex/etex use the checked-in Rust TANGLE binary.
     [string]$Tangle
 )
 
@@ -18,6 +18,7 @@ $scripts = @(
     'regenerate-tangle.ps1',
     'regenerate-weave.ps1',
     'regenerate-tex.ps1',
+    'regenerate-etex.ps1',
     'regenerate-dvitype.ps1',
     'regenerate-bibtex.ps1'
 )

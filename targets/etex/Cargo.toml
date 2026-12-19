@@ -1,0 +1,12 @@
+[package]
+name = "etex"
+version.workspace = true
+edition.workspace = true
+description = "Knuth's e-TeX compiled from WEB/Pascal to Rust by web2rust"
+
+[[bin]]
+name = "etex"
+path = "src/etex.rs"
+
+[dependencies]
+web2rust-runtime.workspace = true

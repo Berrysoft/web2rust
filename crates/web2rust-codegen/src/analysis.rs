@@ -1176,6 +1176,7 @@ impl<'a> ProgramAnalysis<'a> {
                 TargetKind::Weave => name == "texfile" || name == "tex_file",
                 TargetKind::Simple
                 | TargetKind::Tex
+                | TargetKind::Etex
                 | TargetKind::Dvitype
                 | TargetKind::Bibtex => false,
             };
@@ -1192,7 +1193,10 @@ impl<'a> ProgramAnalysis<'a> {
                 && global.file_param.is_none()
                 && !matches!(
                     target,
-                    TargetKind::Tex | TargetKind::Dvitype | TargetKind::Bibtex
+                    TargetKind::Tex
+                        | TargetKind::Etex
+                        | TargetKind::Dvitype
+                        | TargetKind::Bibtex
                 )
             {
                 return Err(Diagnostic::new(
@@ -1220,6 +1224,7 @@ impl<'a> ProgramAnalysis<'a> {
             TargetKind::Tangle => "WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.p]]]".to_owned(),
             TargetKind::Weave => "WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]".to_owned(),
             TargetKind::Tex => "[OPTION]... [FILE]...".to_owned(),
+            TargetKind::Etex => "[OPTION]... [FILE]...".to_owned(),
             TargetKind::Dvitype => "[OPTION]... DVIFILE[.dvi]".to_owned(),
             TargetKind::Bibtex => "[OPTION]... AUXFILE[.aux]".to_owned(),
             TargetKind::Simple => match inputs.as_slice() {

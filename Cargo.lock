@@ -113,6 +113,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "etex"
+version = "0.1.0"
+dependencies = [
+ "web2rust-runtime",
+]
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
