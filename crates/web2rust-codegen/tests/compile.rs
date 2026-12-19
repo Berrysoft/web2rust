@@ -97,7 +97,24 @@ fn goto_to_an_undeclared_label_is_rejected() {
     let program = parse(source).unwrap();
     let error = compile(&program, &CodegenOptions::default()).unwrap_err();
     assert!(
-        error.message.contains("not declared in this routine"),
+        error.message.contains("targets an undeclared label"),
+        "message was: {}",
+        error.message
+    );
+}
+
+#[test]
+fn nonlocal_goto_to_a_program_label_is_rejected_as_unsupported() {
+    let source = b"program P(output); label 7; procedure Q; begin goto 7 end; begin 7: end.";
+    let program = parse(source).unwrap();
+    let error = compile(&program, &CodegenOptions::default()).unwrap_err();
+    assert!(
+        error.message.contains("non-local `goto 7` is not supported"),
+        "message was: {}",
+        error.message
+    );
+    assert!(
+        error.message.contains("declared in the program block"),
         "message was: {}",
         error.message
     );

@@ -94,6 +94,14 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
      `goto 9999 targets a label that is not declared in this routine`，
      因此现在把模块定义本身在 `changes/tex.ch` 和 `changes/etex.ch` 的
      `[input overflow module]` 中都改成 `close_files_and_terminate; halt(1)`。
+   - 编译器的诊断也已细化：真正未声明的 label 报
+     `goto N targets an undeclared label`；在过程内 `goto` 程序级 label 是合法
+     Pascal 非局部 goto，但本 Rust 后端不支持，报
+     `non-local goto N is not supported: label N is declared in the program block,
+     not in this routine ...` 并编译失败。`crates/web2rust-codegen/tests/compile.rs`
+     覆盖这两种诊断。TL Web2C 同样不等价于“接受非局部 goto”：C 没有这种
+     goto，TL `tex.ch` 的 `[3.31]`/`[3.35]`/`[6.81]` 用 change file 在源码层
+     消去它们。
 4. **纯 e-TeX 的 `etex.ch` 不依赖 Web2C 的 C stdio / kpathsea / 动态数组实现。**
    - 这些是 TL `tex.ch` 里 Web2C 宿主集成部分（文件打开、内存数组分配、格式
      锁定、外壳转义等）。我们的 Rust runtime 用自己的 typed files、内存数组与
@@ -296,7 +304,8 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   逐字节相同。
 - `--version`/`--help` 与无参数行为见测试；`cargo clippy
   --workspace --all-targets -- -D warnings` 无警告；`cargo test --workspace`
-  **88 个测试全部通过**（原有 83 个 + e-TeX 5 个）。WSL/Arch 上
+  **89 个测试全部通过**（原有 83 个 + e-TeX 5 个 + 非局部 goto 诊断 1 个）。
+  WSL/Arch 上
   `CARGO_TARGET_DIR=target/linux-wsl cargo test -p etex` 也 5/5 通过，plain
   测试实际加载 `/usr/share/texmf-dist/fonts/tfm` 下的 TFM，hello DVI 与参考
   逐字节一致。`cargo test -p etex --release` 也 5/5 通过（走 release 的

@@ -2153,15 +2153,26 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
             }
             StmtKind::Goto(label) => {
-                let trampoline = self.cfg_label_trampoline(label).ok_or_else(|| {
-                    self.type_error(
-                        statement.span,
-                        format!(
-                            "`goto {}` targets a label that is not declared in this routine",
-                            label.value
-                        ),
-                    )
-                })?;
+                let trampoline = match self.cfg_label_trampoline(label) {
+                    Some(trampoline) => trampoline,
+                    None => {
+                        let nonlocal = self.current_routine.is_some()
+                            && declared_labels(&self.analysis.program.block)
+                                .contains(&label.value);
+                        let message = if nonlocal {
+                            format!(
+                                "non-local `goto {}` is not supported: label {} is declared in \
+                                 the program block, not in this routine; this Rust backend only \
+                                 lowers gotos within one routine (adapt the source with a \
+                                 change file or restructure the control flow)",
+                                label.value, label.value
+                            )
+                        } else {
+                            format!("`goto {}` targets an undeclared label", label.value)
+                        };
+                        return Err(self.type_error(statement.span, message));
+                    }
+                };
                 let id = cfg.alloc();
                 cfg.fill(id, format!("__pc = {trampoline};"));
                 Ok(id)
