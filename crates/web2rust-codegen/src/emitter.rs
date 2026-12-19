@@ -1622,6 +1622,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             }
             return Ok(());
         }
+        wrap_self_loop_states(&mut cfg);
         self.line(depth, &format!("let mut __pc: usize = {entry};"));
         self.line(depth, "loop {");
         self.line(depth + 1, "match __pc {");
@@ -3923,6 +3924,52 @@ fn single_state_cfg_body(cfg: &Cfg, entry: usize) -> Option<Vec<String>> {
     }
     lines.push("}".to_owned());
     Some(lines)
+}
+
+/// Replace a state's direct self-transition with an inner loop instead of
+/// re-entering `match __pc` for every iteration:
+///
+/// ```text
+/// 'cfg_state_2: loop {
+///     <state body; `__pc = 2;` -> `continue 'cfg_state_2;`>
+///     break; // only if the body can fall through to the next dispatch
+/// }
+/// ```
+///
+/// Only states with no existing `break;`/`continue;` are wrapped: such
+/// statements may target the outer dispatch loop (function return) and would
+/// otherwise be captured by the new inner loop.  This deliberately leaves
+/// more complex states untouched; `single_state_cfg_body` handles the common
+/// single-state case separately.
+fn wrap_self_loop_states(cfg: &mut Cfg) {
+    for (id, state) in cfg.states.iter_mut().enumerate() {
+        let Some(code) = state.as_mut() else {
+            continue;
+        };
+        let self_jump = format!("__pc = {id};");
+        if !code.contains(&self_jump) {
+            continue;
+        }
+        // A bare break/continue inside a state belongs to the outer dispatch
+        // loop (or a nested loop we cannot distinguish after string lowering).
+        // Leave those states for the general `__pc` dispatcher.
+        if code.contains("break;") || code.contains("continue;") {
+            continue;
+        }
+        let ends_with_self = trailing_pc_jump(code).is_some_and(|(target, _)| target == id);
+        let body = code.replace(&self_jump, &format!("continue 'cfg_state_{id};"));
+        let mut wrapped = format!("'cfg_state_{id}: loop {{\n{body}");
+        if !body.ends_with('\n') {
+            wrapped.push('\n');
+        }
+        if !ends_with_self {
+            // Non-self transitions reach the end of the arm: leave the inner
+            // loop so the outer dispatcher can branch to the new state.
+            wrapped.push_str("break;\n");
+        }
+        wrapped.push('}');
+        *code = wrapped;
+    }
 }
 
 /// A generated CFG `case` statement represented as a Rust `match` expression
