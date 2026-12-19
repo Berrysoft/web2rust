@@ -41,6 +41,10 @@
   解析 `AUXFILE[.aux]`、`-min-crossrefs=N`、`-terse`、`-help`、`-version`；`host_bibtex_aux_len()` /
   `host_bibtex_aux_byte(i)` 让生成程序取得不带扩展名的 aux 基名。`-terse` 通过生成程序中的
   `verbose_mode` 控制进度输出（日志仍保持完整），不是 runtime 输出过滤。
+* **延迟打开的命令行输入**：`TextFile::deferred_open(path, executable_name)` 在生成程序第一次 `reset`
+  时才读入命令行输入，并按 TL 的 `<path>: reason` / `<program>: ` 格式报告缺失/无法打开。DVItype
+  因此能先打印 banner 与选项摘要再报错；既有 `deferred_input` 的 `fatal: web file ... not found.`
+  语义保持不变。
 * **Pascal 文件/数组语义**：
   * `write(f, packed array of char)` 直接写出整个字符数组（BibTeX 打印 40 字节填充文件名缓冲）。
   * 值参数支持数组类型：数组实参按值复制；字符串字面量可初始化 `packed array[...] of char` 形参
@@ -90,7 +94,9 @@ dvitype [OPTION]... DVIFILE[.dvi]
   * `hello.dvi`（216 B，cmr10 TFM 来自 fixture）、不带扩展名的 `hello`、`trip.dvi`（2920 B，无 TFM 路径）、
     `-show-opcodes`、`-output-level=2 -max-pages=1 -dpi=72.5 -magnification=1200 -page-start=*.*.1`、
     坏 DVI 的 stdout/stderr/exit 与参考捕获逐字节一致（仅 banner 身份串归一化）。
-  * 支持 `-help`/`-version` 语义检查、无参数/未知选项/缺失文件诊断。
+  * 支持 `-help`/`-version` 语义检查、无参数/未知选项/缺失文件诊断。缺失输入文件时先打印 banner 与
+    `Options selected:` 选项摘要（stdout），再在 stderr 报 `<path>: No such file or directory` /
+    `<program>: `（exit 1），与 TL 一致；`missing.stdout` 是参考捕获。
 * 与 Windows TL 2026 `dvitype.exe` 的现场对比（banner 归一化后）：
   * `hello.dvi` 默认、`-output-level=2`、`-output-level=0`、`-show-opcodes`、组合选项：stdout/stderr/exit 全部一致。
   * `trip.dvi` 默认：一致。
@@ -101,8 +107,6 @@ dvitype [OPTION]... DVIFILE[.dvi]
 ### 已知差异/限制
 
 * banner、`-help`、`-version` 文案使用 web2rust 身份；版本号 3.6 与参考一致。
-* 缺少输入文件时，本实现由 runtime 在程序启动前报错（仅错误信息，无 banner/选项摘要）；TL 会先打印
-  banner 与选项摘要再报 kpathsea 错误。现有/新增 DVI 文件行为不受影响。
 * 交互式 `dialog` 与终端 TTY 输入未启用；raw 源中的 `dialog`/`input_ln` 仍可编译，但未被调用。
 * TFM 搜索使用 runtime 的轻量查找路径（环境变量 + TL 默认目录），不实现完整 kpathsea 语法。
 
@@ -126,8 +130,9 @@ BibTeX raw 源比 DVItype 大得多，且原生为交互式、固定容量、无
 * **其它非局部 goto**：`pop_the_aux_stack` 的 `goto aux_done` 改为设置 `aux_done_flag`，主 aux 循环检查后
   本地 `goto aux_done`；`bst_err_print_and_look_for_blank_line` 的 `goto bst_done` 改为结束当前行循环，
   由主循环自然看到 EOF 并关闭文件。没有为 BibTeX 在编译器里加入非局部 goto 支持。
-* **本地类型**：raw `scan_fn_def` 中唯一的 `type fn_def_loc = 0..single_fn_space` 直接内联为匿名子界类型；
-  编译器目前仍不解析局部类型声明（这是通用 Pascal 子集的已知剩余缺口）。
+* **本地类型（暂缓，以后再做）**：raw `scan_fn_def` 中唯一的 `type fn_def_loc = 0..single_fn_space`
+  直接内联为匿名子界类型；按本轮决定，编译器暂不实现通用局部类型声明，已记录为通用 Pascal 子集的
+  已知剩余缺口，留待以后补充。
 * **容量**：raw Knuth 固定容量在 TL Web2C 中变为动态数组。本移植把常用表设为 TL 默认值或足够大的静态容量：
   `max_strings=200000`、`hash_size=200000`、`hash_prime=170003`、`buf_size=100000`、`pool_size=200000`、
   `glob_str_size=100000`；其余沿用 raw 默认（`max_cites=750`、`max_fields=17250`、`max_ent_ints/max_ent_strs=3000`、
@@ -191,12 +196,12 @@ WSL/Arch 下同样运行 `cargo test --workspace`（banner/行尾归一化后 fi
 
 ## 后续可做事项
 
-1. 通用编译器支持局部类型与 `extern` 例程声明，进一步消除 BibTeX change file 中的规避 hunk。
+1. （暂缓，以后再做）通用编译器支持局部类型与 `extern` 例程声明，进一步消除 BibTeX change file 中的规避 hunk。
 2. 如需完整通过 `bibtex-mem.test`/任意大规模文献库，评估为 BibTeX 引入动态数组（或进一步增大静态容量并
    处理 `ent_str_size`/`glob_str_size` 环境变量）。
 3. 为 DVItype/BibTeX 增加 benchmark 记录（当前只做正确性/差分验收；两者在 release 下运行 fixture 均在
    数百毫秒内）。
-4. kpathsea 兼容搜索/安全策略、BibTeX 交互模式、DVItype 缺失输入时的 banner/选项打印时机。
+4. kpathsea 兼容搜索/安全策略、BibTeX 原始交互模式。
 
 ## 对已有目标的影响
 

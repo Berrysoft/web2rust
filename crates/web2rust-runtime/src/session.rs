@@ -957,13 +957,13 @@ impl Session {
         let executable_name = executable_name(&argv0, program);
         let input_param = spec.inputs.first().map_or("dvifile", |input| input.param);
         let path = add_default_extension(Path::new(&positional[0]), Some("dvi"));
-        let files = vec![match std::fs::read(&path) {
-            Ok(bytes) => (
-                input_param.to_ascii_lowercase(),
-                TextFile::from_bytes(bytes),
-            ),
-            Err(error) => missing_file_diagnostic(&executable_name, &path, &error),
-        }];
+        // Defer reading until the generated program's `open_dvi_file` reset,
+        // so banner and option summary are printed before a missing-input
+        // diagnostic (matching TeX Live DVItype).
+        let files = vec![(
+            input_param.to_ascii_lowercase(),
+            TextFile::deferred_open(path, executable_name),
+        )];
         Self {
             out: BufWriter::new(io::stdout()),
             files,

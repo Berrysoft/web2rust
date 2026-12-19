@@ -106,6 +106,18 @@ pub struct DeferredInput {
     display: PathBuf,
     /// Host executable basename used as the kpathsea fatal prefix.
     executable_name: String,
+    /// Diagnostic style used when no candidate can be opened.
+    missing_style: DeferredInputMissingStyle,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DeferredInputMissingStyle {
+    /// Pascal/TANGLE/WEAVE `reset` on an input file parameter: kpathsea's
+    /// `program: fatal: web file ... not found.` wording.
+    WebNotFound,
+    /// A command-line input whose open error is reported by the generated
+    /// program's first `reset`: `path: reason` then `program: `.
+    HostOpen,
 }
 
 /// Shared streaming input state behind TeX's `TTY:` file handle.
@@ -330,6 +342,22 @@ impl TextFile {
             candidates,
             display: display.into(),
             executable_name: executable_name.into(),
+            missing_style: DeferredInputMissingStyle::WebNotFound,
+        })
+    }
+
+    /// Construct a deferred command-line input.  The file is not read until
+    /// the generated program first calls `reset`; an open failure is reported
+    /// then in TeX Live's `<path>: reason` / `<program>: ` style.  This lets
+    /// programs such as DVItype print their banner and option summary before
+    /// diagnosing a missing input file.
+    pub fn deferred_open(path: impl Into<PathBuf>, executable_name: impl Into<String>) -> Self {
+        let path = path.into();
+        TextFile::DeferredInput(DeferredInput {
+            candidates: vec![path.clone()],
+            display: path,
+            executable_name: executable_name.into(),
+            missing_style: DeferredInputMissingStyle::HostOpen,
         })
     }
 
@@ -379,6 +407,28 @@ impl TextFile {
                         }
                         Err(error) => last_error = Some(error),
                     }
+                }
+                if deferred.missing_style == DeferredInputMissingStyle::HostOpen {
+                    let detail = match last_error.as_ref() {
+                        None => "No such file or directory".to_owned(),
+                        Some(error) => match error.kind() {
+                            io::ErrorKind::NotFound => "No such file or directory".to_owned(),
+                            io::ErrorKind::PermissionDenied => "Permission denied".to_owned(),
+                            _ => error.to_string(),
+                        },
+                    };
+                    let _ = io::stdout().flush();
+                    flush_all_output_files();
+                    let mut stderr = io::stderr().lock();
+                    let _ = write!(
+                        stderr,
+                        "{}: {}\n{}: ",
+                        deferred.display.display(),
+                        detail,
+                        deferred.executable_name
+                    );
+                    let _ = stderr.flush();
+                    process::exit(1);
                 }
                 let _ = last_error;
                 let label = deferred.display.to_string_lossy();

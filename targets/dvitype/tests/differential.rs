@@ -159,6 +159,25 @@ fn cli_diagnostics() {
 
     let missing = run_in_fixture(&["no-such-file.dvi"]);
     assert_eq!(missing.status.code(), Some(1));
+    // TeX Live prints the banner and selected options before diagnosing the
+    // missing input; the error then goes to stderr in `<path>: reason` /
+    // `<program>: ` form.
+    assert_eq!(
+        normalized_stdout(&missing.stdout),
+        expected("missing.stdout"),
+        "missing-file stdout should contain the banner and options"
+    );
     let err = normalized_stderr(&missing.stderr);
-    assert!(err.contains("no-such-file.dvi"), "{err}");
+    let mut lines = err.lines();
+    assert_eq!(
+        lines.next(),
+        Some("no-such-file.dvi: No such file or directory"),
+        "{err}"
+    );
+    let program_line = lines.next().unwrap_or("");
+    assert!(
+        program_line.starts_with("dvitype") && program_line.ends_with(": "),
+        "unexpected program prefix in missing-file diagnostic: {err}"
+    );
+    assert!(lines.next().is_none(), "unexpected trailing stderr: {err}");
 }
