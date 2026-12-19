@@ -311,6 +311,39 @@ etex.ch  = tie(etex.web, tex.ch0, tex.ch, zlib-fmt.ch, ...,
   逐字节一致。`cargo test -p etex --release` 也 5/5 通过（走 release 的
   `--unchecked-index` 路径）。
 
+### 真实文档压力验证（536 页 TeX82）
+
+`scripts/stress-etex82.py` 用 Rust WEAVE 从 `sources/tex.web` 生成完整
+`tex.tex`（1,621,316 B，SHA-256 `5022ea70…`），分别以 e-TeX extended-mode
+`plain.fmt` 和 Rust TeX `tex.fmt` 排版，并与 Rust TeX 逐字节比较：
+
+- e-TeX（release）：**536 页**、`tex.dvi` **2,833,704 B**，SHA-256
+  `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`；
+  排版约 0.318 s（构建 `plain.fmt` 约 0.058 s）。debug 版约 2.54 s，同样成功。
+  - 与当前 Rust TeX 生成的完整 `tex.dvi` **逐字节相同**（同 SHA-256）；
+    `tex.log` 的 204 行正文与 stdout 在去掉首行身份 banner 和 e-TeX 的
+    `entering extended mode` 行后完全相同。
+  - 退出码 0、stderr 空；无错误（`! ` 0 条），11 条 Overfull `\hbox`
+    警告与 TeX 一致。
+  - 作为已知外部参照，TL 2026 TeX 的同一文档为 536 页、2,832,168 B
+    （SHA-256 `705cd609…`）；与 Rust DVI 的 1,536 B 差异仍来自
+    `dvi_buf_size=800` 与 TL 16,384 的等价的运动/压缩选择，页面内容一致。
+- 额外以 `\tracingstats=1\input tex` 得到结束时容量使用：
+
+  ```
+   95 strings out of 12912
+   561 string characters out of 170524
+   25353 words of memory out of 30001
+   1078 multiletter control sequences out of 2100
+   15005 words of font info for 52 fonts, out of 20000 for 75
+   14 hyphenation exceptions out of 307
+   9i,8n,8p,122b,59s stack positions out of 200i,40n,60p,500b,600s
+  ```
+
+  **内存字 25,353/30,001（84.5%）、font_info 15,005/20,000（75.0%）、
+  多字母控制序列 1,078/2,100（51.3%）** 表明当前 raw 容量对完整 TeX82
+  文档已接近上限，这正是下一步动态/可配置容量要解决的问题。
+
 ### 全量再生成
 
 `pwsh -File scripts/regenerate-all.ps1` 依次运行七个脚本成功；上一轮加入
