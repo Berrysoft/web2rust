@@ -1,12 +1,18 @@
 # 性能基线与优化记录
 
-本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第五轮（2026-12）最新结论**：
+本文按阶段记录从 POOLtype 到完整 TeX 的基准、剖析和优化。**第六轮（2026-12）最新结论**：
+按建议顺序落实五项生产优化（自环 CFG、小数组内联、DVI 批量写、`input_ln`
+批量读、审计后的 unchecked 索引）并评估 CFG lowerer 后续升级后，WSL/Arch Linux tmpfs
+**61 轮交替公平 A/B**（Rust 二进制、输入、输出均在 `/tmp`，TL 留 `/usr/sbin`）中，
+完整 TeX **0.273→0.227 s（-16.8%）**，快于 Arch TL 的 0.240 s 约 5.3%，
+仍比 Web2C C 参考的 0.213 s 慢约 6.8%；instructions **2.577G→1.923G（-25.4%）**、
+branches -39.7%、L1 loads -30.4%、cycles -14.8%，DVI 仍为 2,833,704 B。
+相对 C 参考的 instructions 差距从 +48.1% 收窄到 +10.5%，branches 从 +63.8% 降到
+-1.2%，cycles 从 +24.1% 降到 +5.8%。第五轮（variant record union）在
 Windows 原生四目标均快于 TeX Live 2026（完整 TeX 0.278 vs 0.850 s，快 3.06×）；
-WSL/Arch Linux tmpfs **公平复测**（Rust 二进制、输入、输出均在 `/tmp`，TL 留
-`/usr/sbin`）中，第五轮把 variant record 从 `Cell<[u8;8]>` 字节缓冲改成
-`UnsafeCell<repr(C) union>` 后，完整 TeX **0.268→0.258 s（-3.6%）**，TL 0.231 s
-（仍慢 1.12×），硬件计数 instructions -3.8%、cycles -2.4%；TANGLE/WEAVE 快于 Arch
-TL 约 16–25% / 16–23%；POOLtype 大输入快 2.99×。全 workspace clippy 清零
+第五轮 WSL 公平复测完整 TeX **0.268→0.258 s（-3.6%）**，TL 0.231 s
+（当时慢 1.12×），TANGLE/WEAVE 快于 Arch TL 约 16–25% / 16–23%；POOLtype 大输入快
+2.99×。全 workspace clippy 清零
 （`-D warnings` 通过；生成代码的字面量 lowering style lint 在生成头显式 allow，
 性能 lint 保持启用并已修复）。**第 6 节与第 8.4 节的旧 Linux 对照存在可执行文件
 位置偏差（Rust 二进制留在 `/mnt/d`，每次 exec 多约 2 ms），已由第 9 节纠正**；
@@ -1011,4 +1017,222 @@ Top self 函数仍为算法热点：`getnext`14.30%、`maincontrol`12.74%、
   `out/clippy2.json`（清零后）。
 - 提交：`0d67e7d`（union variant record）、`d9c5154`（clippy + 生成目标），
   随后文档更新。唯一新增 `unsafe` 位于生成的 variant-record union 访问器，
-  全部带 `SAFETY` 注释；其余仍为 safe Rust。
+   全部带 `SAFETY` 注释；第六轮新增的 TeX unchecked 索引助手见第 12 节。
+
+## 12. 第六轮（2026-12）：按 Web2C C 对照落地生产优化（CFG lowerer 升级评估）
+
+第五轮后的直接 perf 对照（[`web2c-c-regression.md`](web2c-c-regression.md)，提交
+`bd5040b`）把剩余差距定位到数组边界检查、逐字节 DVI/输入 I/O 与 CFG 自环分派。
+本轮按建议顺序把实验结论做成生产实现并逐项验证；完整实验记录与反例仍在
+[`web2c-c-regression.md`](web2c-c-regression.md)。
+
+### 12.1 逐项实现与增量（同一 WSL 会话、交替运行）
+
+| 阶段 | 提交 | 核心改动 | instructions | 相对上一步 | branches | L1 loads | cycles |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 基线 | `bd5040b` | union + clippy | 2,577.2M | — | 513.6M | 800.0M | 1,165.2M |
+| 1 | `35b758e` | CFG 自环 → 内层 loop | 2,448.3M | **-128.9M (-5.0%)** | 482.5M | 778.5M | 1,113.5M (-4.4%) |
+| 2 | `8d3ebb4` | 极小标量数组内联 `[T; N]` | 2,377.3M | **-71.0M (-2.9%)** | 460.7M | 732.6M | 1,085.1M (-2.4%) |
+| 3 | `a0aeee2` | DVI 批量写 `write_i32_bytes` | 2,311.4M | **-66.0M (-2.8%)** | 441.3M | 702.2M | 1,066.5M (-1.7%) |
+| 4 | `7f48dd2` | `input_ln` 批量读快路径 | 2,281.4M | **-30.0M (-1.3%)** | 435.1M | 680.1M | 1,086.3M（噪声） |
+| 5 | `63f76bb` | 审计后的 TeX unchecked 索引 | 1,922.6M | **-358.8M (-15.7%)** | 309.8M | 556.5M | 1,000.3M (-7.9%) |
+
+说明：上表每行是该阶段独立会话中 `perf stat -r8` 的同一二进制读数；系统负载使
+cycles/task-clock 有波动（尤其第 4 步），instructions/branches/L1 loads 是确定性
+计数。最终汇总见 12.8；阶段 JSON 在 `out/linux-wsl-opt/impl{1-loop,2c-arrays,
+3-dvi,4-input,5-index}.json`，第 4 步另做了 41 轮交替 wall A/B（`impl4-wall.json`）。
+
+### 12.2 自环 CFG 状态改为直接内层循环
+
+`emitter.rs` 新增 `wrap_self_loop_states`：在 CFG 链合并、case/单引用/小共享状态
+内联之后，对仍需 `match __pc` 的多状态函数扫描每个 arm。若 arm 含直接
+`__pc = self;`、且不含任何 `break;` / `continue;`（这些可能提前离开外层分派或
+属于无法静态区分的嵌套循环），就生成带标签的内层循环，把直接自转移改成
+`continue 'cfg_state_N;`，并让非自转移在 arm 末尾 `break` 回外层分派。若 arm
+本身以无条件自转移结尾则不再多塞一个不可达 `break`，避免生成不可达警告。
+
+该 pass 对所有目标生效；TeX 生成 68 个自环状态标签，DVI 逐字节不变。增量
+instructions -128.9M（-5.0%）、branches -31.2M、L1 loads -21.6M。E8（把含
+`break` 的 arm 也改成标签循环）此前测得 **+4.6M instructions** 的反效果，故保留
+“含 break/continue 就走通用分派”的保守边界；更复杂的跨状态尾复制/热边内联评估
+见 12.7。
+
+### 12.3 小固定数组内联为 `[T; N]`
+
+对 `ProgramState` 中的**极小标量数组**（`integer`/子界/`real`/`char`/`boolean`
+元素且长度 ≤ 7）生成 `[T; N]` 字段与 `[default; N]` 初始化，取代
+`Box<[T]>`/`vec![]`；较大表仍为 `Box<[T]>`。TeX 中内联的是 12 个宽度/惩罚/小栈
+数组：`totalstretch`、`totalshrink`、`activewidth`、`curactivewidth`、`background`、
+`breakwidth`、`minimaldemerits`、`bestplace`、`bestplline`、`helpline`、`linestack`、
+`curmark`。
+
+阈值是实测确定的，不是直接照搬 E4 的 18 个数组：
+
+* 在带边界检查的基线上，内联全部 ≤32 元素数组反而 **+9.2M instructions**；只内联
+  `8..=32` 的 6 个数组 **+81.0M**；只内联极小（≤7）数组 **-71.0M instructions**、
+  -45.9M loads。原因是 `dig`/`pstack`/`readopen`/`texformatdefault`/`pagesofar`/
+  `writeopen` 内联进 `ProgramState` 后会加剧与 `v_mem` 等热字段的别名/重载问题，
+  而线断行用的宽度数组收益远大于此。
+* 在 TeX unchecked 索引实现后再次测试“全部 ≤32”对“极小 ≤7”：instructions 仅再
+  -0.84M，但 cycles **+3.55M**，基本中性，故最终统一保留 ≤7 阈值。
+
+增量 -71.0M instructions（-2.9%）、branches -21.8M、L1 loads -45.9M、cycles
+-2.4%；同会话 wall 中位 0.2480→0.2419 s（-2.4%）。回归测试
+`tiny_scalar_arrays_are_inlined_in_program_state` 检查 6 元素内联、8 元素仍装箱。
+
+### 12.4 DVI 批量写
+
+TeX Live 的 change file 用 `WRITE_OUT`/`fwrite` 取代 Pascal `write_dvi` 的逐字节
+循环。本轮在生成器中为 `--target tex` 的 `writedvi` 做等价 lowering：
+`if p_a <= p_b { self.v_dvifile.write_i32_bytes(&self.v_dvibuf[p_a..=p_b]); }`；
+运行时新增 `TextFile::write_i32_bytes`，在已打开输出且 64 KiB pending 缓冲尚有空位
+时一次性转换并追加整段，容量不足/非普通输出时再退到通用 `write_bytes_output`。
+生成器同时消耗原 for 循环的 `for_start`/`for_end` 两个临时编号，避免所有后续临时
+变量编号漂移造成无意义的全文件生成 diff。
+
+增量 instructions -66.0M（-2.8%）、branches -19.4M、L1 loads -30.4M、cycles -1.7%
+（同会话 wall 中位 -2.3%）；DVI 大小/哈希不变（2,833,704 B，
+`6c72cc1d…`）。
+
+### 12.5 `input_ln` 批量读
+
+运行时新增 `ReadLineBulk { len, at_eof, last_nonblank }` 与
+`TextFile::read_line_bulk`：仅对普通内存 `Input` 快速扫描到 CR/LF/EOF（不消费行
+终止符），可选 `bypasseoln` 跳过一字节，通过 `xord` 映射写入 `buffer` 并一次算好
+`last_nonblank`；遇到 Terminal/DeferredInput、超长行或 `limit` 不足时返回 `None`，
+**不提交任何文件状态**。生成器为 TeX 的 `inputln` 在原有通用循环之前注入快路径：
+用 `499 - first` 作为长度上限，保证不会进入 `maxbufstack=500` 的溢出/格式加载
+分支；成功时按原循环语义更新 `last`、`maxbufstack`、`v_last` 并提前返回，失败时
+原样落入原循环（终端、超长行、format-loading overflow 的精确行为不变）。
+
+增量 instructions -30.0M（-1.3%）、branches -6.1M、L1 loads -22.1M。cycles 同会话
+读数受系统负载干扰（+14M）；41 轮交替 wall（`impl4-wall.json`）中位数
+0.23442→0.23460 s，wall 收益低于噪声分辨率。保留该实现是因为它确定性减少
+30M 指令/22M loads 且语义由完整测试/夹具覆盖；其 wall 影响不单独计入收益。
+
+### 12.6 边界检查 → 审计后的 unchecked 索引
+
+仅对 `--target tex`，生成器为非文件数组发射两个私有助手
+`Self::__index(&[T], usize) -> &T` / `Self::__index_mut(&mut [T], usize) -> &mut T`：
+
+* debug 构建（含全部 `cargo test` 与 debug 夹具）对每次访问执行
+  `debug_assert!(index < slice.len())`；
+* release 构建使用 `get_unchecked`/`get_unchecked_mut`，其 `unsafe` 块都有
+  `SAFETY` 注释，说明采用与 Web2C C 相同的“Pascal 数组下标由算法不变量保证”
+  契约，并指向 debug 断言与 full TeX 夹具/差分验证；
+* 读路径用 `&self.v_field`、写路径用 `&mut self.v_field` 分离（`Place.write` 保留
+  可写路径链，record 字段/嵌套选择器继续传递；`var` 参数改用可写路径），避免像
+  E2 实验那样用一个可变 raw pointer 同时读写的别名风险；
+* 文件句柄数组（`inputfile`/`readfile`/`writefile`）仍保留 checked 索引（生成
+  代码里还剩 38 处此类/手工 slice 访问），因为需要对元素调用 `&mut` 方法；其余
+  数组生成了 6,158 处 `__index`/`__index_mut` 调用。
+
+**安全边界与审计**：这是本轮唯一有意引入的扩大 unsafe 面；precise 边界依赖 TeX
+算法/固定容量实现（与 C 参考相同，release 不做运行时边界检查）。审计手段为：
+全部 75 个 debug 测试（`debug_assert` 生效）通过；TeX fixture checker 在
+debug 与 release 下均为 19 PASS / 10 FAIL（已知行为差异）/ 5 INFO-DIFF 且无断言
+触发；标准 DVI 哈希/大小不变；另外保留由 checked 构建生成的回归测试
+`tex_uses_audited_unchecked_array_indexing`。没有形式化证明覆盖任意畸形输入；
+如将来需要更强保证，可加 `--checked-index` 或按数组做范围证明后在 release 关闭
+检查。
+
+增量 instructions **-358.8M（-15.7%）**、branches -125.4M、L1 loads -123.6M、
+cycles -7.9%（相对上一步）；完整 `tex.rs` 因 6,158 处 helper 调用重写而重生成
+（仍为单个文件）。
+
+### 12.7 长期 CFG lowerer 升级评估
+
+按实验报告的建议，本轮**只评估、不继续改 CFG 结构**：
+
+1. E8 已证明把带 `break` 的自环 arm 也改成标签循环是负收益（+4.6M instructions）；
+2. 之前对 `trybreak` 的 C/Rust 标签计数一致（entry=205,521、state 2=1,472,585、
+   state5=117,121、state47=112,324），说明剩余差距不是多执行算法步骤，而是
+   巨型函数中的寄存器溢出、标量宽度数组（C 用 SSE 向量化）与代码布局；
+3. 更大范围的跨状态尾复制/热边内联会成倍复制 `trybreak`/`maincontrol` 的
+   CFG arm（当前内联已有 1200 B/16 引用/512 KiB 预算），预计先增加代码体积、
+   指令缓存压力与编译时间，收益不确定；重写为结构化控制流需要新的 CFG 数据流
+   与降级框架，超出本轮“在既有 lowerer 上做安全收益”的范围。
+
+因此把 12.2 的保守自环优化作为本轮 CFG 最终形态；后续若继续，应先把宽度数组
+等数据表示/向量化和函数布局作为独立实验，再考虑热边复制。
+
+### 12.8 最终公平 A/B 数据
+
+条件：Arch Linux WSL2（`texlive-bin 2026.0-4`、`texlive-basic 2026.1-1`），
+Rust release 二进制、输入、输出都在 `/tmp/c-ref-bench/<label>`；TL 为
+`/usr/sbin/tex`（kpathsea 前缀不能移动），C 参考为 `/tmp/c-ref-bench/cref/tex`
+（设置 `TEXMFCNF=/etc/texmf/web2c`）。用
+`out/linux-wsl-opt/exp_bench.py base final cref tl --runs 61 --no-perf --json
+out/linux-wsl-opt/final-wall.json` 做交替顺序 61 轮 wall；用同一脚本
+`--runs 1 --json out/linux-wsl-opt/final-perf.json` 生成 `final-perf.txt` 的
+`perf stat -r8` 硬件计数。墙钟每轮删除 `tex.dvi`/`tex.log` 后重新排版同一份
+536 页 `tex.tex`；所有运行 rc=0。
+
+| 指标 | 基线 `bd5040b` | 最终 | Web2C C 参考 | Arch TL |
+| --- | ---: | ---: | ---: | ---: |
+| wall 中位数（61 轮） | 0.27276 s | **0.22706 s** | 0.21261 s | 0.23979 s |
+| wall 均值 | 0.28217 s | **0.23520 s** | 0.22347 s | 0.24697 s |
+| wall 最小值 | 0.25223 s | **0.21090 s** | 0.19964 s | 0.21793 s |
+| task-clock (perf -r8) | 317.20 ms | 278.19 ms | 284.07 ms | 281.71 ms |
+| instructions | 2,577.19M | **1,922.57M** | 1,739.94M | 1,843.22M |
+| cycles | 1,178.18M | **1,004.11M** | 949.41M | 1,027.51M |
+| branches | 513.62M | **309.76M** | 313.54M | 319.68M |
+| branch-misses | 9.786M | **9.281M** | 8.745M | 8.683M |
+| L1-dcache-loads | 800.02M | **556.53M** | 572.38M | 595.00M |
+| L1-dcache-load-misses | 9.431M | **9.305M** | 8.668M | 15.023M |
+| DVI 字节数 | 2,833,704 | **2,833,704** | 2,832,168 | 2,832,168 |
+
+（C/TL 的 DVI 比 Rust 少 1,536 B，是 preamble 时间戳与 `dvi_buf_size` 800→16384
+造成的等价运动压缩差异，属于既有已知差异；Rust 与基线 DVI 完全一致。
+`perf stat` 的 C/TL 计数在不同轮次有约 0.2% 的环境波动，本表取 `final-perf.txt`
+同轮读数。`task-clock` 是 perf 的单次子进程 CPU 时间，受当时系统负载影响；wall
+排序以 61 轮交替中位数为准。）
+
+关键比例（以最终表计算）：
+
+* **最终 vs 基线**：wall 中位 0.27276→0.22706 s（**-16.75%**），mean -16.65%，
+  instructions -25.40%（-654.6M）、branches -39.69%、L1 loads -30.44%、cycles
+  -14.77%、task-clock -12.30%；WSL release 二进制 1,305,616→**1,113,792 B**
+  （-14.7%）。
+* **最终 vs Web2C C 参考**：wall 中位 +6.8%、mean +5.3%、min +5.6%；instructions
+  +10.50%、cycles +5.76%、branches **-1.21%**、loads **-2.77%**、branch-misses
+  +6.13%、L1 misses +7.34%、task-clock -2.07%。对照本轮基线：instructions 差距
+  从 +48.1% 收窄到 +10.5%，branches 从 +63.8% 降到 -1.2%，loads 从 +39.8% 降到
+  -2.8%，cycles 从 +24.1% 降到 +5.8%，wall 中位从 +28.3% 收窄到 +6.8%
+  （同轮 61 轮交替序）。
+* **最终 vs Arch TL**：wall 中位 0.23979→0.22706 s（**-5.31%**，TL 比 Rust 慢
+  约 5.6%）；mean -4.76%、min -3.23%；instructions Rust 仍多 4.31%，但 branches
+  少 3.10%、L1 loads 少 6.47%、cycles 少 2.28%（TL L1 misses 15.02M vs Rust
+  9.30M）。结论：本轮后完整 TeX 在同会话 tmpfs 公平 A/B 中约比 Arch TL 快
+  5%，仍比 Web2C C 参考慢约 5–7%（按 wall/cycles 指标）。
+
+### 12.9 验证、源码与产物
+
+* `cargo test --workspace`（Windows debug）**75 个测试全部通过**；
+  `cargo test --release --workspace`（Windows release）**75 个全部通过**；
+  WSL/Arch `cargo test --workspace` **75 个全部通过**（含 plain TFM 实跑）。
+  `cargo clippy --workspace --all-targets -- -D warnings` 无警告；
+  `scripts/regenerate-all.ps1` 全目标重建并确认生成源同步。
+* TeX fixture checker（release 与 debug 各跑一次，`--include-info
+  --web2rust-identity`）均 **19 PASS / 10 FAIL / 5 INFO-DIFF**，与优化前相同；
+  debug 构建的 `debug_assert` 全部通过，未出现数组越界断言。
+* 标准完整排版 DVI：**2,833,704 B**，SHA-256
+  `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`；
+  与基线完全相同。
+* 最终源码：`targets/pooltype/src/pooltype.rs` 15,833 B / 315 行 /
+  `d738f339…`；`targets/tangle/src/tangle.rs` 208,407 B / 3,886 行 /
+  `19ecbe76…`；`targets/weave/src/weave.rs` 374,116 B / 6,128 行 /
+  `dfe61fe5…`；`targets/tex/src/tex.rs` 1,841,441 B / 26,756 行 /
+  `a2d431b8…`。
+* 最终 release 二进制：WSL `tex` 1,113,792 B（SHA-256 `c5500ccc…`）；
+  Windows `target/release/`：POOLtype 187,904 B、TANGLE 318,464 B、WEAVE
+  386,048 B、TeX **880,128 B**（较第五轮 980,992 B 减小）。Windows 第六轮
+  只重建并跑测试/DVI fixture，未重新计 Windows 原生耗时；公平 A/B 在
+  WSL/Arch tmpfs 完成。
+* 演练/基准产物（ignored）：`out/linux-wsl-opt/impl{1-loop,2c-arrays,3-dvi,
+  4-input,5-index}.json`、`final-wall.json`、`final-perf.json`、`final-perf.txt`、
+  `final-bench.json`、`impl4-wall.json`、`exp_bench.py`；实验源码/二进制在
+  `out/linux-wsl-opt/exp-bins/`、`out/tex-*.rs`。
+* 新增 unsafe 仅限 TeX 的 `__index`/`__index_mut`（均带 `SAFETY` 注释与 debug
+  断言）；variant-record union 访问器仍保留；其他目标（Tangle/Weave/POOLtype）
+  保持 checked 索引与既有 safe 边界。

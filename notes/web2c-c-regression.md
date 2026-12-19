@@ -271,3 +271,47 @@ C 的寄存器/SSE 代码差异。
   `e8-morecfg.json`；C 标签计数在 `out/tl-cinst/`。
 
 所有实验产物都在 ignored 目录；工作树只新增本笔记。
+
+## 9. 生产落地结果（2026-12 第六轮）
+
+本报告提出后，按建议顺序把实验实现进生成器/运行时（完整数据、测试和复现见
+[`performance.md`](performance.md) 第 12 节）：
+
+1. **E6 自环 CFG → 内层循环**（`35b758e`）：在 emitter 中实现
+   `wrap_self_loop_states`；TeX 生产版本包裹 68 个状态，增量 instructions
+   -128.9M（-5.0%），branches -31.2M，cycles -4.4%。仍严格跳过含
+   `break;`/`continue;` 的 arm——E8 的 +4.6M 反例仍成立，因此没有扩展到所有
+   自环状态。
+2. **E4 小固定数组内联**（`8d3ebb4`）：生产版最终只内联长度 ≤7 的标量数组
+   （12 个宽度/惩罚/小栈数组），增量 instructions -71.0M（-2.9%）、loads
+   -45.9M。阈值由实测决定：在带 checked 索引的基线上，内联全部 ≤32 的 18 个
+   数组反而 +9.2M，只内联 8..32 的 6 个数组 +81.0M；≤7 只有 -71.0M。实现
+   unchecked 索引后“全部 ≤32”相对“≤7”也仅 -0.84M instructions、cycles
+   +3.55M，因此保留 ≤7。
+3. **E1 DVI 批量写**（`a0aeee2`）：TeX 的 `writedvi` lowering 改为运行时
+   `TextFile::write_i32_bytes`，一次转换/追加整段；增量 instructions -66.0M
+   （-2.8%）、branches -19.4M、loads -30.4M；DVI 逐字节不变。
+4. **新增 `input_ln` 批量读**（`7f48dd2`，实验 E 系列未单列）：运行时
+   `read_line_bulk` + TeX `inputln` 快路径；普通内存短行为一次调用，超长行、
+   终端和 format-loading overflow 落回原循环；增量 instructions -30.0M
+   （-1.3%）、loads -22.1M；wall 收益低于噪声。
+5. **E2 边界检查 → 审计后的 unchecked 索引**（`63f76bb`）：仅 TeX；生成
+   `__index`/`__index_mut`（`SAFETY` 注释 + debug `debug_assert`），读写路径
+   分离，文件句柄数组仍 checked（剩余 38 处）；增量 instructions -358.8M
+   （-15.7%）。未采用实验版“整函数 unsafe + `as_mut_ptr` 同时读写”的上界写法，
+   因此只复现了 E2 实验 -507M 中的约 71%，但避免了不受控的 mutable aliasing；
+   完整 75 个 debug 测试、debug/release TeX 夹具与 DVI 校验均通过。
+6. **长期 CFG lowerer 升级（仅评估）**：E8 反例、C/Rust `trybreak` 标签计数
+   一致以及当前代码规模表明，剩余 +10.5% instructions 的差距主要来自巨函数
+   代码质量（寄存器溢出、标量宽度数组向量化、布局），而非额外的状态迭代；
+   本轮不扩大尾复制/热边内联，详见 `performance.md` 12.7。
+7. **E7 窄数组**仍未实现（反例，收益仅约 0.2%）。
+
+最终同会话 WSL/Arch tmpfs 61 轮交替 A/B（`out/linux-wsl-opt/final-wall.json`
+与 `final-perf.txt`）：完整 TeX 相对本轮基线 `bd5040b` wall 中位
+**0.27276→0.22706 s（-16.75%）**，instructions **2.577G→1.923G（-25.40%）**，
+branches **-39.69%**，L1 loads **-30.44%**，cycles **-14.77%**；对 Web2C C
+参考的 instructions 差距从 +48.1% 降到 +10.5%，branches +63.8%→-1.2%，cycles
++24.1%→+5.8%，wall 中位 +28.3%→+6.8%；对 Arch TL wall 中位快约 5.3%
+（0.23979 vs 0.22706 s）。标准 DVI 仍为 2,833,704 B /
+`6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`。
