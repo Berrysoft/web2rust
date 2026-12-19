@@ -219,12 +219,16 @@ end."#;
     )
     .unwrap();
     assert!(
-        unchecked.contains("fn __index<T>(slice: &[T], index: usize) -> &T"),
+        unchecked.contains("fn __index<T>(index: usize, slice: &[T]) -> &T"),
         "{unchecked}"
     );
-    assert!(unchecked.contains("Self::__index(&self.v_values"), "{unchecked}");
+    assert!(unchecked.contains("Self::__index("), "{unchecked}");
     assert!(
-        unchecked.contains("Self::__index_mut(&mut self.v_values"),
+        unchecked.contains(", &self.v_values)"),
+        "{unchecked}"
+    );
+    assert!(
+        unchecked.contains(", &mut self.v_values)"),
         "{unchecked}"
     );
     assert!(unchecked.contains("// SAFETY:"), "{unchecked}");
@@ -245,7 +249,10 @@ end."#;
         },
     )
     .unwrap();
-    assert!(tangle.contains("fn __index<T>(slice: &[T], index: usize) -> &T"), "{tangle}");
+    assert!(
+        tangle.contains("fn __index<T>(index: usize, slice: &[T]) -> &T"),
+        "{tangle}"
+    );
 }
 
 #[test]

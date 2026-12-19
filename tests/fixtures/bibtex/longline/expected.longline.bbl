@@ -1,0 +1,28 @@
+\begin{thebibliography}{1}
+
+\bibitem{long-bare}
+http://long.example.org/1234567890a1234567890b1234567890c1234567890d1234567890e1234567890f1234567890g.
+
+\bibitem{long-author}
+Really~Long
+  Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaauthor.
+\newblock
+  Titleeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+  too.
+
+\bibitem{long-full}
+Full~Long Author.
+\newblock
+  http://long.example.org/1234567890a1234567890b1234567890c1234567890d1234567890e1234567890f1234567890g.
+\newblock Some note.
+
+\bibitem{long-with-author}
+Long Author.
+\newblock
+  http://long.example.org/1234567890a1234567890b1234567890c1234567890d1234567890e1234567890f1234567890g.
+
+\bibitem{normal}
+Normal Author.
+\newblock http://example.org/.
+
+\end{thebibliography}

@@ -18,8 +18,8 @@ use std::process;
 use std::sync::OnceLock;
 
 use crate::text_file::{
-    TextFile, flush_all_output_files, set_default_format, set_jobname, set_output_directory,
-    set_tty_prefix,
+    TextFile, flush_all_output_files, format_pascal_real, set_default_format, set_jobname,
+    set_output_directory, set_tty_prefix,
 };
 
 /// Description of one command-line input file parameter of a generated
@@ -43,6 +43,10 @@ pub enum CliMode {
     Weave,
     /// Knuth's TeX command line (in progress).
     Tex,
+    /// Knuth's DVItype command line (DVI verifier/lister; dynamic TFMs).
+    Dvitype,
+    /// Knuth's BibTeX command line (dynamic aux/bib/bst files).
+    Bibtex,
 }
 
 /// Static description of a generated program's command-line interface.
@@ -102,6 +106,52 @@ pub struct TexOptions {
     pub initial: Vec<String>,
 }
 
+/// Parsed options for Knuth's DVItype.
+#[derive(Debug, Clone)]
+pub struct DviTypeOptions {
+    pub output_level: i32,
+    pub max_pages: i32,
+    pub resolution: f64,
+    pub new_mag: i32,
+    pub show_opcodes: bool,
+    pub page_start_vals: i32,
+    pub page_start_there: [bool; 10],
+    pub page_start_count: [i32; 10],
+}
+
+impl Default for DviTypeOptions {
+    fn default() -> Self {
+        Self {
+            output_level: 4,
+            max_pages: 1_000_000,
+            resolution: 300.0,
+            new_mag: 0,
+            show_opcodes: false,
+            page_start_vals: 0,
+            page_start_there: [false; 10],
+            page_start_count: [0; 10],
+        }
+    }
+}
+
+/// Parsed options for Knuth's BibTeX.
+#[derive(Debug, Clone)]
+pub struct BibtexOptions {
+    pub aux_name: Vec<u8>,
+    pub terse: bool,
+    pub min_crossrefs: i32,
+}
+
+impl Default for BibtexOptions {
+    fn default() -> Self {
+        Self {
+            aux_name: Vec::new(),
+            terse: false,
+            min_crossrefs: 2,
+        }
+    }
+}
+
 impl Default for TexOptions {
     fn default() -> Self {
         Self {
@@ -127,6 +177,8 @@ pub struct Session {
     tangle: TangleOptions,
     weave: WeaveOptions,
     tex: TexOptions,
+    dvitype: DviTypeOptions,
+    bibtex: BibtexOptions,
 }
 
 impl Session {
@@ -143,6 +195,8 @@ impl Session {
             CliMode::Tangle => Self::from_tangle_env(spec, argv0, args),
             CliMode::Weave => Self::from_weave_env(spec, argv0, args),
             CliMode::Tex => Self::from_tex_env(spec, argv0, args),
+            CliMode::Dvitype => Self::from_dvitype_env(spec, argv0, args),
+            CliMode::Bibtex => Self::from_bibtex_env(spec, argv0, args),
         }
     }
 
@@ -216,6 +270,8 @@ impl Session {
             tangle: TangleOptions::default(),
             weave: WeaveOptions::default(),
             tex: TexOptions::default(),
+            dvitype: DviTypeOptions::default(),
+            bibtex: BibtexOptions::default(),
         }
     }
 
@@ -414,6 +470,8 @@ impl Session {
             tangle: options,
             weave: WeaveOptions::default(),
             tex: TexOptions::default(),
+            dvitype: DviTypeOptions::default(),
+            bibtex: BibtexOptions::default(),
         }
     }
 
@@ -541,6 +599,8 @@ impl Session {
             tangle: TangleOptions::default(),
             weave: options,
             tex: TexOptions::default(),
+            dvitype: DviTypeOptions::default(),
+            bibtex: BibtexOptions::default(),
         }
     }
 
@@ -680,6 +740,371 @@ impl Session {
             tangle: TangleOptions::default(),
             weave: WeaveOptions::default(),
             tex: options,
+            dvitype: DviTypeOptions::default(),
+            bibtex: BibtexOptions::default(),
+        }
+    }
+
+    fn from_dvitype_env(spec: &CliSpec, argv0: OsString, args: Vec<OsString>) -> Self {
+        fn option_value(
+            inline: Option<String>,
+            index: &mut usize,
+            args: &[OsString],
+        ) -> Option<String> {
+            if let Some(value) = inline {
+                return Some(value);
+            }
+            *index += 1;
+            args.get(*index)
+                .map(|arg| arg.to_string_lossy().into_owned())
+        }
+        fn fail_dvitype(program: &str, message: &str) -> ! {
+            write_stderr_text(&format!("{program}: {message}\n"));
+            process::exit(1);
+        }
+        fn print_dvitype_help(program: &str) -> ! {
+            print!(
+                "Usage: {program} [OPTION]... DVIFILE[.dvi]\n\
+                 Verify and translate DVIFILE to human-readable form,\n\
+                 written to standard output.\n\n\
+                 -dpi=REAL              set resolution to REAL pixels per inch; default 300.0\n\
+                 -magnification=NUMBER  override existing magnification with NUMBER\n\
+                 -max-pages=NUMBER      process NUMBER pages; default one million\n\
+                 -output-level=NUMBER   verbosity level, from 0 to 4; default 4\n\
+                 -page-start=PAGE-SPEC  start at PAGE-SPEC, for example `2' or `5.*.-2'\n\
+                 -show-opcodes          show numeric opcodes (in decimal)\n\
+                 -help                  display this help and exit\n\
+                 -version               output version information and exit\n"
+            );
+            process::exit(0);
+        }
+        fn print_dvitype_version() -> ! {
+            println!("DVItype 3.6 (web2rust)");
+            process::exit(0);
+        }
+
+        const OPTION_NAMES: &[&str] = &[
+            "help",
+            "version",
+            "output-level",
+            "page-start",
+            "max-pages",
+            "dpi",
+            "magnification",
+            "show-opcodes",
+        ];
+        let program = spec.program;
+        let mut options = DviTypeOptions::default();
+        let mut positional: Vec<String> = Vec::new();
+        let mut end_options = false;
+        let mut index = 0usize;
+        while index < args.len() {
+            let arg = args[index].to_string_lossy().into_owned();
+            if !end_options && arg == "--" {
+                end_options = true;
+                index += 1;
+                continue;
+            }
+            if !end_options && arg.starts_with('-') && arg != "-" {
+                let (raw_name, inline) = match arg.split_once('=') {
+                    Some((name, value)) => (name.to_owned(), Some(value.to_owned())),
+                    None => (arg.clone(), None),
+                };
+                let stripped = raw_name.trim_start_matches('-');
+                let name = if OPTION_NAMES.contains(&stripped) {
+                    stripped.to_owned()
+                } else {
+                    let matches: Vec<&str> = OPTION_NAMES
+                        .iter()
+                        .copied()
+                        .filter(|candidate| candidate.starts_with(stripped))
+                        .collect();
+                    match matches.as_slice() {
+                        [only] => (*only).to_owned(),
+                        [] => fail_dvitype(
+                            program,
+                            &format!("unrecognized option `{arg}'\nTry `{program} --help' for more information."),
+                        ),
+                        _ => fail_dvitype(
+                            program,
+                            &format!("option `{raw_name}' is ambiguous\nTry `{program} --help' for more information."),
+                        ),
+                    }
+                };
+                match name.as_str() {
+                    "help" => print_dvitype_help(program),
+                    "version" => print_dvitype_version(),
+                    "show-opcodes" => {
+                        if inline.is_some() {
+                            fail_dvitype(program, "option `show-opcodes' doesn't allow an argument");
+                        }
+                        options.show_opcodes = true;
+                    }
+                    "output-level" => {
+                        let Some(value) = option_value(inline, &mut index, &args) else {
+                            fail_dvitype(program, "option `output-level' requires an argument");
+                        };
+                        let Ok(level) = value.parse::<i32>() else {
+                            fail_dvitype(program, "Value for --output-level must be >= 0 and <= 4.");
+                        };
+                        if !(0..=4).contains(&level) {
+                            fail_dvitype(program, "Value for --output-level must be >= 0 and <= 4.");
+                        }
+                        options.output_level = level;
+                    }
+                    "max-pages" => {
+                        let Some(value) = option_value(inline, &mut index, &args) else {
+                            fail_dvitype(program, "option `max-pages' requires an argument");
+                        };
+                        let Ok(pages) = value.parse::<i32>() else {
+                            fail_dvitype(program, &format!("invalid max-pages value `{value}'"));
+                        };
+                        if pages < 0 {
+                            fail_dvitype(program, &format!("invalid max-pages value `{value}'"));
+                        }
+                        options.max_pages = pages;
+                    }
+                    "dpi" => {
+                        let Some(value) = option_value(inline, &mut index, &args) else {
+                            fail_dvitype(program, "option `dpi' requires an argument");
+                        };
+                        let Ok(resolution) = value.parse::<f64>() else {
+                            fail_dvitype(program, &format!("invalid dpi value `{value}'"));
+                        };
+                        options.resolution = resolution;
+                    }
+                    "magnification" => {
+                        let Some(value) = option_value(inline, &mut index, &args) else {
+                            fail_dvitype(program, "option `magnification' requires an argument");
+                        };
+                        let Ok(new_mag) = value.parse::<i32>() else {
+                            fail_dvitype(program, &format!("invalid magnification value `{value}'"));
+                        };
+                        if new_mag < 0 {
+                            fail_dvitype(program, &format!("invalid magnification value `{value}'"));
+                        }
+                        options.new_mag = new_mag;
+                    }
+                    "page-start" => {
+                        let Some(value) = option_value(inline, &mut index, &args) else {
+                            fail_dvitype(program, "option `page-start' requires an argument");
+                        };
+                        let mut k = 0usize;
+                        let mut chars = value.chars().peekable();
+                        let mut there = [false; 10];
+                        let mut count = [0i32; 10];
+                        while let Some(ch) = chars.next() {
+                            if ch == '*' {
+                                there[k] = false;
+                            } else if ch == '.' {
+                                k += 1;
+                                if k >= 10 {
+                                    fail_dvitype(
+                                        program,
+                                        "More than ten count registers specified.",
+                                    );
+                                }
+                            } else {
+                                let mut number = String::new();
+                                if ch == '-' {
+                                    number.push('-');
+                                } else if ch.is_ascii_digit() {
+                                    number.push(ch);
+                                } else {
+                                    fail_dvitype(
+                                        program,
+                                        "-page-start values must be numeric or *.",
+                                    );
+                                }
+                                while let Some(next) = chars.peek().copied() {
+                                    if next.is_ascii_digit() {
+                                        number.push(next);
+                                        chars.next();
+                                    } else {
+                                        break;
+                                    }
+                                }
+                                let Ok(parsed) = number.parse::<i32>() else {
+                                    fail_dvitype(
+                                        program,
+                                        "-page-start values must be numeric or *.",
+                                    );
+                                };
+                                there[k] = true;
+                                count[k] = parsed;
+                            }
+                        }
+                        options.page_start_vals = k as i32;
+                        options.page_start_there = there;
+                        options.page_start_count = count;
+                    }
+                    _ => unreachable!(),
+                }
+                index += 1;
+                continue;
+            }
+            positional.push(arg);
+            index += 1;
+        }
+        if positional.len() != 1 {
+            fail_dvitype(
+                program,
+                &format!(
+                    "Need exactly one file argument.\nTry `{program} --help' for more information."
+                ),
+            );
+        }
+        let executable_name = executable_name(&argv0, program);
+        let input_param = spec.inputs.first().map_or("dvifile", |input| input.param);
+        let path = add_default_extension(Path::new(&positional[0]), Some("dvi"));
+        let files = vec![match std::fs::read(&path) {
+            Ok(bytes) => (
+                input_param.to_ascii_lowercase(),
+                TextFile::from_bytes(bytes),
+            ),
+            Err(error) => missing_file_diagnostic(&executable_name, &path, &error),
+        }];
+        Self {
+            out: BufWriter::new(io::stdout()),
+            files,
+            tangle: TangleOptions::default(),
+            weave: WeaveOptions::default(),
+            tex: TexOptions::default(),
+            dvitype: options,
+            bibtex: BibtexOptions::default(),
+        }
+    }
+
+    fn from_bibtex_env(spec: &CliSpec, argv0: OsString, args: Vec<OsString>) -> Self {
+        fn fail_bibtex(program: &str, message: &str) -> ! {
+            write_stderr_text(&format!("{program}: {message}\n"));
+            process::exit(1);
+        }
+        fn print_bibtex_help(program: &str) -> ! {
+            print!(
+                "Usage: {program} [OPTION]... AUXFILE[.aux]\n\
+                 Write bibliography for entries in AUXFILE to AUXFILE.bbl,\n\
+                 along with a log file AUXFILE.blg.\n\n\
+                 -min-crossrefs=NUMBER  include item after NUMBER cross-refs; default 2\n\
+                 -terse                 do not print progress reports\n\
+                 -help                  display this help and exit\n\
+                 -version               output version information and exit\n"
+            );
+            process::exit(0);
+        }
+        fn print_bibtex_version() -> ! {
+            println!("BibTeX 0.99e (web2rust)");
+            process::exit(0);
+        }
+
+        const OPTION_NAMES: &[&str] = &["help", "version", "min-crossrefs", "terse"];
+        let program = spec.program;
+        let mut options = BibtexOptions::default();
+        let mut positional: Vec<String> = Vec::new();
+        let mut end_options = false;
+        let mut index = 0usize;
+        while index < args.len() {
+            let arg = args[index].to_string_lossy().into_owned();
+            if !end_options && arg == "--" {
+                end_options = true;
+                index += 1;
+                continue;
+            }
+            if !end_options && arg.starts_with('-') && arg != "-" {
+                let (raw_name, inline) = match arg.split_once('=') {
+                    Some((name, value)) => (name.to_owned(), Some(value.to_owned())),
+                    None => (arg.clone(), None),
+                };
+                let stripped = raw_name.trim_start_matches('-');
+                let name = if OPTION_NAMES.contains(&stripped) {
+                    stripped.to_owned()
+                } else {
+                    let matches: Vec<&str> = OPTION_NAMES
+                        .iter()
+                        .copied()
+                        .filter(|candidate| candidate.starts_with(stripped))
+                        .collect();
+                    match matches.as_slice() {
+                        [only] => (*only).to_owned(),
+                        [] => fail_bibtex(
+                            program,
+                            &format!("unrecognized option `{arg}'\nTry `{program} --help' for more information."),
+                        ),
+                        _ => fail_bibtex(
+                            program,
+                            &format!("option `{raw_name}' is ambiguous\nTry `{program} --help' for more information."),
+                        ),
+                    }
+                };
+                match name.as_str() {
+                    "help" => print_bibtex_help(program),
+                    "version" => print_bibtex_version(),
+                    "terse" => {
+                        if inline.is_some() {
+                            fail_bibtex(program, "option `terse' doesn't allow an argument");
+                        }
+                        options.terse = true;
+                    }
+                    "min-crossrefs" => {
+                        let value = match inline {
+                            Some(value) => value,
+                            None => {
+                                index += 1;
+                                match args.get(index) {
+                                    Some(value) => value.to_string_lossy().into_owned(),
+                                    None => fail_bibtex(
+                                        program,
+                                        "option `min-crossrefs' requires an argument",
+                                    ),
+                                }
+                            }
+                        };
+                        let Ok(number) = value.parse::<i32>() else {
+                            fail_bibtex(
+                                program,
+                                &format!("invalid min-crossrefs value `{value}'"),
+                            );
+                        };
+                        if number < 0 {
+                            fail_bibtex(
+                                program,
+                                &format!("invalid min-crossrefs value `{value}'"),
+                            );
+                        }
+                        options.min_crossrefs = number;
+                    }
+                    _ => unreachable!(),
+                }
+                index += 1;
+                continue;
+            }
+            positional.push(arg);
+            index += 1;
+        }
+        if positional.len() != 1 {
+            fail_bibtex(
+                program,
+                &format!(
+                    "Need exactly one file argument.\nTry `{program} --help' for more information."
+                ),
+            );
+        }
+        let raw_name = positional.remove(0);
+        let aux_name = if raw_name.to_ascii_lowercase().ends_with(".aux") {
+            raw_name[..raw_name.len() - 4].to_owned()
+        } else {
+            raw_name
+        };
+        options.aux_name = aux_name.into_bytes();
+        let _ = argv0;
+        Self {
+            out: BufWriter::new(io::stdout()),
+            files: Vec::new(),
+            tangle: TangleOptions::default(),
+            weave: WeaveOptions::default(),
+            tex: TexOptions::default(),
+            dvitype: DviTypeOptions::default(),
+            bibtex: options,
         }
     }
 
@@ -754,6 +1179,8 @@ impl Session {
             "loose" => !self.tangle.strict_mode,
             "tex_ini" => self.tex.ini,
             "tex_halt_on_error" => self.tex.halt_on_error,
+            "dvitype_show_opcodes" => self.dvitype.show_opcodes,
+            "bibtex_terse" => self.bibtex.terse,
             _ => false,
         }
     }
@@ -775,8 +1202,52 @@ impl Session {
                 .as_ref()
                 .map(|bytes| bytes.len() as i32)
                 .unwrap_or(0),
+            "dvitype_output_level" => self.dvitype.output_level,
+            "dvitype_max_pages" => self.dvitype.max_pages,
+            "dvitype_magnification" => self.dvitype.new_mag,
+            "bibtex_min_crossrefs" => self.bibtex.min_crossrefs,
             _ => 0,
         }
+    }
+
+    pub fn option_real(&self, name: &str) -> f64 {
+        match name.to_ascii_lowercase().as_str() {
+            "dvitype_resolution" => self.dvitype.resolution,
+            _ => 0.0,
+        }
+    }
+
+    pub fn page_start_count(&self) -> i32 {
+        self.dvitype.page_start_vals
+    }
+
+    pub fn page_start_value(&self, index: i32) -> i32 {
+        usize::try_from(index)
+            .ok()
+            .and_then(|index| self.dvitype.page_start_count.get(index))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    pub fn page_start_present(&self, index: i32) -> bool {
+        usize::try_from(index)
+            .ok()
+            .and_then(|index| self.dvitype.page_start_there.get(index))
+            .copied()
+            .unwrap_or(false)
+    }
+
+    pub fn bibtex_aux_len(&self) -> i32 {
+        self.bibtex.aux_name.len() as i32
+    }
+
+    pub fn bibtex_aux_byte(&self, index: i32) -> i32 {
+        usize::try_from(index)
+            .ok()
+            .and_then(|index| self.bibtex.aux_name.get(index))
+            .copied()
+            .map(i32::from)
+            .unwrap_or(0)
     }
 
     /// Number of columns available on the real terminal, or 0 if unknown.
@@ -818,6 +1289,11 @@ impl Session {
         self.write_bytes(if value { b"TRUE" } else { b"FALSE" });
     }
 
+    /// Write a Pascal `real` with optional width/precision on stdout.
+    pub fn write_real(&mut self, value: f64, width: Option<i32>, precision: Option<i32>) {
+        self.write_bytes(&format_pascal_real(value, width, precision));
+    }
+
     /// The newline emitted by Pascal `writeln` to the terminal/standard
     /// output.  TeX Live's C programs are text-mode programs on Windows and
     /// emit CRLF there; generated programs follow the host convention.
@@ -857,6 +1333,10 @@ impl Session {
 
     pub fn write_stderr_boolean(&mut self, value: bool, _width: Option<i32>) {
         self.write_stderr_bytes(if value { b"TRUE" } else { b"FALSE" });
+    }
+
+    pub fn write_stderr_real(&mut self, value: f64, width: Option<i32>, precision: Option<i32>) {
+        self.write_stderr_bytes(&format_pascal_real(value, width, precision));
     }
 
     pub fn write_stderr_newline(&mut self) {

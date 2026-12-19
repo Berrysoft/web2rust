@@ -634,6 +634,26 @@ impl TextFile {
         self.write_bytes_output(bytes);
     }
 
+    /// Pascal `set_pos(f, n)`: seek to byte `n`, or to end-of-file when `n` is
+    /// negative.  Used by binary readers such as DVItype.
+    pub fn set_pos(&mut self, position: i32) {
+        if let TextFile::Input { bytes, pos } = self {
+            *pos = if position < 0 {
+                bytes.len()
+            } else {
+                (position as usize).min(bytes.len())
+            };
+        }
+    }
+
+    /// Pascal `cur_pos(f)`: current byte offset (length at EOF).
+    pub fn cur_pos(&self) -> i32 {
+        match self {
+            TextFile::Input { pos, .. } => *pos as i32,
+            _ => 0,
+        }
+    }
+
     /// Write a slice of integer byte values in bulk.
     ///
     /// Pascal byte files are often filled from arrays with `i32` elements
@@ -690,6 +710,11 @@ impl TextFile {
     /// for completeness of the Pascal builtins.
     pub fn write_boolean(&mut self, value: bool, _width: Option<i32>) {
         self.write_bytes_output(if value { b"TRUE" } else { b"FALSE" });
+    }
+
+    /// Write a Pascal `real` with optional field width and fractional digits.
+    pub fn write_real(&mut self, value: f64, width: Option<i32>, precision: Option<i32>) {
+        self.write_bytes_output(&format_pascal_real(value, width, precision));
     }
 
     /// `writeln` on a Pascal file emits a bare LF; Tangle's `.p` and `.pool`
@@ -934,6 +959,30 @@ impl TextFile {
     }
 }
 
+pub(crate) fn format_pascal_real(
+    value: f64,
+    width: Option<i32>,
+    precision: Option<i32>,
+) -> Vec<u8> {
+    let text = match precision {
+        Some(digits) if digits >= 0 => format!("{:.*}", digits as usize, value),
+        _ => format!("{value}"),
+    };
+    if let Some(width) = width
+        && width > 0
+        && text.len() < width as usize
+    {
+        let mut padded = String::with_capacity(width as usize);
+        for _ in 0..(width as usize - text.len()) {
+            padded.push(' ');
+        }
+        padded.push_str(&text);
+        padded.into_bytes()
+    } else {
+        text.into_bytes()
+    }
+}
+
 fn clean_dynamic_name(name: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(name);
     let trimmed = text.trim_end_matches([' ', '\0']);
@@ -997,7 +1046,10 @@ fn resolve_dynamic_input(name: &str) -> Option<PathBuf> {
     for variable in [
         "TEXINPUTS",
         "TEXFONTS",
+        "TFMFONTS",
         "TEXFORMATS",
+        "BIBINPUTS",
+        "BSTINPUTS",
         "WEB2RUST_TEXMF",
         "TEXMFDIST",
     ] {
@@ -1053,8 +1105,14 @@ fn collect_tfms(root: &Path, map: &mut HashMap<String, PathBuf>) {
 
 fn tfm_roots() -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = Vec::new();
-    if let Ok(value) = std::env::var("WEB2RUST_TEXMF_TFM") {
-        roots.push(PathBuf::from(value));
+    for variable in ["TFMFONTS", "TEXFONTS", "WEB2RUST_TEXMF_TFM"] {
+        if let Ok(value) = std::env::var(variable) {
+            for entry in std::env::split_paths(&value) {
+                if !entry.as_os_str().is_empty() {
+                    roots.push(entry);
+                }
+            }
+        }
     }
     for root in [
         Path::new("C:/texlive/2026/texmf-dist/fonts/tfm"),

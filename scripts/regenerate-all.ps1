@@ -17,7 +17,9 @@ $scripts = @(
     'regenerate-pooltype.ps1',
     'regenerate-tangle.ps1',
     'regenerate-weave.ps1',
-    'regenerate-tex.ps1'
+    'regenerate-tex.ps1',
+    'regenerate-dvitype.ps1',
+    'regenerate-bibtex.ps1'
 )
 foreach ($script in $scripts) {
     Write-Host "=== $script ==="

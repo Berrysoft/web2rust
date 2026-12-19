@@ -226,6 +226,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
     clippy::explicit_auto_deref,
     clippy::identity_op,
     clippy::if_same_then_else,
+    clippy::needless_bool_assign,
     clippy::let_and_return,
     clippy::manual_clamp,
     clippy::manual_range_contains,
@@ -240,7 +241,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
 
 "#,
         );
-        if self.analysis.target == TargetKind::Tex {
+        if matches!(
+            self.analysis.target,
+            TargetKind::Tex | TargetKind::Dvitype | TargetKind::Bibtex
+        ) {
             self.out
                 .push_str("#![allow(unreachable_code, unreachable_patterns)]\n\n");
         }
@@ -287,6 +291,8 @@ impl<'a, 'p> Emitter<'a, 'p> {
             TargetKind::Tangle => "Tangle",
             TargetKind::Weave => "Weave",
             TargetKind::Tex => "Tex",
+            TargetKind::Dvitype => "Dvitype",
+            TargetKind::Bibtex => "Bibtex",
         };
         let spec = format!(
             "const CLI_SPEC: runtime::CliSpec = runtime::CliSpec {{\n\
@@ -1077,7 +1083,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         }
         self.line(1, "// Unchecked Pascal array access helpers; see SAFETY notes below.");
         self.line(1, "#[inline(always)]");
-        self.line(1, "fn __index<T>(slice: &[T], index: usize) -> &T {");
+        self.line(1, "fn __index<T>(index: usize, slice: &[T]) -> &T {");
         self.line(2, "debug_assert!(");
         self.line(3, "index < slice.len(),");
         self.line(4, "\"generated array index {index} out of bounds for length {}\",");
@@ -1092,7 +1098,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.line(2, "unsafe { slice.get_unchecked(index) }");
         self.line(1, "}");
         self.line(1, "#[inline(always)]");
-        self.line(1, "fn __index_mut<T>(slice: &mut [T], index: usize) -> &mut T {");
+        self.line(1, "fn __index_mut<T>(index: usize, slice: &mut [T]) -> &mut T {");
         self.line(2, "debug_assert!(");
         self.line(3, "index < slice.len(),");
         self.line(4, "\"generated array index {index} out of bounds for length {}\",");
@@ -1130,7 +1136,12 @@ impl<'a, 'p> Emitter<'a, 'p> {
             return Ok(format!("[{inner}; {len}]"));
         }
         if global.ty.is_file() {
-            if global.file_param.is_none() && self.analysis.target == TargetKind::Tex {
+            if global.file_param.is_none()
+                && matches!(
+                    self.analysis.target,
+                    TargetKind::Tex | TargetKind::Dvitype | TargetKind::Bibtex
+                )
+            {
                 return Ok("runtime::TextFile::closed()".to_owned());
             }
             let param = global.file_param.as_deref().ok_or_else(|| {
@@ -2313,9 +2324,9 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         && let Some(write_parent) = parent_write
                     {
                         let read_parent = place.read.clone();
-                        let new_read = format!("(*Self::__index(&{read_parent}, {index_usize}))");
+                        let new_read = format!("(*Self::__index({index_usize}, &{read_parent}))");
                         let new_write =
-                            format!("(*Self::__index_mut(&mut {write_parent}, {index_usize}))");
+                            format!("(*Self::__index_mut({index_usize}, &mut {write_parent}))");
                         place.read = new_read;
                         place.write = WriteForm::Direct(new_write);
                     } else {
@@ -2945,7 +2956,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             Ok(())
         };
         match callee {
-            "chr" | "ord" | "abs" | "round" | "odd" => {
+            "chr" | "ord" | "abs" | "round" | "trunc" | "odd" => {
                 value_args(args)?;
                 if args.len() != 1 {
                     return Err(
@@ -3014,6 +3025,22 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         };
                         Ok(Some((format!("{as_f64}.round() as i32"), Type::Integer)))
                     }
+                    "trunc" => {
+                        if !matches!(ty, Type::Real) && !ty.is_integer() {
+                            return Err(self.type_error(
+                                args[0].span,
+                                format!(
+                                    "`trunc` expects a real or integer argument, found `{}`",
+                                    ty.describe()
+                                ),
+                            ));
+                        }
+                        if matches!(ty, Type::Real) {
+                            Ok(Some((format!("({code}).trunc() as i32"), Type::Integer)))
+                        } else {
+                            Ok(Some((code, Type::Integer)))
+                        }
+                    }
                     "odd" => {
                         if !ty.is_integer() {
                             return Err(self.type_error(
@@ -3080,7 +3107,31 @@ impl<'a, 'p> Emitter<'a, 'p> {
                     )),
                 }
             }
-            "host_option_bool" | "host_option_int" | "hostoptionbool" | "hostoptionint" => {
+            "curpos" | "cur_pos" => {
+                value_args(args)?;
+                if args.len() != 1 {
+                    return Err(self.type_error(
+                        span,
+                        format!("`{callee}` expects exactly one file argument"),
+                    ));
+                }
+                let target = self.expect_file_target(&args[0].value, callee)?;
+                match target {
+                    WriteTarget::File(path) => {
+                        Ok(Some((format!("{path}.cur_pos()"), Type::Integer)))
+                    }
+                    _ => Err(self.type_error(
+                        args[0].value.span,
+                        format!("`{callee}` requires a Pascal input file variable"),
+                    )),
+                }
+            }
+            "host_option_bool"
+            | "host_option_int"
+            | "host_option_real"
+            | "hostoptionbool"
+            | "hostoptionint"
+            | "hostoptionreal" => {
                 value_args(args)?;
                 if args.len() != 1 {
                     return Err(self
@@ -3101,12 +3152,103 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         format!("host.option_bool({})", rust_string(&name)),
                         Type::Boolean,
                     )))
-                } else {
+                } else if callee == "host_option_int" || callee == "hostoptionint" {
                     Ok(Some((
                         format!("host.option_int({})", rust_string(&name)),
                         Type::Integer,
                     )))
+                } else {
+                    Ok(Some((
+                        format!("host.option_real({})", rust_string(&name)),
+                        Type::Real,
+                    )))
                 }
+            }
+            "host_page_start_count" | "hostpagestartcount" => {
+                value_args(args)?;
+                if !args.is_empty() {
+                    return Err(self.type_error(
+                        span,
+                        format!("`{callee}` expects no arguments"),
+                    ));
+                }
+                Ok(Some(("host.page_start_count()".to_owned(), Type::Integer)))
+            }
+            "host_page_start_value" | "hostpagestartvalue" => {
+                value_args(args)?;
+                if args.len() != 1 {
+                    return Err(self.type_error(
+                        span,
+                        format!("`{callee}` expects one count index"),
+                    ));
+                }
+                let (index, ty) = self.emit_expr(&args[0].value)?;
+                if !ty.is_integer() {
+                    return Err(self.type_error(
+                        args[0].span,
+                        format!(
+                            "`{callee}` expects an integer index, found `{}`",
+                            ty.describe()
+                        ),
+                    ));
+                }
+                Ok(Some((
+                    format!("host.page_start_value({index})"),
+                    Type::Integer,
+                )))
+            }
+            "host_page_start_present" | "hostpagestartpresent" => {
+                value_args(args)?;
+                if args.len() != 1 {
+                    return Err(self.type_error(
+                        span,
+                        format!("`{callee}` expects one count index"),
+                    ));
+                }
+                let (index, ty) = self.emit_expr(&args[0].value)?;
+                if !ty.is_integer() {
+                    return Err(self.type_error(
+                        args[0].span,
+                        format!(
+                            "`{callee}` expects an integer index, found `{}`",
+                            ty.describe()
+                        ),
+                    ));
+                }
+                Ok(Some((
+                    format!("host.page_start_present({index})"),
+                    Type::Boolean,
+                )))
+            }
+            "host_bibtex_aux_len" | "hostbibtexauxlen" => {
+                value_args(args)?;
+                if !args.is_empty() {
+                    return Err(self.type_error(span, "`host_bibtex_aux_len` expects no arguments"));
+                }
+                Ok(Some(("host.bibtex_aux_len()".to_owned(), Type::Integer)))
+            }
+            "host_bibtex_aux_byte" | "hostbibtexauxbyte" => {
+                value_args(args)?;
+                if args.len() != 1 {
+                    return Err(self.type_error(
+                        span,
+                        "`host_bibtex_aux_byte` expects one byte index",
+                    ));
+                }
+                let (index, ty) = self.emit_expr(&args[0].value)?;
+                if !ty.is_integer() {
+                    return Err(self.type_error(
+                        args[0].span,
+                        format!(
+                            "`host_bibtex_aux_byte` expects an integer index, found `{}`",
+                            ty.describe()
+                        ),
+                    ));
+                }
+                Ok(Some((
+                    format!("host.bibtex_aux_byte({index})"),
+                    Type::Integer,
+                )))
             }
             "host_tex_output_comment_byte" | "hosttexoutputcommentbyte" => {
                 value_args(args)?;
@@ -3208,10 +3350,61 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
                 let ty = self.rust_type(&param.ty, arg.span)?;
                 let temp = self.temp("arg");
-                prelude.push(format!("let mut {temp}: {ty} = ({path}).clone();"));
+                let value = if param.ty.is_copy() {
+                    format!("({path})")
+                } else {
+                    format!("({path}).clone()")
+                };
+                prelude.push(format!("let mut {temp}: {ty} = {value};"));
                 call_args.push(format!("&mut {temp}"));
                 postlude.push(format!("{path} = {temp};"));
             } else {
+                if let Type::Array {
+                    len, element, ..
+                } = &param.ty
+                {
+                    let ty = self.rust_type(&param.ty, arg.span)?;
+                    if let Some(bytes) = self.constant_string_bytes(&arg.value) {
+                        if !matches!(element.as_ref(), Type::Char) {
+                            return Err(self.type_error(
+                                arg.value.span,
+                                "string literal can only initialize a char array parameter",
+                            ));
+                        }
+                        let mut bytes = bytes;
+                        bytes.resize(*len, b' ');
+                        bytes.truncate(*len);
+                        let literal = rust_byte_string(&bytes);
+                        let expr = if Self::inline_small_array(&param.ty).is_some() {
+                            format!("*{literal}")
+                        } else {
+                            format!("({literal}).to_vec().into_boxed_slice()")
+                        };
+                        let temp = self.temp("arg");
+                        prelude.push(format!("let {temp}: {ty} = {expr};"));
+                        call_args.push(temp);
+                        continue;
+                    }
+                    if let ExprKind::Designator(designator) = &arg.value.kind {
+                        let place = self.emit_designator(designator, false)?;
+                        if !compatible(&param.ty, &place.ty) {
+                            return Err(self.type_error(
+                                arg.value.span,
+                                format!(
+                                    "parameter `{}` of `{}` has type `{}`, but the argument has type `{}`",
+                                    param.name,
+                                    name.spelling,
+                                    param.ty.describe(),
+                                    place.ty.describe()
+                                ),
+                            ));
+                        }
+                        let temp = self.temp("arg");
+                        prelude.push(format!("let {temp}: {ty} = ({}).clone();", place.read));
+                        call_args.push(temp);
+                        continue;
+                    }
+                }
                 let (code, arg_ty) = self.emit_expr(&arg.value)?;
                 if !compatible(&param.ty, &arg_ty) {
                     return Err(self.type_error(
@@ -3314,6 +3507,31 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         "`put` requires a typed output file",
                     )),
                 }
+            }
+            "setpos" | "set_pos" => {
+                self.require_arity(call, 2)?;
+                for arg in &call.args {
+                    self.reject_format(arg, "set_pos")?;
+                }
+                let target = self.expect_file_target(&call.args[0].value, "set_pos")?;
+                let WriteTarget::File(path) = target else {
+                    return Err(self.type_error(
+                        call.args[0].value.span,
+                        "`set_pos` requires a Pascal binary file variable",
+                    ));
+                };
+                let (position, ty) = self.emit_expr(&call.args[1].value)?;
+                if !ty.is_integer() {
+                    return Err(self.type_error(
+                        call.args[1].span,
+                        format!(
+                            "`set_pos` position must be an integer, found `{}`",
+                            ty.describe()
+                        ),
+                    ));
+                }
+                self.line(depth, &format!("{path}.set_pos({position});"));
+                Ok(())
             }
             "close" => {
                 self.require_arity(call, 1)?;
@@ -3614,28 +3832,62 @@ impl<'a, 'p> Emitter<'a, 'p> {
             Some(Type::IntegerRange { lo, hi }) if *lo >= 0 && *hi <= 255
         );
         for arg in &call.args[start..] {
-            if let Some(precision) = &arg.precision {
-                return Err(self.type_error(
-                    precision.span,
-                    "real-number precision formatting is not supported by this subset yet",
-                ));
-            }
             if let Some(bytes) = self.constant_string_bytes(&arg.value) {
-                if arg.width.is_some() {
+                if arg.width.is_some() || arg.precision.is_some() {
                     return Err(self.type_error(
                         arg.span,
-                        "width formatting for string literals is not supported by this subset yet",
+                        "width/precision formatting for string literals is not supported by this subset yet",
                     ));
                 }
                 self.emit_write_bytes(&target, &bytes, depth);
                 continue;
             }
-            let (value_code, value_ty) = self.emit_expr(&arg.value)?;
-            if binary_file {
-                if arg.width.is_some() {
+            // Pascal text files accept a whole `packed array of char` as a
+            // write argument.  Emit the array's bytes directly (BibTeX
+            // prints padded file-name buffers this way).
+            if let ExprKind::Designator(designator) = &arg.value.kind
+                && let Ok(place) = self.emit_designator(designator, false)
+                && matches!(
+                    &place.ty,
+                    Type::Array { element, .. } if matches!(element.as_ref(), Type::Char)
+                )
+            {
+                if arg.width.is_some() || arg.precision.is_some() {
                     return Err(self.type_error(
                         arg.span,
-                        "width formatting is not valid for a binary file element",
+                        "width/precision formatting for char arrays is not supported",
+                    ));
+                }
+                let read = &place.read;
+                match &target {
+                    WriteTarget::Stdout => {
+                        self.line(depth, &format!("host.write_bytes(&{read});"));
+                    }
+                    WriteTarget::Stderr => {
+                        self.line(depth, &format!("host.write_stderr_bytes(&{read});"));
+                    }
+                    WriteTarget::File(path) => {
+                        self.line(depth, &format!("{path}.write_bytes(&{read});"));
+                    }
+                }
+                continue;
+            }
+            let (mut value_code, value_ty) = self.emit_expr(&arg.value)?;
+            // A write argument may call user routines (which borrow `self`
+            // and `host` mutably).  Bind it to a local before the output
+            // method borrows `host`/the target file, preserving left-to-right
+            // evaluation and avoiding overlapping mutable borrows.
+            if value_code.contains("host") || value_code.contains("self.fn_") {
+                let temp = self.temp("write");
+                let rust_ty = self.rust_type(&value_ty, arg.value.span)?;
+                self.line(depth, &format!("let {temp}: {rust_ty} = {value_code};"));
+                value_code = temp;
+            }
+            if binary_file {
+                if arg.width.is_some() || arg.precision.is_some() {
+                    return Err(self.type_error(
+                        arg.span,
+                        "width/precision formatting is not valid for a binary file element",
                     ));
                 }
                 if (value_ty.is_integer() || matches!(value_ty, Type::Char))
@@ -3668,6 +3920,12 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
                 None => "None".to_owned(),
             };
+            if arg.precision.is_some() && !matches!(value_ty, Type::Real) {
+                return Err(self.type_error(
+                    arg.span,
+                    "precision formatting is only supported for real values",
+                ));
+            }
             match &value_ty {
                 Type::Integer | Type::IntegerRange { .. } => {
                     self.emit_write_int(&target, &value_code, &width, depth);
@@ -3683,6 +3941,25 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 }
                 Type::Boolean => {
                     self.emit_write_boolean(&target, &value_code, &width, depth);
+                }
+                Type::Real => {
+                    let precision = match &arg.precision {
+                        Some(precision_expr) => {
+                            let (precision_code, precision_ty) = self.emit_expr(precision_expr)?;
+                            if !precision_ty.is_integer() {
+                                return Err(self.type_error(
+                                    precision_expr.span,
+                                    format!(
+                                        "write precision must be an integer, found `{}`",
+                                        precision_ty.describe()
+                                    ),
+                                ));
+                            }
+                            format!("Some({precision_code})")
+                        }
+                        None => "None".to_owned(),
+                    };
+                    self.emit_write_real(&target, &value_code, &width, &precision, depth);
                 }
                 other => {
                     return Err(self.type_error(
@@ -3731,6 +4008,30 @@ impl<'a, 'p> Emitter<'a, 'p> {
             WriteTarget::File(path) => {
                 self.line(depth, &format!("{path}.write_int({value_code}, {width});"))
             }
+        }
+    }
+
+    fn emit_write_real(
+        &mut self,
+        target: &WriteTarget,
+        value_code: &str,
+        width: &str,
+        precision: &str,
+        depth: usize,
+    ) {
+        match target {
+            WriteTarget::Stdout => self.line(
+                depth,
+                &format!("host.write_real({value_code}, {width}, {precision});"),
+            ),
+            WriteTarget::Stderr => self.line(
+                depth,
+                &format!("host.write_stderr_real({value_code}, {width}, {precision});"),
+            ),
+            WriteTarget::File(path) => self.line(
+                depth,
+                &format!("{path}.write_real({value_code}, {width}, {precision});"),
+            ),
         }
     }
 
@@ -3798,17 +4099,29 @@ impl<'a, 'p> Emitter<'a, 'p> {
         for target in target_args {
             self.reject_format(target, &call.name.spelling)?;
             let place = self.emit_lvalue(&target.value)?;
-            if !matches!(place.ty, Type::Char) {
+            let target_is_char = matches!(place.ty, Type::Char);
+            let target_is_byte = matches!(
+                &place.ty,
+                Type::IntegerRange { lo, hi } if *lo >= 0 && *hi <= 255
+            );
+            if !target_is_char && !target_is_byte {
                 return Err(self.type_error(
                     target.value.span,
                     format!(
-                        "only char read targets are supported by this subset, found `{}`",
+                        "only char or byte-sized integer read targets are supported by this subset, found `{}`",
                         place.ty.describe()
                     ),
                 ));
             }
             let temp = self.temp("read");
-            self.line(depth, &format!("let {temp}: u8 = {path}.read_char();"));
+            if target_is_char {
+                self.line(depth, &format!("let {temp}: u8 = {path}.read_char();"));
+            } else {
+                self.line(
+                    depth,
+                    &format!("let {temp}: i32 = ({path}.read_char()) as i32;"),
+                );
+            }
             match place.write {
                 WriteForm::Direct(target_path) => {
                     self.line(depth, &format!("{target_path} = {temp};"));

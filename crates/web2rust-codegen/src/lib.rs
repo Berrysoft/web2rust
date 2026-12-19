@@ -32,6 +32,12 @@ pub enum TargetKind {
     /// Knuth's TeX: no file parameters; files are opened dynamically by the
     /// generated program through the runtime.
     Tex,
+    /// Knuth's DVItype: one positional `.dvi` input plus DVItype options and
+    /// program files opened dynamically by name (TFM files).
+    Dvitype,
+    /// Knuth's BibTeX: one positional `.aux` base name, all files opened
+    /// dynamically by name (aux/bib/bst, log, bbl, terminal).
+    Bibtex,
 }
 
 /// Options that are properties of the target environment rather than of the

@@ -9,6 +9,8 @@ members = [
     "targets/tangle",
     "targets/weave",
     "targets/tex",
+    "targets/dvitype",
+    "targets/bibtex",
 ]
 default-members = [
     "crates/web2rust-pascal",
@@ -29,3 +31,5 @@ web2rust-runtime = { path = "crates/web2rust-runtime" }
 [profile.release]
 lto = true
 codegen-units = 1
+
+

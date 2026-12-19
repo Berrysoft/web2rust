@@ -1,0 +1,12 @@
+[package]
+name = "bibtex"
+version.workspace = true
+edition.workspace = true
+description = "Knuth's BibTeX compiled from WEB/Pascal to Rust by web2rust"
+
+[[bin]]
+name = "bibtex"
+path = "src/bibtex.rs"
+
+[dependencies]
+web2rust-runtime.workspace = true

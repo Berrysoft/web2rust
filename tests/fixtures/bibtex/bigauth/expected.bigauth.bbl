@@ -1,0 +1,784 @@
+\begin{thebibliography}{1}
+
+\bibitem{2017ApJ...848L..12A}
+B.~P. {Abbott}, R.~{Abbott}, T.~D. {Abbott}, F.~{Acernese}, K.~{Ackley},
+  C.~{Adams}, T.~{Adams}, P.~{Addesso}, R.~X. {Adhikari}, V.~B. {Adya},
+  C.~{Affeldt}, M.~{Afrough}, B.~{Agarwal}, M.~{Agathos}, K.~{Agatsuma},
+  N.~{Aggarwal}, O.~D. {Aguiar}, L.~{Aiello}, A.~{Ain}, P.~{Ajith}, B.~{Allen},
+  G.~{Allen}, A.~{Allocca}, P.~A. {Altin}, A.~{Amato}, A.~{Ananyeva}, S.~B.
+  {Anderson}, W.~G. {Anderson}, S.~V. {Angelova}, S.~{Antier}, S.~{Appert},
+  K.~{Arai}, M.~C. {Araya}, J.~S. {Areeda}, N.~{Arnaud}, K.~G. {Arun},
+  S.~{Ascenzi}, G.~{Ashton}, M.~{Ast}, S.~M. {Aston}, P.~{Astone}, D.~V.
+  {Atallah}, P.~{Aufmuth}, C.~{Aulbert}, K.~{AultONeal}, C.~{Austin},
+  A.~{Avila-Alvarez}, S.~{Babak}, P.~{Bacon}, M.~K.~M. {Bader}, S.~{Bae}, P.~T.
+  {Baker}, F.~{Baldaccini}, G.~{Ballardin}, S.~W. {Ballmer}, S.~{Banagiri},
+  J.~C. {Barayoga}, S.~E. {Barclay}, B.~C. {Barish}, D.~{Barker}, K.~{Barkett},
+  F.~{Barone}, B.~{Barr}, L.~{Barsotti}, M.~{Barsuglia}, D.~{Barta}, S.~D.
+  {Barthelmy}, J.~{Bartlett}, I.~{Bartos}, R.~{Bassiri}, A.~{Basti}, J.~C.
+  {Batch}, M.~{Bawaj}, J.~C. {Bayley}, M.~{Bazzan}, B.~{B{\'e}csy}, C.~{Beer},
+  M.~{Bejger}, I.~{Belahcene}, A.~S. {Bell}, B.~K. {Berger}, G.~{Bergmann},
+  J.~J. {Bero}, C.~P.~L. {Berry}, D.~{Bersanetti}, A.~{Bertolini},
+  J.~{Betzwieser}, S.~{Bhagwat}, R.~{Bhandare}, I.~A. {Bilenko},
+  G.~{Billingsley}, C.~R. {Billman}, J.~{Birch}, R.~{Birney}, O.~{Birnholtz},
+  S.~{Biscans}, S.~{Biscoveanu}, A.~{Bisht}, M.~{Bitossi}, C.~{Biwer}, M.~A.
+  {Bizouard}, J.~K. {Blackburn}, J.~{Blackman}, C.~D. {Blair}, D.~G. {Blair},
+  R.~M. {Blair}, S.~{Bloemen}, O.~{Bock}, N.~{Bode}, M.~{Boer}, G.~{Bogaert},
+  A.~{Bohe}, F.~{Bondu}, E.~{Bonilla}, R.~{Bonnand}, B.~A. {Boom}, R.~{Bork},
+  V.~{Boschi}, S.~{Bose}, K.~{Bossie}, Y.~{Bouffanais}, A.~{Bozzi},
+  C.~{Bradaschia}, P.~R. {Brady}, M.~{Branchesi}, J.~E. {Brau}, T.~{Briant},
+  A.~{Brillet}, M.~{Brinkmann}, V.~{Brisson}, P.~{Brockill}, J.~E. {Broida},
+  A.~F. {Brooks}, D.~A. {Brown}, D.~D. {Brown}, S.~{Brunett}, C.~C. {Buchanan},
+  A.~{Buikema}, T.~{Bulik}, H.~J. {Bulten}, A.~{Buonanno}, D.~{Buskulic},
+  C.~{Buy}, R.~L. {Byer}, M.~{Cabero}, L.~{Cadonati}, G.~{Cagnoli},
+  C.~{Cahillane}, J.~{Calder{\'o}n Bustillo}, T.~A. {Callister}, E.~{Calloni},
+  J.~B. {Camp}, M.~{Canepa}, P.~{Canizares}, K.~C. {Cannon}, H.~{Cao},
+  J.~{Cao}, C.~D. {Capano}, E.~{Capocasa}, F.~{Carbognani}, S.~{Caride}, M.~F.
+  {Carney}, J.~{Casanueva Diaz}, C.~{Casentini}, S.~{Caudill},
+  M.~{Cavagli{\`a}}, F.~{Cavalier}, R.~{Cavalieri}, G.~{Cella}, C.~B. {Cepeda},
+  P.~{Cerd{\'a}-Dur{\'a}n}, G.~{Cerretani}, E.~{Cesarini}, S.~J. {Chamberlin},
+  M.~{Chan}, S.~{Chao}, P.~{Charlton}, E.~{Chase}, E.~{Chassand e-Mottin},
+  D.~{Chatterjee}, K.~{Chatziioannou}, B.~D. {Cheeseboro}, H.~Y. {Chen},
+  X.~{Chen}, Y.~{Chen}, H.~P. {Cheng}, H.~{Chia}, A.~{Chincarini},
+  A.~{Chiummo}, T.~{Chmiel}, H.~S. {Cho}, M.~{Cho}, J.~H. {Chow},
+  N.~{Christensen}, Q.~{Chu}, A.~J.~K. {Chua}, S.~{Chua}, A.~K.~W. {Chung},
+  S.~{Chung}, G.~{Ciani}, R.~{Ciolfi}, C.~E. {Cirelli}, A.~{Cirone},
+  F.~{Clara}, J.~A. {Clark}, P.~{Clearwater}, F.~{Cleva}, C.~{Cocchieri},
+  E.~{Coccia}, P.~F. {Cohadon}, D.~{Cohen}, A.~{Colla}, C.~G. {Collette}, L.~R.
+  {Cominsky}, Jr. {Constancio}, M., L.~{Conti}, S.~J. {Cooper}, P.~{Corban},
+  T.~R. {Corbitt}, I.~{Cordero-Carri{\'o}n}, K.~R. {Corley}, N.~{Cornish},
+  A.~{Corsi}, S.~{Cortese}, C.~A. {Costa}, M.~W. {Coughlin}, S.~B. {Coughlin},
+  J.~P. {Coulon}, S.~T. {Countryman}, P.~{Couvares}, P.~B. {Covas}, E.~E.
+  {Cowan}, D.~M. {Coward}, M.~J. {Cowart}, D.~C. {Coyne}, R.~{Coyne}, J.~D.~E.
+  {Creighton}, T.~D. {Creighton}, J.~{Cripe}, S.~G. {Crowder}, T.~J. {Cullen},
+  A.~{Cumming}, L.~{Cunningham}, E.~{Cuoco}, T.~{Dal Canton}, G.~{D{\'a}lya},
+  S.~L. {Danilishin}, S.~{D'Antonio}, K.~{Danzmann}, A.~{Dasgupta}, C.~F. {Da
+  Silva Costa}, V.~{Dattilo}, I.~{Dave}, M.~{Davier}, D.~{Davis}, E.~J. {Daw},
+  B.~{Day}, S.~{De}, D.~{DeBra}, J.~{Degallaix}, M.~{De Laurentis},
+  S.~{Del{\'e}glise}, W.~{Del Pozzo}, N.~{Demos}, T.~{Denker}, T.~{Dent},
+  R.~{De Pietri}, V.~{Dergachev}, R.~{De Rosa}, R.~T. {DeRosa}, C.~{De Rossi},
+  R.~{DeSalvo}, O.~{de Varona}, J.~{Devenson}, S.~{Dhurandhar}, M.~C.
+  {D{\'\i}az}, L.~{Di Fiore}, M.~{Di Giovanni}, T.~{Di Girolamo}, A.~{Di
+  Lieto}, S.~{Di Pace}, I.~{Di Palma}, F.~{Di Renzo}, Z.~{Doctor},
+  V.~{Dolique}, F.~{Donovan}, K.~L. {Dooley}, S.~{Doravari}, I.~{Dorrington},
+  R.~{Douglas}, M.~{Dovale {\'A}lvarez}, T.~P. {Downes}, M.~{Drago},
+  C.~{Dreissigacker}, J.~C. {Driggers}, Z.~{Du}, M.~{Ducrot}, P.~{Dupej}, S.~E.
+  {Dwyer}, T.~B. {Edo}, M.~C. {Edwards}, A.~{Effler}, P.~{Ehrens},
+  J.~{Eichholz}, S.~S. {Eikenberry}, R.~A. {Eisenstein}, R.~C. {Essick},
+  D.~{Estevez}, Z.~B. {Etienne}, T.~{Etzel}, M.~{Evans}, T.~M. {Evans},
+  M.~{Factourovich}, V.~{Fafone}, H.~{Fair}, S.~{Fairhurst}, X.~{Fan},
+  S.~{Farinon}, B.~{Farr}, W.~M. {Farr}, E.~J. {Fauchon-Jones}, M.~{Favata},
+  M.~{Fays}, C.~{Fee}, H.~{Fehrmann}, J.~{Feicht}, M.~M. {Fejer}, A.~{Fernand
+  ez-Galiana}, I.~{Ferrante}, E.~C. {Ferreira}, F.~{Ferrini}, F.~{Fidecaro},
+  D.~{Finstad}, I.~{Fiori}, D.~{Fiorucci}, M.~{Fishbach}, R.~P. {Fisher},
+  M.~{Fitz-Axen}, R.~{Flaminio}, M.~{Fletcher}, H.~{Fong}, J.~A. {Font},
+  P.~W.~F. {Forsyth}, S.~S. {Forsyth}, J.~D. {Fournier}, S.~{Frasca},
+  F.~{Frasconi}, Z.~{Frei}, A.~{Freise}, R.~{Frey}, V.~{Frey}, E.~M. {Fries},
+  P.~{Fritschel}, V.~V. {Frolov}, P.~{Fulda}, M.~{Fyffe}, H.~{Gabbard}, B.~U.
+  {Gadre}, S.~M. {Gaebel}, J.~R. {Gair}, L.~{Gammaitoni}, M.~R. {Ganija}, S.~G.
+  {Gaonkar}, C.~{Garcia-Quiros}, F.~{Garufi}, B.~{Gateley}, S.~{Gaudio},
+  G.~{Gaur}, V.~{Gayathri}, N.~{Gehrels}, G.~{Gemme}, E.~{Genin}, A.~{Gennai},
+  D.~{George}, J.~{George}, L.~{Gergely}, V.~{Germain}, S.~{Ghonge}, Abhirup
+  {Ghosh}, Archisman {Ghosh}, S.~{Ghosh}, J.~A. {Giaime}, K.~D. {Giardina},
+  A.~{Giazotto}, K.~{Gill}, L.~{Glover}, E.~{Goetz}, R.~{Goetz}, S.~{Gomes},
+  B.~{Goncharov}, G.~{Gonz{\'a}lez}, J.~M. {Gonzalez Castro}, A.~{Gopakumar},
+  M.~L. {Gorodetsky}, S.~E. {Gossan}, M.~{Gosselin}, R.~{Gouaty}, A.~{Grado},
+  C.~{Graef}, M.~{Granata}, A.~{Grant}, S.~{Gras}, C.~{Gray}, G.~{Greco}, A.~C.
+  {Green}, E.~M. {Gretarsson}, B.~{Griswold}, P.~{Groot}, H.~{Grote},
+  S.~{Grunewald}, P.~{Gruning}, G.~M. {Guidi}, X.~{Guo}, A.~{Gupta}, M.~K.
+  {Gupta}, K.~E. {Gushwa}, E.~K. {Gustafson}, R.~{Gustafson}, O.~{Halim}, B.~R.
+  {Hall}, E.~D. {Hall}, E.~Z. {Hamilton}, G.~{Hammond}, M.~{Haney}, M.~M.
+  {Hanke}, J.~{Hanks}, C.~{Hanna}, M.~D. {Hannam}, O.~A. {Hannuksela},
+  J.~{Hanson}, T.~{Hardwick}, J.~{Harms}, G.~M. {Harry}, I.~W. {Harry}, M.~J.
+  {Hart}, C.~J. {Haster}, K.~{Haughian}, J.~{Healy}, A.~{Heidmann}, M.~C.
+  {Heintze}, H.~{Heitmann}, P.~{Hello}, G.~{Hemming}, M.~{Hendry}, I.~S.
+  {Heng}, J.~{Hennig}, A.~W. {Heptonstall}, M.~{Heurs}, S.~{Hild},
+  T.~{Hinderer}, D.~{Hoak}, D.~{Hofman}, K.~{Holt}, D.~E. {Holz}, P.~{Hopkins},
+  C.~{Horst}, J.~{Hough}, E.~A. {Houston}, E.~J. {Howell}, A.~{Hreibi}, Y.~M.
+  {Hu}, E.~A. {Huerta}, D.~{Huet}, B.~{Hughey}, S.~{Husa}, S.~H. {Huttner},
+  T.~{Huynh-Dinh}, N.~{Indik}, R.~{Inta}, G.~{Intini}, H.~N. {Isa}, J.~M.
+  {Isac}, M.~{Isi}, B.~R. {Iyer}, K.~{Izumi}, T.~{Jacqmin}, K.~{Jani},
+  P.~{Jaranowski}, S.~{Jawahar}, F.~{Jim{\'e}nez-Forteza}, W.~W. {Johnson},
+  D.~I. {Jones}, R.~{Jones}, R.~J.~G. {Jonker}, L.~{Ju}, J.~{Junker}, C.~V.
+  {Kalaghatgi}, V.~{Kalogera}, B.~{Kamai}, S.~{Kandhasamy}, G.~{Kang}, J.~B.
+  {Kanner}, S.~J. {Kapadia}, S.~{Karki}, K.~S. {Karvinen}, M.~{Kasprzack},
+  M.~{Katolik}, E.~{Katsavounidis}, W.~{Katzman}, S.~{Kaufer}, K.~{Kawabe},
+  F.~{K{\'e}f{\'e}lian}, D.~{Keitel}, A.~J. {Kemball}, R.~{Kennedy}, C.~{Kent},
+  J.~S. {Key}, F.~Y. {Khalili}, I.~{Khan}, S.~{Khan}, Z.~{Khan}, E.~A.
+  {Khazanov}, N.~{Kijbunchoo}, Chunglee {Kim}, J.~C. {Kim}, K.~{Kim}, W.~{Kim},
+  W.~S. {Kim}, Y.~M. {Kim}, S.~J. {Kimbrell}, E.~J. {King}, P.~J. {King},
+  M.~{Kinley-Hanlon}, R.~{Kirchhoff}, J.~S. {Kissel}, L.~{Kleybolte},
+  S.~{Klimenko}, T.~D. {Knowles}, P.~{Koch}, S.~M. {Koehlenbeck}, S.~{Koley},
+  V.~{Kondrashov}, A.~{Kontos}, M.~{Korobko}, W.~Z. {Korth}, I.~{Kowalska},
+  D.~B. {Kozak}, C.~{Kr{\"a}mer}, V.~{Kringel}, B.~{Krishnan}, A.~{Kr{\'o}lak},
+  G.~{Kuehn}, P.~{Kumar}, R.~{Kumar}, S.~{Kumar}, L.~{Kuo}, A.~{Kutynia},
+  S.~{Kwang}, B.~D. {Lackey}, K.~H. {Lai}, M.~{Landry}, R.~N. {Lang},
+  J.~{Lange}, B.~{Lantz}, R.~K. {Lanza}, S.~L. {Larson}, A.~{Lartaux-Vollard},
+  P.~D. {Lasky}, M.~{Laxen}, A.~{Lazzarini}, C.~{Lazzaro}, P.~{Leaci},
+  S.~{Leavey}, C.~H. {Lee}, H.~K. {Lee}, H.~M. {Lee}, H.~W. {Lee}, K.~{Lee},
+  J.~{Lehmann}, A.~{Lenon}, M.~{Leonardi}, N.~{Leroy}, N.~{Letendre},
+  Y.~{Levin}, T.~G.~F. {Li}, S.~D. {Linker}, T.~B. {Littenberg}, J.~{Liu},
+  R.~K.~L. {Lo}, N.~A. {Lockerbie}, L.~T. {London}, J.~E. {Lord},
+  M.~{Lorenzini}, V.~{Loriette}, M.~{Lormand}, G.~{Losurdo}, J.~D. {Lough},
+  C.~O. {Lousto}, G.~{Lovelace}, H.~{L{\"u}ck}, D.~{Lumaca}, A.~P. {Lundgren},
+  R.~{Lynch}, Y.~{Ma}, R.~{Macas}, S.~{Macfoy}, B.~{Machenschalk},
+  M.~{MacInnis}, D.~M. {Macleod}, I.~{Maga{\~n}a Hernandez},
+  F.~{Maga{\~n}a-Sand oval}, L.~{Maga{\~n}a Zertuche}, R.~M. {Magee},
+  E.~{Majorana}, I.~{Maksimovic}, N.~{Man}, V.~{Mandic}, V.~{Mangano}, G.~L.
+  {Mansell}, M.~{Manske}, M.~{Mantovani}, F.~{Marchesoni}, F.~{Marion},
+  S.~{M{\'a}rka}, Z.~{M{\'a}rka}, C.~{Markakis}, A.~S. {Markosyan},
+  A.~{Markowitz}, E.~{Maros}, A.~{Marquina}, P.~{Marsh}, F.~{Martelli},
+  L.~{Martellini}, I.~W. {Martin}, R.~M. {Martin}, D.~V. {Martynov},
+  K.~{Mason}, E.~{Massera}, A.~{Masserot}, T.~J. {Massinger}, M.~{Masso-Reid},
+  S.~{Mastrogiovanni}, A.~{Matas}, F.~{Matichard}, L.~{Matone}, N.~{Mavalvala},
+  N.~{Mazumder}, R.~{McCarthy}, D.~E. {McClelland}, S.~{McCormick},
+  L.~{McCuller}, S.~C. {McGuire}, G.~{McIntyre}, J.~{McIver}, D.~J. {McManus},
+  L.~{McNeill}, T.~{McRae}, S.~T. {McWilliams}, D.~{Meacher}, G.~D. {Meadors},
+  M.~{Mehmet}, J.~{Meidam}, E.~{Mejuto-Villa}, A.~{Melatos}, G.~{Mendell},
+  R.~A. {Mercer}, E.~L. {Merilh}, M.~{Merzougui}, S.~{Meshkov}, C.~{Messenger},
+  C.~{Messick}, R.~{Metzdorff}, P.~M. {Meyers}, H.~{Miao}, C.~{Michel},
+  H.~{Middleton}, E.~E. {Mikhailov}, L.~{Milano}, A.~L. {Miller}, B.~B.
+  {Miller}, J.~{Miller}, M.~{Millhouse}, M.~C. {Milovich-Goff}, O.~{Minazzoli},
+  Y.~{Minenkov}, J.~{Ming}, C.~{Mishra}, S.~{Mitra}, V.~P. {Mitrofanov},
+  G.~{Mitselmakher}, R.~{Mittleman}, D.~{Moffa}, A.~{Moggi}, K.~{Mogushi},
+  M.~{Mohan}, S.~R.~P. {Mohapatra}, M.~{Montani}, C.~J. {Moore}, D.~{Moraru},
+  G.~{Moreno}, S.~R. {Morriss}, B.~{Mours}, C.~M. {Mow-Lowry}, G.~{Mueller},
+  A.~W. {Muir}, Arunava {Mukherjee}, D.~{Mukherjee}, S.~{Mukherjee},
+  N.~{Mukund}, A.~{Mullavey}, J.~{Munch}, E.~A. {Mu{\~n}iz}, M.~{Muratore},
+  P.~G. {Murray}, K.~{Napier}, I.~{Nardecchia}, L.~{Naticchioni}, R.~K.
+  {Nayak}, J.~{Neilson}, G.~{Nelemans}, T.~J.~N. {Nelson}, M.~{Nery},
+  A.~{Neunzert}, L.~{Nevin}, J.~M. {Newport}, G.~{Newton}, K.~K.~Y. {Ng},
+  P.~{Nguyen}, T.~T. {Nguyen}, D.~{Nichols}, A.~B. {Nielsen}, S.~{Nissanke},
+  A.~{Nitz}, A.~{Noack}, F.~{Nocera}, D.~{Nolting}, C.~{North}, L.~K.
+  {Nuttall}, J.~{Oberling}, G.~D. {O'Dea}, G.~H. {Ogin}, J.~J. {Oh}, S.~H.
+  {Oh}, F.~{Ohme}, M.~A. {Okada}, M.~{Oliver}, P.~{Oppermann}, Richard~J.
+  {Oram}, B.~{O'Reilly}, R.~{Ormiston}, L.~F. {Ortega}, R.~{O'Shaughnessy},
+  S.~{Ossokine}, D.~J. {Ottaway}, H.~{Overmier}, B.~J. {Owen}, A.~E. {Pace},
+  J.~{Page}, M.~A. {Page}, A.~{Pai}, S.~A. {Pai}, J.~R. {Palamos},
+  O.~{Palashov}, C.~{Palomba}, A.~{Pal-Singh}, Howard {Pan}, Huang-Wei {Pan},
+  B.~{Pang}, P.~T.~H. {Pang}, C.~{Pankow}, F.~{Pannarale}, B.~C. {Pant},
+  F.~{Paoletti}, A.~{Paoli}, M.~A. {Papa}, A.~{Parida}, W.~{Parker},
+  D.~{Pascucci}, A.~{Pasqualetti}, R.~{Passaquieti}, D.~{Passuello},
+  M.~{Patil}, B.~{Patricelli}, B.~L. {Pearlstone}, M.~{Pedraza}, R.~{Pedurand},
+  L.~{Pekowsky}, A.~{Pele}, S.~{Penn}, C.~J. {Perez}, A.~{Perreca}, L.~M.
+  {Perri}, H.~P. {Pfeiffer}, M.~{Phelps}, O.~J. {Piccinni}, M.~{Pichot},
+  F.~{Piergiovanni}, V.~{Pierro}, G.~{Pillant}, L.~{Pinard}, I.~M. {Pinto},
+  M.~{Pirello}, M.~{Pitkin}, M.~{Poe}, R.~{Poggiani}, P.~{Popolizio}, E.~K.
+  {Porter}, A.~{Post}, J.~{Powell}, J.~{Prasad}, J.~W.~W. {Pratt},
+  G.~{Pratten}, V.~{Predoi}, T.~{Prestegard}, L.~R. {Price}, M.~{Prijatelj},
+  M.~{Principe}, S.~{Privitera}, G.~A. {Prodi}, L.~G. {Prokhorov},
+  O.~{Puncken}, M.~{Punturo}, P.~{Puppo}, M.~{P{\"u}rrer}, H.~{Qi},
+  V.~{Quetschke}, E.~A. {Quintero}, R.~{Quitzow-James}, F.~J. {Raab}, D.~S.
+  {Rabeling}, H.~{Radkins}, P.~{Raffai}, S.~{Raja}, C.~{Rajan},
+  B.~{Rajbhandari}, M.~{Rakhmanov}, K.~E. {Ramirez}, A.~{Ramos-Buades},
+  P.~{Rapagnani}, V.~{Raymond}, M.~{Razzano}, J.~{Read}, T.~{Regimbau},
+  L.~{Rei}, S.~{Reid}, D.~H. {Reitze}, W.~{Ren}, S.~D. {Reyes}, F.~{Ricci},
+  P.~M. {Ricker}, S.~{Rieger}, K.~{Riles}, M.~{Rizzo}, N.~A. {Robertson},
+  R.~{Robie}, F.~{Robinet}, A.~{Rocchi}, L.~{Rolland}, J.~G. {Rollins}, V.~J.
+  {Roma}, R.~{Romano}, C.~L. {Romel}, J.~H. {Romie}, D.~{Rosi{\'n}ska}, M.~P.
+  {Ross}, S.~{Rowan}, A.~{R{\"u}diger}, P.~{Ruggi}, G.~{Rutins}, K.~{Ryan},
+  S.~{Sachdev}, T.~{Sadecki}, L.~{Sadeghian}, M.~{Sakellariadou}, L.~{Salconi},
+  M.~{Saleem}, F.~{Salemi}, A.~{Samajdar}, L.~{Sammut}, L.~M. {Sampson}, E.~J.
+  {Sanchez}, L.~E. {Sanchez}, N.~{Sanchis-Gual}, V.~{Sand berg}, J.~R.
+  {Sanders}, B.~{Sassolas}, B.~S. {Sathyaprakash}, P.~R. {Saulson},
+  O.~{Sauter}, R.~L. {Savage}, A.~{Sawadsky}, P.~{Schale}, M.~{Scheel},
+  J.~{Scheuer}, J.~{Schmidt}, P.~{Schmidt}, R.~{Schnabel}, R.~M.~S.
+  {Schofield}, A.~{Sch{\"o}nbeck}, E.~{Schreiber}, D.~{Schuette}, B.~W.
+  {Schulte}, B.~F. {Schutz}, S.~G. {Schwalbe}, J.~{Scott}, S.~M. {Scott},
+  E.~{Seidel}, D.~{Sellers}, A.~S. {Sengupta}, D.~{Sentenac}, V.~{Sequino},
+  A.~{Sergeev}, D.~A. {Shaddock}, T.~J. {Shaffer}, A.~A. {Shah}, M.~S.
+  {Shahriar}, M.~B. {Shaner}, L.~{Shao}, B.~{Shapiro}, P.~{Shawhan},
+  A.~{Sheperd}, D.~H. {Shoemaker}, D.~M. {Shoemaker}, K.~{Siellez},
+  X.~{Siemens}, M.~{Sieniawska}, D.~{Sigg}, A.~D. {Silva}, L.~P. {Singer},
+  A.~{Singh}, A.~{Singhal}, A.~M. {Sintes}, B.~J.~J. {Slagmolen}, B.~{Smith},
+  J.~R. {Smith}, R.~J.~E. {Smith}, S.~{Somala}, E.~J. {Son}, J.~A.
+  {Sonnenberg}, B.~{Sorazu}, F.~{Sorrentino}, T.~{Souradeep}, A.~P. {Spencer},
+  A.~K. {Srivastava}, K.~{Staats}, A.~{Staley}, M.~{Steinke},
+  J.~{Steinlechner}, S.~{Steinlechner}, D.~{Steinmeyer}, S.~P. {Stevenson},
+  R.~{Stone}, D.~J. {Stops}, K.~A. {Strain}, G.~{Stratta}, S.~E. {Strigin},
+  A.~{Strunk}, R.~{Sturani}, A.~L. {Stuver}, T.~Z. {Summerscales}, L.~{Sun},
+  S.~{Sunil}, J.~{Suresh}, P.~J. {Sutton}, B.~L. {Swinkels}, M.~J.
+  {Szczepa{\'n}czyk}, M.~{Tacca}, S.~C. {Tait}, C.~{Talbot}, D.~{Talukder},
+  D.~B. {Tanner}, M.~{T{\'a}pai}, A.~{Taracchini}, J.~D. {Tasson}, J.~A.
+  {Taylor}, R.~{Taylor}, S.~V. {Tewari}, T.~{Theeg}, F.~{Thies}, E.~G.
+  {Thomas}, M.~{Thomas}, P.~{Thomas}, K.~A. {Thorne}, K.~S. {Thorne},
+  E.~{Thrane}, S.~{Tiwari}, V.~{Tiwari}, K.~V. {Tokmakov}, K.~{Toland},
+  M.~{Tonelli}, Z.~{Tornasi}, A.~{Torres-Forn{\'e}}, C.~I. {Torrie},
+  D.~{T{\"o}yr{\"a}}, F.~{Travasso}, G.~{Traylor}, J.~{Trinastic}, M.~C.
+  {Tringali}, L.~{Trozzo}, K.~W. {Tsang}, M.~{Tse}, R.~{Tso}, L.~{Tsukada},
+  D.~{Tsuna}, D.~{Tuyenbayev}, K.~{Ueno}, D.~{Ugolini}, C.~S. {Unnikrishnan},
+  A.~L. {Urban}, S.~A. {Usman}, H.~{Vahlbruch}, G.~{Vajente}, G.~{Valdes},
+  N.~{van Bakel}, M.~{van Beuzekom}, J.~F.~J. {van den Brand}, C.~{Van Den
+  Broeck}, D.~C. {Vander-Hyde}, L.~{van der Schaaf}, J.~V. {van Heijningen},
+  A.~A. {van Veggel}, M.~{Vardaro}, V.~{Varma}, S.~{Vass}, M.~{Vas{\'u}th},
+  A.~{Vecchio}, G.~{Vedovato}, J.~{Veitch}, P.~J. {Veitch}, K.~{Venkateswara},
+  G.~{Venugopalan}, D.~{Verkindt}, F.~{Vetrano}, A.~{Vicer{\'e}}, A.~D.
+  {Viets}, S.~{Vinciguerra}, D.~J. {Vine}, J.~Y. {Vinet}, S.~{Vitale}, T.~{Vo},
+  H.~{Vocca}, C.~{Vorvick}, S.~P. {Vyatchanin}, A.~R. {Wade}, L.~E. {Wade},
+  M.~{Wade}, R.~{Walet}, M.~{Walker}, L.~{Wallace}, S.~{Walsh}, G.~{Wang},
+  H.~{Wang}, J.~Z. {Wang}, W.~H. {Wang}, Y.~F. {Wang}, R.~L. {Ward},
+  J.~{Warner}, M.~{Was}, J.~{Watchi}, B.~{Weaver}, L.~W. {Wei}, M.~{Weinert},
+  A.~J. {Weinstein}, R.~{Weiss}, L.~{Wen}, E.~K. {Wessel}, P.~{Wessels},
+  J.~{Westerweck}, T.~{Westphal}, K.~{Wette}, J.~T. {Whelan}, S.~E. {Whitcomb},
+  B.~F. {Whiting}, C.~{Whittle}, D.~{Wilken}, D.~{Williams}, R.~D. {Williams},
+  A.~R. {Williamson}, J.~L. {Willis}, B.~{Willke}, M.~H. {Wimmer},
+  W.~{Winkler}, C.~C. {Wipf}, H.~{Wittel}, G.~{Woan}, J.~{Woehler},
+  J.~{Wofford}, K.~W.~K. {Wong}, J.~{Worden}, J.~L. {Wright}, D.~S. {Wu}, D.~M.
+  {Wysocki}, S.~{Xiao}, H.~{Yamamoto}, C.~C. {Yancey}, L.~{Yang}, M.~J. {Yap},
+  M.~{Yazback}, Hang {Yu}, Haocun {Yu}, M.~{Yvert}, A.~{Zadro{\.z}ny},
+  M.~{Zanolin}, T.~{Zelenova}, J.~P. {Zendri}, M.~{Zevin}, L.~{Zhang},
+  M.~{Zhang}, T.~{Zhang}, Y.~H. {Zhang}, C.~{Zhao}, M.~{Zhou}, Z.~{Zhou}, S.~J.
+  {Zhu}, X.~J. {Zhu}, A.~B. {Zimmerman}, M.~E. {Zucker}, J.~{Zweizig}, {LIGO
+  Scientific Collaboration}, {Virgo Collaboration}, C.~A. {Wilson-Hodge},
+  E.~{Bissaldi}, L.~{Blackburn}, M.~S. {Briggs}, E.~{Burns}, W.~H. {Cleveland},
+  V.~{Connaughton}, M.~H. {Gibby}, M.~M. {Giles}, A.~{Goldstein}, R.~{Hamburg},
+  P.~{Jenke}, C.~M. {Hui}, R.~M. {Kippen}, D.~{Kocevski}, S.~{McBreen}, C.~A.
+  {Meegan}, W.~S. {Paciesas}, S.~{Poolakkil}, R.~D. {Preece}, J.~{Racusin},
+  O.~J. {Roberts}, M.~{Stanbro}, P.~{Veres}, A.~{von Kienlin}, Fermi {GBM},
+  V.~{Savchenko}, C.~{Ferrigno}, E.~{Kuulkers}, A.~{Bazzano}, E.~{Bozzo},
+  S.~{Brandt}, J.~{Chenevez}, T.~J.~L. {Courvoisier}, R.~{Diehl}, A.~{Domingo},
+  L.~{Hanlon}, E.~{Jourdain}, P.~{Laurent}, F.~{Lebrun}, A.~{Lutovinov},
+  A.~{Martin-Carrillo}, S.~{Mereghetti}, L.~{Natalucci}, J.~{Rodi}, J.~P.
+  {Roques}, R.~{Sunyaev}, P.~{Ubertini}, {INTEGRAL}, M.~G. {Aartsen},
+  M.~{Ackermann}, J.~{Adams}, J.~A. {Aguilar}, M.~{Ahlers}, M.~{Ahrens}, I.~Al
+  {Samarai}, D.~{Altmann}, K.~{Andeen}, T.~{Anderson}, I.~{Ansseau},
+  G.~{Anton}, C.~{Arg{\"u}elles}, J.~{Auffenberg}, S.~{Axani}, H.~{Bagherpour},
+  X.~{Bai}, J.~P. {Barron}, S.~W. {Barwick}, V.~{Baum}, R.~{Bay}, J.~J.
+  {Beatty}, J.~{Becker Tjus}, E.~{Bernardini}, D.~Z. {Besson}, G.~{Binder},
+  D.~{Bindig}, E.~{Blaufuss}, S.~{Blot}, C.~{Bohm}, M.~{B{\"o}rner}, F.~{Bos},
+  D.~{Bose}, S.~{B{\"o}ser}, O.~{Botner}, E.~{Bourbeau}, J.~{Bourbeau},
+  F.~{Bradascio}, J.~{Braun}, L.~{Brayeur}, M.~{Brenzke}, H.~P. {Bretz},
+  S.~{Bron}, J.~{Brostean-Kaiser}, A.~{Burgman}, T.~{Carver}, J.~{Casey},
+  M.~{Casier}, E.~{Cheung}, D.~{Chirkin}, A.~{Christov}, K.~{Clark},
+  L.~{Classen}, S.~{Coenders}, G.~H. {Collin}, J.~M. {Conrad}, D.~F. {Cowen},
+  R.~{Cross}, M.~{Day}, J.~P.~A.~M. {de Andr{\'e}}, C.~{De Clercq}, J.~J.
+  {DeLaunay}, H.~{Dembinski}, S.~{De Ridder}, P.~{Desiati}, K.~D. {de Vries},
+  G.~{de Wasseige}, M.~{de With}, T.~{DeYoung}, J.~C. {D{\'\i}az-V{\'e}lez},
+  V.~{di Lorenzo}, H.~{Dujmovic}, J.~P. {Dumm}, M.~{Dunkman}, E.~{Dvorak},
+  B.~{Eberhardt}, T.~{Ehrhardt}, B.~{Eichmann}, P.~{Eller}, P.~A. {Evenson},
+  S.~{Fahey}, A.~R. {Fazely}, J.~{Felde}, K.~{Filimonov}, C.~{Finley},
+  S.~{Flis}, A.~{Franckowiak}, E.~{Friedman}, T.~{Fuchs}, T.~K. {Gaisser},
+  J.~{Gallagher}, L.~{Gerhardt}, K.~{Ghorbani}, W.~{Giang}, T.~{Glauch},
+  T.~{Gl{\"u}senkamp}, A.~{Goldschmidt}, J.~G. {Gonzalez}, D.~{Grant},
+  Z.~{Griffith}, C.~{Haack}, A.~{Hallgren}, F.~{Halzen}, K.~{Hanson},
+  D.~{Hebecker}, D.~{Heereman}, K.~{Helbing}, R.~{Hellauer}, S.~{Hickford},
+  J.~{Hignight}, G.~C. {Hill}, K.~D. {Hoffman}, R.~{Hoffmann},
+  B.~{Hokanson-Fasig}, K.~{Hoshina}, F.~{Huang}, M.~{Huber}, K.~{Hultqvist},
+  M.~{H{\"u}nnefeld}, S.~{In}, A.~{Ishihara}, E.~{Jacobi}, G.~S. {Japaridze},
+  M.~{Jeong}, K.~{Jero}, B.~J.~P. {Jones}, P.~{Kalaczynski}, W.~{Kang},
+  A.~{Kappes}, T.~{Karg}, A.~{Karle}, M.~{Kauer}, A.~{Keivani}, J.~L. {Kelley},
+  A.~{Kheirandish}, J.~{Kim}, M.~{Kim}, T.~{Kintscher}, J.~{Kiryluk},
+  T.~{Kittler}, S.~R. {Klein}, G.~{Kohnen}, R.~{Koirala}, H.~{Kolanoski},
+  L.~{K{\"o}pke}, C.~{Kopper}, S.~{Kopper}, J.~P. {Koschinsky}, D.~J.
+  {Koskinen}, M.~{Kowalski}, K.~{Krings}, M.~{Kroll}, G.~{Kr{\"u}ckl},
+  J.~{Kunnen}, S.~{Kunwar}, N.~{Kurahashi}, T.~{Kuwabara}, A.~{Kyriacou},
+  M.~{Labare}, J.~L. {Lanfranchi}, M.~J. {Larson}, F.~{Lauber},
+  M.~{Lesiak-Bzdak}, M.~{Leuermann}, Q.~R. {Liu}, L.~{Lu}, J.~{L{\"u}nemann},
+  W.~{Luszczak}, J.~{Madsen}, G.~{Maggi}, K.~B.~M. {Mahn}, S.~{Mancina},
+  R.~{Maruyama}, K.~{Mase}, R.~{Maunu}, F.~{McNally}, K.~{Meagher},
+  M.~{Medici}, M.~{Meier}, T.~{Menne}, G.~{Merino}, T.~{Meures}, S.~{Miarecki},
+  J.~{Micallef}, G.~{Moment{\'e}}, T.~{Montaruli}, R.~W. {Moore}, M.~{Moulai},
+  R.~{Nahnhauer}, P.~{Nakarmi}, U.~{Naumann}, G.~{Neer}, H.~{Niederhausen},
+  S.~C. {Nowicki}, D.~R. {Nygren}, A.~{Obertacke Pollmann}, A.~{Olivas},
+  A.~{O'Murchadha}, T.~{Palczewski}, H.~{Pandya}, D.~V. {Pankova},
+  P.~{Peiffer}, J.~A. {Pepper}, C.~{P{\'e}rez de los Heros}, D.~{Pieloth},
+  E.~{Pinat}, P.~B. {Price}, G.~T. {Przybylski}, C.~{Raab}, L.~{R{\"a}del},
+  M.~{Rameez}, K.~{Rawlins}, I.~C. {Rea}, R.~{Reimann}, B.~{Relethford},
+  M.~{Relich}, E.~{Resconi}, W.~{Rhode}, M.~{Richman}, S.~{Robertson},
+  M.~{Rongen}, C.~{Rott}, T.~{Ruhe}, D.~{Ryckbosch}, D.~{Rysewyk},
+  T.~{S{\"a}lzer}, S.~E. {Sanchez Herrera}, A.~{Sandrock}, J.~{Sand roos},
+  M.~{Santander}, S.~{Sarkar}, S.~{Sarkar}, K.~{Satalecka}, P.~{Schlunder},
+  T.~{Schmidt}, A.~{Schneider}, S.~{Schoenen}, S.~{Sch{\"o}neberg},
+  L.~{Schumacher}, D.~{Seckel}, S.~{Seunarine}, J.~{Soedingrekso}, D.~{Soldin},
+  M.~{Song}, G.~M. {Spiczak}, C.~{Spiering}, J.~{Stachurska}, M.~{Stamatikos},
+  T.~{Stanev}, A.~{Stasik}, J.~{Stettner}, A.~{Steuer}, T.~{Stezelberger},
+  R.~G. {Stokstad}, A.~{St{\"o}ssl}, N.~L. {Strotjohann}, T.~{Stuttard}, G.~W.
+  {Sullivan}, M.~{Sutherland}, I.~{Taboada}, J.~{Tatar}, F.~{Tenholt},
+  S.~{Ter-Antonyan}, A.~{Terliuk}, G.~{Te{\v{s}}i{\'c}}, S.~{Tilav}, P.~A.
+  {Toale}, M.~N. {Tobin}, S.~{Toscano}, D.~{Tosi}, M.~{Tselengidou}, C.~F.
+  {Tung}, A.~{Turcati}, C.~F. {Turley}, B.~{Ty}, E.~{Unger}, M.~{Usner},
+  J.~{Vandenbroucke}, W.~{Van Driessche}, N.~{van Eijndhoven}, S.~{Vanheule},
+  J.~{van Santen}, M.~{Vehring}, E.~{Vogel}, M.~{Vraeghe}, C.~{Walck},
+  A.~{Wallace}, M.~{Wallraff}, F.~D. {Wandler}, N.~{Wandkowsky}, A.~{Waza},
+  C.~{Weaver}, M.~J. {Weiss}, C.~{Wendt}, J.~{Werthebach}, B.~J. {Whelan},
+  K.~{Wiebe}, C.~H. {Wiebusch}, L.~{Wille}, D.~R. {Williams}, L.~{Wills},
+  M.~{Wolf}, T.~R. {Wood}, E.~{Woolsey}, K.~{Woschnagg}, D.~L. {Xu}, X.~W.
+  {Xu}, Y.~{Xu}, J.~P. {Yanez}, G.~{Yodh}, S.~{Yoshida}, T.~{Yuan}, M.~{Zoll},
+  {IceCube Collaboration}, A.~{Balasubramanian}, S.~{Mate}, V.~{Bhalerao},
+  D.~{Bhattacharya}, A.~{Vibhute}, G.~C. {Dewangan}, A.~R. {Rao}, S.~V.
+  {Vadawale}, {AstroSat Cadmium Zinc Telluride Imager Team}, D.~S. {Svinkin},
+  K.~{Hurley}, R.~L. {Aptekar}, D.~D. {Frederiks}, S.~V. {Golenetskii}, A.~V.
+  {Kozlova}, A.~L. {Lysenko}, Ph.~P. {Oleynik}, A.~E. {Tsvetkova}, M.~V.
+  {Ulanov}, T.~{Cline}, {IPN Collaboration}, T.~P. {Li}, S.~L. {Xiong}, S.~N.
+  {Zhang}, F.~J. {Lu}, L.~M. {Song}, X.~L. {Cao}, Z.~{Chang}, G.~{Chen},
+  L.~{Chen}, T.~X. {Chen}, Y.~{Chen}, Y.~B. {Chen}, Y.~P. {Chen}, W.~{Cui},
+  W.~W. {Cui}, J.~K. {Deng}, Y.~W. {Dong}, Y.~Y. {Du}, M.~X. {Fu}, G.~H. {Gao},
+  H.~{Gao}, M.~{Gao}, M.~Y. {Ge}, Y.~D. {Gu}, J.~{Guan}, C.~C. {Guo}, D.~W.
+  {Han}, W.~{Hu}, Y.~{Huang}, J.~{Huo}, S.~M. {Jia}, L.~H. {Jiang}, W.~C.
+  {Jiang}, J.~{Jin}, Y.~J. {Jin}, B.~{Li}, C.~K. {Li}, G.~{Li}, M.~S. {Li},
+  W.~{Li}, X.~{Li}, X.~B. {Li}, X.~F. {Li}, Y.~G. {Li}, Z.~J. {Li}, Z.~W. {Li},
+  X.~H. {Liang}, J.~Y. {Liao}, C.~Z. {Liu}, G.~Q. {Liu}, H.~W. {Liu}, S.~Z.
+  {Liu}, X.~J. {Liu}, Y.~{Liu}, Y.~N. {Liu}, B.~{Lu}, X.~F. {Lu}, T.~{Luo},
+  X.~{Ma}, B.~{Meng}, Y.~{Nang}, J.~Y. {Nie}, G.~{Ou}, J.~L. {Qu}, N.~{Sai},
+  L.~{Sun}, Y.~{Tan}, L.~{Tao}, W.~H. {Tao}, Y.~L. {Tuo}, G.~F. {Wang}, H.~Y.
+  {Wang}, J.~{Wang}, W.~S. {Wang}, Y.~S. {Wang}, X.~Y. {Wen}, B.~B. {Wu},
+  M.~{Wu}, G.~C. {Xiao}, H.~{Xu}, Y.~P. {Xu}, L.~L. {Yan}, J.~W. {Yang},
+  S.~{Yang}, Y.~J. {Yang}, A.~M. {Zhang}, C.~L. {Zhang}, C.~M. {Zhang},
+  F.~{Zhang}, H.~M. {Zhang}, J.~{Zhang}, Q.~{Zhang}, S.~{Zhang}, T.~{Zhang},
+  W.~{Zhang}, W.~C. {Zhang}, W.~Z. {Zhang}, Y.~{Zhang}, Y.~{Zhang}, Y.~F.
+  {Zhang}, Y.~J. {Zhang}, Z.~{Zhang}, Z.~L. {Zhang}, H.~S. {Zhao}, J.~L.
+  {Zhao}, X.~F. {Zhao}, S.~J. {Zheng}, Y.~{Zhu}, Y.~X. {Zhu}, C.~L. {Zou},
+  {Insight-HXMT Collaboration}, A.~{Albert}, M.~{Andr{\'e}}, M.~{Anghinolfi},
+  M.~{Ardid}, J.~J. {Aubert}, J.~{Aublin}, T.~{Avgitas}, B.~{Baret},
+  J.~{Barrios-Mart{\'\i}}, S.~{Basa}, B.~{Belhorma}, V.~{Bertin}, S.~{Biagi},
+  R.~{Bormuth}, S.~{Bourret}, M.~C. {Bouwhuis}, H.~{Br{\^a}nza{\textcommabelow
+  s}}, R.~{Bruijn}, J.~{Brunner}, J.~{Busto}, A.~{Capone}, L.~{Caramete},
+  J.~{Carr}, S.~{Celli}, R.~{Cherkaoui El Moursli}, T.~{Chiarusi},
+  M.~{Circella}, J.~A.~B. {Coelho}, A.~{Coleiro}, R.~{Coniglione},
+  H.~{Costantini}, P.~{Coyle}, A.~{Creusot}, A.~F. {D{\'\i}az}, A.~{Deschamps},
+  G.~{De Bonis}, C.~{Distefano}, I.~{Di Palma}, A.~{Domi}, C.~{Donzaud},
+  D.~{Dornic}, D.~{Drouhin}, T.~{Eberl}, I.~{El Bojaddaini}, N.~{El Khayati},
+  D.~{Els{\"a}sser}, A.~{Enzenh{\"o}fer}, A.~{Ettahiri}, F.~{Fassi},
+  I.~{Felis}, L.~A. {Fusco}, P.~{Gay}, V.~{Giordano}, H.~{Glotin},
+  T.~{Gr{\'e}goire}, R.~Gracia {Ruiz}, K.~{Graf}, S.~{Hallmann}, H.~{van
+  Haren}, A.~J. {Heijboer}, Y.~{Hello}, J.~J. {Hern{\'a}ndez-Rey},
+  J.~{H{\"o}ssl}, J.~{Hofest{\"a}dt}, C.~{Hugon}, G.~{Illuminati}, C.~W.
+  {James}, M.~{de Jong}, M.~{Jongen}, M.~{Kadler}, O.~{Kalekin}, U.~{Katz},
+  D.~{Kiessling}, A.~{Kouchner}, M.~{Kreter}, I.~{Kreykenbohm},
+  V.~{Kulikovskiy}, C.~{Lachaud}, R.~{Lahmann}, D.~{Lef{\`e}vre}, E.~{Leonora},
+  M.~{Lotze}, S.~{Loucatos}, M.~{Marcelin}, A.~{Margiotta}, A.~{Marinelli},
+  J.~A. {Mart{\'\i}nez-Mora}, R.~{Mele}, K.~{Melis}, T.~{Michael},
+  P.~{Migliozzi}, A.~{Moussa}, S.~{Navas}, E.~{Nezri}, M.~{Organokov}, G.~E.
+  {P{\u{a}}v{\u{a}}la{\textcommabelow s}}, C.~{Pellegrino}, C.~{Perrina},
+  P.~{Piattelli}, V.~{Popa}, T.~{Pradier}, L.~{Quinn}, C.~{Racca},
+  G.~{Riccobene}, A.~{S{\'a}nchez-Losa}, M.~{Salda{\~n}a}, I.~{Salvadori},
+  D.~F.~E. {Samtleben}, M.~{Sanguineti}, P.~{Sapienza}, C.~{Sieger},
+  M.~{Spurio}, Th. {Stolarczyk}, M.~{Taiuti}, Y.~{Tayalati}, A.~{Trovato},
+  D.~{Turpin}, C.~{T{\"o}nnis}, B.~{Vallage}, V.~{Van Elewyck}, F.~{Versari},
+  D.~{Vivolo}, A.~{Vizzoca}, J.~{Wilms}, J.~D. {Zornoza}, J.~{Z{\'u}{\~n}iga},
+  {ANTARES Collaboration}, A.~P. {Beardmore}, A.~A. {Breeveld}, D.~N.
+  {Burrows}, S.~B. {Cenko}, G.~{Cusumano}, A.~{D'A{\`\i}}, M.~{de Pasquale},
+  S.~W.~K. {Emery}, P.~A. {Evans}, P.~{Giommi}, C.~{Gronwall}, J.~A. {Kennea},
+  H.~A. {Krimm}, N.~P.~M. {Kuin}, A.~{Lien}, F.~E. {Marshall}, A.~{Meland ri},
+  J.~A. {Nousek}, S.~R. {Oates}, J.~P. {Osborne}, C.~{Pagani}, K.~L. {Page},
+  D.~M. {Palmer}, M.~{Perri}, M.~H. {Siegel}, B.~{Sbarufatti},
+  G.~{Tagliaferri}, A.~{Tohuvavohu}, {Swift Collaboration}, M.~{Tavani},
+  F.~{Verrecchia}, A.~{Bulgarelli}, Y.~{Evangelista}, L.~{Pacciani},
+  M.~{Feroci}, C.~{Pittori}, A.~{Giuliani}, E.~{Del Monte}, I.~{Donnarumma},
+  A.~{Argan}, A.~{Trois}, A.~{Ursi}, M.~{Cardillo}, G.~{Piano}, F.~{Longo},
+  F.~{Lucarelli}, P.~{Munar-Adrover}, F.~{Fuschino}, C.~{Labanti},
+  M.~{Marisaldi}, G.~{Minervini}, V.~{Fioretti}, N.~{Parmiggiani},
+  F.~{Gianotti}, M.~{Trifoglio}, G.~{Di Persio}, L.~A. {Antonelli},
+  G.~{Barbiellini}, P.~{Caraveo}, P.~W. {Cattaneo}, E.~{Costa},
+  S.~{Colafrancesco}, F.~{D'Amico}, A.~{Ferrari}, A.~{Morselli}, F.~{Paoletti},
+  P.~{Picozza}, M.~{Pilia}, A.~{Rappoldi}, P.~{Soffitta}, S.~{Vercellone},
+  {AGILE Team}, R.~J. {Foley}, D.~A. {Coulter}, C.~D. {Kilpatrick}, M.~R.
+  {Drout}, A.~L. {Piro}, B.~J. {Shappee}, M.~R. {Siebert}, J.~D. {Simon},
+  N.~{Ulloa}, D.~{Kasen}, B.~F. {Madore}, A.~{Murguia-Berthier}, Y.~C. {Pan},
+  J.~X. {Prochaska}, E.~{Ramirez-Ruiz}, A.~{Rest}, C.~{Rojas-Bravo}, {1M2H
+  Team}, E.~{Berger}, M.~{Soares-Santos}, J.~{Annis}, K.~D. {Alexander},
+  S.~{Allam}, E.~{Balbinot}, P.~{Blanchard}, D.~{Brout}, R.~E. {Butler},
+  R.~{Chornock}, E.~R. {Cook}, P.~{Cowperthwaite}, H.~T. {Diehl},
+  A.~{Drlica-Wagner}, M.~R. {Drout}, F.~{Durret}, T.~{Eftekhari}, D.~A.
+  {Finley}, W.~{Fong}, J.~A. {Frieman}, C.~L. {Fryer},
+  J.~{Garc{\'\i}a-Bellido}, R.~A. {Gruendl}, W.~{Hartley}, K.~{Herner},
+  R.~{Kessler}, H.~{Lin}, P.~A.~A. {Lopes}, A.~C.~C. {Louren{\c{c}}o},
+  R.~{Margutti}, J.~L. {Marshall}, T.~{Matheson}, G.~E. {Medina}, B.~D.
+  {Metzger}, R.~R. {Mu{\~n}oz}, J.~{Muir}, M.~{Nicholl}, P.~{Nugent},
+  A.~{Palmese}, F.~{Paz-Chinch{\'o}n}, E.~{Quataert}, M.~{Sako}, M.~{Sauseda},
+  D.~J. {Schlegel}, D.~{Scolnic}, L.~F. {Secco}, N.~{Smith}, F.~{Sobreira},
+  V.~A. {Villar}, A.~K. {Vivas}, W.~{Wester}, P.~K.~G. {Williams}, B.~{Yanny},
+  A.~{Zenteno}, Y.~{Zhang}, T.~M.~C. {Abbott}, M.~{Banerji}, K.~{Bechtol},
+  A.~{Benoit-L{\'e}vy}, E.~{Bertin}, D.~{Brooks}, E.~{Buckley-Geer}, D.~L.
+  {Burke}, D.~{Capozzi}, A.~{Carnero Rosell}, M.~{Carrasco Kind}, F.~J.
+  {Castander}, M.~{Crocce}, C.~E. {Cunha}, C.~B. {D'Andrea}, L.~N. {da Costa},
+  C.~{Davis}, D.~L. {DePoy}, S.~{Desai}, J.~P. {Dietrich}, T.~F. {Eifler},
+  E.~{Fernandez}, B.~{Flaugher}, P.~{Fosalba}, E.~{Gaztanaga}, D.~W. {Gerdes},
+  T.~{Giannantonio}, D.~A. {Goldstein}, D.~{Gruen}, J.~{Gschwend},
+  G.~{Gutierrez}, K.~{Honscheid}, D.~J. {James}, T.~{Jeltema}, M.~W.~G.
+  {Johnson}, M.~D. {Johnson}, S.~{Kent}, E.~{Krause}, R.~{Kron}, K.~{Kuehn},
+  O.~{Lahav}, M.~{Lima}, M.~A.~G. {Maia}, M.~{March}, P.~{Martini}, R.~G.
+  {McMahon}, F.~{Menanteau}, C.~J. {Miller}, R.~{Miquel}, J.~J. {Mohr}, R.~C.
+  {Nichol}, R.~L.~C. {Ogando}, A.~A. {Plazas}, A.~K. {Romer}, A.~{Roodman},
+  E.~S. {Rykoff}, E.~{Sanchez}, V.~{Scarpine}, R.~{Schindler}, M.~{Schubnell},
+  I.~{Sevilla-Noarbe}, E.~{Sheldon}, M.~{Smith}, R.~C. {Smith}, A.~{Stebbins},
+  E.~{Suchyta}, M.~E.~C. {Swanson}, G.~{Tarle}, R.~C. {Thomas}, M.~A. {Troxel},
+  D.~L. {Tucker}, V.~{Vikram}, A.~R. {Walker}, R.~H. {Wechsler}, J.~{Weller},
+  J.~L. {Carlin}, M.~S.~S. {Gill}, T.~S. {Li}, J.~{Marriner}, E.~{Neilsen},
+  {Dark Energy Camera GW-EM Collaboration}, {DES Collaboration}, J.~B.
+  {Haislip}, V.~V. {Kouprianov}, D.~E. {Reichart}, D.~J. {Sand },
+  L.~{Tartaglia}, S.~{Valenti}, S.~{Yang}, {DLT40 Collaboration}, S.~{Benetti},
+  E.~{Brocato}, S.~{Campana}, E.~{Cappellaro}, S.~{Covino}, P.~{D'Avanzo},
+  V.~{D'Elia}, F.~{Getman}, G.~{Ghirlanda}, G.~{Ghisellini}, L.~{Limatola},
+  L.~{Nicastro}, E.~{Palazzi}, E.~{Pian}, S.~{Piranomonte}, A.~{Possenti},
+  A.~{Rossi}, O.~S. {Salafia}, L.~{Tomasella}, L.~{Amati}, L.~A. {Antonelli},
+  M.~G. {Bernardini}, F.~{Bufano}, M.~{Capaccioli}, P.~{Casella}, M.~{Dadina},
+  G.~{De Cesare}, A.~{Di Paola}, G.~{Giuffrida}, A.~{Giunta}, G.~L. {Israel},
+  M.~{Lisi}, E.~{Maiorano}, M.~{Mapelli}, N.~{Masetti}, A.~{Pescalli},
+  L.~{Pulone}, R.~{Salvaterra}, P.~{Schipani}, M.~{Spera}, A.~{Stamerra},
+  L.~{Stella}, V.~{Testa}, M.~{Turatto}, D.~{Vergani}, G.~{Aresu},
+  M.~{Bachetti}, F.~{Buffa}, M.~{Burgay}, M.~{Buttu}, T.~{Caria},
+  E.~{Carretti}, V.~{Casasola}, P.~{Castangia}, G.~{Carboni}, S.~{Casu},
+  R.~{Concu}, A.~{Corongiu}, G.~L. {Deiana}, E.~{Egron}, A.~{Fara},
+  F.~{Gaudiomonte}, V.~{Gusai}, A.~{Ladu}, S.~{Loru}, S.~{Leurini},
+  L.~{Marongiu}, A.~{Melis}, G.~{Melis}, Carlo {Migoni}, Sabrina {Milia},
+  Alessandro {Navarrini}, A.~{Orlati}, P.~{Ortu}, S.~{Palmas}, A.~{Pellizzoni},
+  D.~{Perrodin}, T.~{Pisanu}, S.~{Poppi}, S.~{Righini}, A.~{Saba}, G.~{Serra},
+  M.~{Serrau}, M.~{Stagni}, G.~{Surcis}, V.~{Vacca}, G.~P. {Vargiu}, L.~K.
+  {Hunt}, Z.~P. {Jin}, S.~{Klose}, C.~{Kouveliotou}, P.~A. {Mazzali},
+  P.~{M{\o}ller}, L.~{Nava}, T.~{Piran}, J.~{Selsing}, S.~D. {Vergani},
+  K.~{Wiersema}, K.~{Toma}, A.~B. {Higgins}, C.~G. {Mundell}, S.~{di Serego
+  Alighieri}, D.~{G{\'o}tz}, W.~{Gao}, A.~{Gomboc}, L.~{Kaper}, S.~{Kobayashi},
+  D.~{Kopac}, J.~{Mao}, R.~L.~C. {Starling}, I.~{Steele}, A.~J. {van der
+  Horst}, {GRAWITA: GRAvitational Wave Inaf TeAm}, F.~{Acero}, W.~B. {Atwood},
+  L.~{Baldini}, G.~{Barbiellini}, D.~{Bastieri}, B.~{Berenji}, R.~{Bellazzini},
+  E.~{Bissaldi}, R.~D. {Blandford}, E.~D. {Bloom}, R.~{Bonino}, E.~{Bottacini},
+  J.~{Bregeon}, R.~{Buehler}, S.~{Buson}, R.~A. {Cameron}, R.~{Caputo}, P.~A.
+  {Caraveo}, E.~{Cavazzuti}, A.~{Chekhtman}, C.~C. {Cheung}, J.~{Chiang},
+  S.~{Ciprini}, J.~{Cohen-Tanugi}, L.~R. {Cominsky}, D.~{Costantin},
+  A.~{Cuoco}, F.~{D'Ammand o}, F.~{de Palma}, S.~W. {Digel}, N.~{Di Lalla},
+  M.~{Di Mauro}, L.~{Di Venere}, R.~{Dubois}, S.~J. {Fegan}, W.~B. {Focke},
+  A.~{Franckowiak}, Y.~{Fukazawa}, S.~{Funk}, P.~{Fusco}, F.~{Gargano},
+  D.~{Gasparrini}, N.~{Giglietto}, F.~{Giordano}, M.~{Giroletti},
+  T.~{Glanzman}, D.~{Green}, M.~H. {Grondin}, L.~{Guillemot}, S.~{Guiriec},
+  A.~K. {Harding}, D.~{Horan}, G.~{J{\'o}hannesson}, T.~{Kamae}, S.~{Kensei},
+  M.~{Kuss}, G.~{La Mura}, L.~{Latronico}, M.~{Lemoine-Goumard}, F.~{Longo},
+  F.~{Loparco}, M.~N. {Lovellette}, P.~{Lubrano}, J.~D. {Magill}, S.~{Maldera},
+  A.~{Manfreda}, M.~N. {Mazziotta}, J.~E. {McEnery}, M.~{Meyer}, P.~F.
+  {Michelson}, N.~{Mirabal}, M.~E. {Monzani}, E.~{Moretti}, A.~{Morselli},
+  I.~V. {Moskalenko}, M.~{Negro}, E.~{Nuss}, R.~{Ojha}, N.~{Omodei},
+  M.~{Orienti}, E.~{Orlando}, M.~{Palatiello}, V.~S. {Paliya}, D.~{Paneque},
+  M.~{Pesce-Rollins}, F.~{Piron}, T.~A. {Porter}, G.~{Principe},
+  S.~{Rain{\`o}}, R.~{Rando}, M.~{Razzano}, S.~{Razzaque}, A.~{Reimer},
+  O.~{Reimer}, T.~{Reposeur}, L.~S. {Rochester}, P.~M. {Saz Parkinson},
+  C.~{Sgr{\`o}}, E.~J. {Siskind}, F.~{Spada}, G.~{Spandre}, D.~J. {Suson},
+  M.~{Takahashi}, Y.~{Tanaka}, J.~G. {Thayer}, J.~B. {Thayer}, D.~J.
+  {Thompson}, L.~{Tibaldo}, D.~F. {Torres}, E.~{Torresi}, E.~{Troja}, T.~M.
+  {Venters}, G.~{Vianello}, G.~{Zaharijas}, {Fermi Large Area Telescope
+  Collaboration}, J.~R. {Allison}, K.~W. {Bannister}, D.~{Dobie}, D.~L.
+  {Kaplan}, E.~{Lenc}, C.~{Lynch}, T.~{Murphy}, E.~M. {Sadler}, ATCA:
+  {Australia Telescope Compact Array}, A.~{Hotan}, C.~W. {James},
+  S.~{Oslowski}, W.~{Raja}, R.~M. {Shannon}, M.~{Whiting}, ASKAP: {Australian
+  SKA Pathfinder}, I.~{Arcavi}, D.~A. {Howell}, C.~{McCully},
+  G.~{Hosseinzadeh}, D.~{Hiramatsu}, D.~{Poznanski}, J.~{Barnes},
+  M.~{Zaltzman}, S.~{Vasylyev}, D.~{Maoz}, {Las Cumbres Observatory Group},
+  J.~{Cooke}, M.~{Bailes}, C.~{Wolf}, A.~T. {Deller}, C.~{Lidman}, L.~{Wang},
+  B.~{Gendre}, I.~{Andreoni}, K.~{Ackley}, T.~A. {Pritchard}, M.~S. {Bessell},
+  S.~W. {Chang}, A.~{M{\"o}ller}, C.~A. {Onken}, R.~A. {Scalzo},
+  R.~{Ridden-Harper}, R.~G. {Sharp}, B.~E. {Tucker}, T.~J. {Farrell},
+  E.~{Elmer}, S.~{Johnston}, V.~{Venkatraman Krishnan}, E.~F. {Keane}, J.~A.
+  {Green}, A.~{Jameson}, L.~{Hu}, B.~{Ma}, T.~{Sun}, X.~{Wu}, X.~{Wang},
+  Z.~{Shang}, Y.~{Hu}, M.~C.~B. {Ashley}, X.~{Yuan}, X.~{Li}, C.~{Tao},
+  Z.~{Zhu}, H.~{Zhang}, N.~B. {Suntzeff}, J.~{Zhou}, J.~{Yang}, B.~{Orange},
+  D.~{Morris}, A.~{Cucchiara}, T.~{Giblin}, A.~{Klotz}, J.~{Staff},
+  P.~{Thierry}, B.~P. {Schmidt}, {OzGrav}, DWF {(Deeper}, {Wider}, Faster
+  {program}, {AST3}, {CAASTRO Collaborations}, N.~R. {Tanvir}, A.~J. {Levan},
+  Z.~{Cano}, A.~{de Ugarte-Postigo}, C.~{Gonz{\'a}lez-Fern{\'a}ndez},
+  J.~{Greiner}, J.~{Hjorth}, M.~{Irwin}, T.~{Kr{\"u}hler}, I.~{Mandel},
+  B.~{Milvang-Jensen}, P.~{O'Brien}, E.~{Rol}, S.~{Rosetti}, S.~{Rosswog},
+  A.~{Rowlinson}, D.~T.~H. {Steeghs}, C.~C. {Th{\"o}ne}, K.~{Ulaczyk},
+  D.~{Watson}, S.~H. {Bruun}, R.~{Cutter}, R.~{Figuera Jaimes}, Y.~I. {Fujii},
+  A.~S. {Fruchter}, B.~{Gompertz}, P.~{Jakobsson}, G.~{Hodosan}, U.~G.
+  {J{\`e}rgensen}, T.~{Kangas}, D.~A. {Kann}, M.~{Rabus}, S.~L. {Schr{\o}der},
+  E.~R. {Stanway}, R.~A.~M.~J. {Wijers}, {VINROUGE Collaboration}, V.~M.
+  {Lipunov}, E.~S. {Gorbovskoy}, V.~G. {Kornilov}, N.~V. {Tyurina}, P.~V.
+  {Balanutsa}, A.~S. {Kuznetsov}, D.~M. {Vlasenko}, R.~C. {Podesta},
+  C.~{Lopez}, F.~{Podesta}, H.~O. {Levato}, C.~{Saffe}, C.~C. {Mallamaci},
+  N.~M. {Budnev}, O.~A. {Gress}, D.~A. {Kuvshinov}, I.~A. {Gorbunov}, V.~V.
+  {Vladimirov}, D.~S. {Zimnukhov}, A.~V. {Gabovich}, V.~V. {Yurkov}, Yu.~P.
+  {Sergienko}, R.~{Rebolo}, M.~{Serra-Ricart}, A.~G. {Tlatov}, Yu.~V.
+  {Ishmuhametova}, {MASTER Collaboration}, F.~{Abe}, K.~{Aoki}, W.~{Aoki},
+  Y.~{Asakura}, S.~{Baar}, S.~{Barway}, I.~A. {Bond}, M.~{Doi}, F.~{Finet},
+  T.~{Fujiyoshi}, H.~{Furusawa}, S.~{Honda}, R.~{Itoh}, N.~{Kanda}, K.~S.
+  {Kawabata}, M.~{Kawabata}, J.~H. {Kim}, S.~{Koshida}, D.~{Kuroda}, C.~H.
+  {Lee}, W.~{Liu}, K.~{Matsubayashi}, S.~{Miyazaki}, K.~{Morihana},
+  T.~{Morokuma}, K.~{Motohara}, K.~L. {Murata}, H.~{Nagai}, H.~{Nagashima},
+  T.~{Nagayama}, T.~{Nakaoka}, F.~{Nakata}, R.~{Ohsawa}, T.~{Ohshima},
+  K.~{Ohta}, H.~{Okita}, T.~{Saito}, Y.~{Saito}, S.~{Sako}, Y.~{Sekiguchi},
+  T.~{Sumi}, A.~{Tajitsu}, J.~{Takahashi}, M.~{Takayama}, Y.~{Tamura},
+  I.~{Tanaka}, M.~{Tanaka}, T.~{Terai}, N.~{Tominaga}, P.~J. {Tristram},
+  M.~{Uemura}, Y.~{Utsumi}, M.~S. {Yamaguchi}, N.~{Yasuda}, M.~{Yoshida},
+  T.~{Zenko}, {J-GEM}, S.~M. {Adams}, G.~C. {Anupama}, J.~{Bally}, S.~{Barway},
+  E.~{Bellm}, N.~{Blagorodnova}, C.~{Cannella}, P.~{Chandra}, D.~{Chatterjee},
+  T.~E. {Clarke}, B.~E. {Cobb}, D.~O. {Cook}, C.~{Copperwheat}, K.~{De},
+  S.~W.~K. {Emery}, U.~{Feindt}, K.~{Foster}, O.~D. {Fox}, D.~A. {Frail},
+  C.~{Fremling}, C.~{Frohmaier}, J.~A. {Garcia}, S.~{Ghosh}, S.~{Giacintucci},
+  A.~{Goobar}, O.~{Gottlieb}, B.~W. {Grefenstette}, G.~{Hallinan},
+  F.~{Harrison}, M.~{Heida}, G.~{Helou}, A.~Y.~Q. {Ho}, A.~{Horesh},
+  K.~{Hotokezaka}, W.~H. {Ip}, R.~{Itoh}, Bob {Jacobs}, J.~E. {Jencson},
+  D.~{Kasen}, M.~M. {Kasliwal}, N.~E. {Kassim}, H.~{Kim}, B.~S. {Kiran},
+  N.~P.~M. {Kuin}, S.~R. {Kulkarni}, T.~{Kupfer}, R.~M. {Lau}, K.~{Madsen},
+  P.~A. {Mazzali}, A.~A. {Miller}, H.~{Miyasaka}, K.~{Mooley}, S.~T. {Myers},
+  E.~{Nakar}, C.~C. {Ngeow}, P.~{Nugent}, E.~O. {Ofek}, N.~{Palliyaguru},
+  M.~{Pavana}, D.~A. {Perley}, W.~M. {Peters}, S.~{Pike}, T.~{Piran}, H.~{Qi},
+  R.~M. {Quimby}, J.~{Rana}, S.~{Rosswog}, F.~{Rusu}, E.~M. {Sadler}, A.~{Van
+  Sistine}, J.~{Sollerman}, Y.~{Xu}, L.~{Yan}, Y.~{Yatsu}, P.~C. {Yu},
+  C.~{Zhang}, W.~{Zhao}, {GROWTH}, {JAGWAR}, {Caltech-NRAO}, {TTU-NRAO},
+  {NuSTAR Collaborations}, K.~C. {Chambers}, M.~E. {Huber}, A.~S.~B. {Schultz},
+  J.~{Bulger}, H.~{Flewelling}, E.~A. {Magnier}, T.~B. {Lowe}, R.~J.
+  {Wainscoat}, C.~{Waters}, M.~{Willman}, {Pan-STARRS}, K.~{Ebisawa},
+  C.~{Hanyu}, S.~{Harita}, T.~{Hashimoto}, K.~{Hidaka}, T.~{Hori},
+  M.~{Ishikawa}, N.~{Isobe}, W.~{Iwakiri}, H.~{Kawai}, N.~{Kawai},
+  T.~{Kawamuro}, T.~{Kawase}, Y.~{Kitaoka}, K.~{Makishima}, M.~{Matsuoka},
+  T.~{Mihara}, T.~{Morita}, K.~{Morita}, S.~{Nakahira}, M.~{Nakajima},
+  Y.~{Nakamura}, H.~{Negoro}, S.~{Oda}, A.~{Sakamaki}, R.~{Sasaki},
+  M.~{Serino}, M.~{Shidatsu}, R.~{Shimomukai}, Y.~{Sugawara}, S.~{Sugita},
+  M.~{Sugizaki}, Y.~{Tachibana}, Y.~{Takao}, A.~{Tanimoto}, H.~{Tomida},
+  Y.~{Tsuboi}, H.~{Tsunemi}, Y.~{Ueda}, S.~{Ueno}, S.~{Yamada}, K.~{Yamaoka},
+  M.~{Yamauchi}, F.~{Yatabe}, T.~{Yoneyama}, T.~{Yoshii}, {MAXI Team}, D.~M.
+  {Coward}, H.~{Crisp}, D.~{Macpherson}, I.~{Andreoni}, R.~{Laugier},
+  K.~{Noysena}, A.~{Klotz}, B.~{Gendre}, P.~{Thierry}, D.~{Turpin}, TZAC
+  {Consortium}, M.~{Im}, C.~{Choi}, J.~{Kim}, Y.~{Yoon}, G.~{Lim}, S.~K. {Lee},
+  C.~U. {Lee}, S.~L. {Kim}, S.~W. {Ko}, J.~{Joe}, M.~K. {Kwon}, P.~J. {Kim},
+  S.~K. {Lim}, J.~S. {Choi}, {KU Collaboration}, J.~P.~U. {Fynbo},
+  D.~{Malesani}, D.~{Xu}, Nordic {Optical Telescope}, S.~J. {Smartt},
+  A.~{Jerkstrand}, E.~{Kankare}, S.~A. {Sim}, M.~{Fraser}, C.~{Inserra},
+  K.~{Maguire}, G.~{Leloudas}, M.~{Magee}, L.~J. {Shingles}, K.~W. {Smith},
+  D.~R. {Young}, R.~{Kotak}, A.~{Gal-Yam}, J.~D. {Lyman}, D.~S. {Homan},
+  C.~{Agliozzo}, J.~P. {Anderson}, C.~R. {Angus}, C.~{Ashall}, C.~{Barbarino},
+  F.~E. {Bauer}, M.~{Berton}, M.~T. {Botticella}, M.~{Bulla}, G.~{Cannizzaro},
+  R.~{Cartier}, A.~{Cikota}, P.~{Clark}, A.~{De Cia}, M.~{Della Valle},
+  M.~{Dennefeld}, L.~{Dessart}, G.~{Dimitriadis}, N.~{Elias-Rosa}, R.~E.
+  {Firth}, A.~{Fl{\"o}rs}, C.~{Frohmaier}, L.~{Galbany},
+  S.~{Gonz{\'a}lez-Gait{\'a}n}, M.~{Gromadzki}, C.~P. {Guti{\'e}rrez},
+  A.~{Hamanowicz}, J.~{Harmanen}, K.~E. {Heintz}, M.~S. {Hernandez}, S.~T.
+  {Hodgkin}, I.~M. {Hook}, L.~{Izzo}, P.~A. {James}, P.~G. {Jonker}, W.~E.
+  {Kerzendorf}, Z.~{Kostrzewa-Rutkowska}, M.~{Kromer}, H.~{Kuncarayakti},
+  A.~{Lawrence}, I.~{Manulis}, S.~{Mattila}, O.~{McBrien}, A.~{M{\"u}ller},
+  J.~{Nordin}, D.~{O'Neill}, F.~{Onori}, J.~T. {Palmerio}, A.~{Pastorello},
+  F.~{Patat}, G.~{Pignata}, P.~{Podsiadlowski}, A.~{Razza}, T.~{Reynolds},
+  R.~{Roy}, A.~J. {Ruiter}, K.~A. {Rybicki}, L.~{Salmon}, M.~L. {Pumo}, S.~J.
+  {Prentice}, I.~R. {Seitenzahl}, M.~{Smith}, J.~{Sollerman}, M.~{Sullivan},
+  H.~{Szegedi}, F.~{Taddia}, S.~{Taubenberger}, G.~{Terreran}, B.~{Van Soelen},
+  J.~{Vos}, N.~A. {Walton}, D.~E. {Wright}, {\L}.~{Wyrzykowski}, O.~{Yaron},
+  <author {pre=''(''>ePESSTO}, T.~W. {Chen}, T.~{Kr{\"u}hler}, P.~{Schady},
+  P.~{Wiseman}, J.~{Greiner}, A.~{Rau}, T.~{Schweyer}, S.~{Klose}, A.~{Nicuesa
+  Guelbenzu}, {GROND}, N.~T. {Palliyaguru}, Texas {Tech University}, M.~M.
+  {Shara}, T.~{Williams}, P.~{Vaisanen}, S.~B. {Potter}, E.~{Romero Colmenero},
+  S.~{Crawford}, D.~A.~H. {Buckley}, J.~{Mao}, {SALT Group}, M.~C. {D{\'\i}az},
+  L.~M. {Macri}, D.~{Garc{\'\i}a Lambas}, C.~{Mendes de Oliveira}, J.~L. {Nilo
+  Castell{\'o}n}, T.~{Ribeiro}, B.~{S{\'a}nchez}, W.~{Schoenell}, L.~R.
+  {Abramo}, S.~{Akras}, J.~S. {Alcaniz}, R.~{Artola}, M.~{Beroiz}, S.~{Bonoli},
+  J.~{Cabral}, R.~{Camuccio}, V.~{Chavushyan}, P.~{Coelho}, C.~{Colazo}, M.~V.
+  {Costa-Duarte}, H.~{Cuevas Larenas}, M.~{Dom{\'\i}nguez Romero},
+  D.~{Dultzin}, D.~{Fern{\'a}ndez}, J.~{Garc{\'\i}a}, C.~{Girardini}, D.~R.
+  {Gon{\c{c}}alves}, T.~S. {Gon{\c{c}}alves}, S.~{Gurovich},
+  Y.~{Jim{\'e}nez-Teja}, A.~{Kanaan}, M.~{Lares}, R.~{Lopes de Oliveira},
+  O.~{L{\'o}pez-Cruz}, R.~{Melia}, A.~{Molino}, N.~{Padilla}, T.~{Pe{\~n}uela},
+  V.~M. {Placco}, C.~{Qui{\~n}ones}, A.~{Ram{\'\i}rez Rivera}, V.~{Renzi},
+  L.~{Riguccini}, E.~{R{\'\i}os-L{\'o}pez}, H.~{Rodriguez}, L.~{Sampedro},
+  M.~{Schneiter}, L.~{Sodr{\'e}}, M.~{Starck}, S.~{Torres-Flores},
+  M.~{Tornatore}, A.~{Zadro{\.z}ny}, M.~{Castillo}, {TOROS: Transient Robotic
+  Observatory of the South Collaboration}, A.~J. {Castro-Tirado}, J.~C.
+  {Tello}, Y.~D. {Hu}, B.~B. {Zhang}, R.~{Cunniffe}, A.~{Castell{\'o}n},
+  D.~{Hiriart}, M.~D. {Caballero-Garc{\'\i}a}, M.~{Jel{\'\i}nek},
+  P.~{Kub{\'a}nek}, C.~{P{\'e}rez del Pulgar}, I.~H. {Park}, S.~{Jeong}, J.~M.
+  {Castro Cer{\'o}n}, S.~B. {Pandey}, P.~C. {Yock}, R.~{Querel}, Y.~{Fan},
+  C.~{Wang}, {BOOTES Collaboration}, A.~{Beardsley}, I.~S. {Brown},
+  B.~{Crosse}, D.~{Emrich}, T.~{Franzen}, B.~M. {Gaensler}, L.~{Horsley},
+  M.~{Johnston-Hollitt}, D.~{Kenney}, M.~F. {Morales}, D.~{Pallot},
+  M.~{Sokolowski}, K.~{Steele}, S.~J. {Tingay}, C.~M. {Trott}, M.~{Walker},
+  R.~{Wayth}, A.~{Williams}, C.~{Wu}, MWA: {Murchison Widefield Array},
+  A.~{Yoshida}, T.~{Sakamoto}, Y.~{Kawakubo}, K.~{Yamaoka}, I.~{Takahashi},
+  Y.~{Asaoka}, S.~{Ozawa}, S.~{Torii}, Y.~{Shimizu}, T.~{Tamura},
+  W.~{Ishizaki}, M.~L. {Cherry}, S.~{Ricciarini}, A.~V. {Penacchioni}, P.~S.
+  {Marrocchesi}, {CALET Collaboration}, A.~S. {Pozanenko}, A.~A. {Volnova},
+  E.~D. {Mazaeva}, P.~Yu. {Minaev}, M.~A. {Krugov}, A.~V. {Kusakin}, I.~V.
+  {Reva}, A.~S. {Moskvitin}, V.~V. {Rumyantsev}, R.~{Inasaridze}, E.~V.
+  {Klunko}, N.~{Tungalag}, S.~E. {Schmalz}, O.~{Burhonov}, {IKI-GW Follow-up
+  Collaboration}, H.~{Abdalla}, A.~{Abramowski}, F.~{Aharonian}, F.~{Ait
+  Benkhali}, E.~O. {Ang{\"u}ner}, M.~{Arakawa}, M.~{Arrieta}, P.~{Aubert},
+  M.~{Backes}, A.~{Balzer}, M.~{Barnard}, Y.~{Becherini}, J.~{Becker Tjus},
+  D.~{Berge}, S.~{Bernhard}, K.~{Bernl{\"o}hr}, R.~{Blackwell},
+  M.~{B{\"o}ttcher}, C.~{Boisson}, J.~{Bolmont}, S.~{Bonnefoy}, P.~{Bordas},
+  J.~{Bregeon}, F.~{Brun}, P.~{Brun}, M.~{Bryan}, M.~{B{\"u}chele}, T.~{Bulik},
+  M.~{Capasso}, S.~{Caroff}, A.~{Carosi}, S.~{Casanova}, M.~{Cerruti},
+  N.~{Chakraborty}, R.~C.~G. {Chaves}, A.~{Chen}, J.~{Chevalier},
+  S.~{Colafrancesco}, B.~{Condon}, J.~{Conrad}, I.~D. {Davids}, J.~{Decock},
+  C.~{Deil}, J.~{Devin}, P.~{deWilt}, L.~{Dirson}, A.~{Djannati-Ata{\"\i}},
+  A.~{Donath}, L.~{O'C. Drury}, K.~{Dutson}, J.~{Dyks}, T.~{Edwards},
+  K.~{Egberts}, G.~{Emery}, J.~P. {Ernenwein}, S.~{Eschbach}, C.~{Farnier},
+  S.~{Fegan}, M.~V. {Fernandes}, A.~{Fiasson}, G.~{Fontaine}, S.~{Funk},
+  M.~{F{\"u}ssling}, S.~{Gabici}, Y.~A. {Gallant}, T.~{Garrigoux},
+  F.~{Gat{\'e}}, G.~{Giavitto}, B.~{Giebels}, D.~{Glawion}, J.~F.
+  {Glicenstein}, D.~{Gottschall}, M.~H. {Grondin}, J.~{Hahn}, M.~{Haupt},
+  J.~{Hawkes}, G.~{Heinzelmann}, G.~{Henri}, G.~{Hermann}, J.~A. {Hinton},
+  W.~{Hofmann}, C.~{Hoischen}, T.~L. {Holch}, M.~{Holler}, D.~{Horns},
+  A.~{Ivascenko}, H.~{Iwasaki}, A.~{Jacholkowska}, M.~{Jamrozy},
+  D.~{Jankowsky}, F.~{Jankowsky}, M.~{Jingo}, L.~{Jouvin}, I.~{Jung-Richardt},
+  M.~A. {Kastendieck}, K.~{Katarzy{\'n}ski}, M.~{Katsuragawa}, D.~{Kerszberg},
+  D.~{Khangulyan}, B.~{Kh{\'e}lifi}, J.~{King}, S.~{Klepser}, D.~{Klochkov},
+  W.~{Klu{\'z}niak}, Nu. {Komin}, K.~{Kosack}, S.~{Krakau}, M.~{Kraus}, P.~P.
+  {Kr{\"u}ger}, H.~{Laffon}, G.~{Lamanna}, J.~{Lau}, J.~P. {Lees},
+  J.~{Lefaucheur}, A.~{Lemi{\`e}re}, M.~{Lemoine-Goumard}, J.~P. {Lenain},
+  E.~{Leser}, T.~{Lohse}, M.~{Lorentz}, R.~{Liu}, I.~{Lypova}, D.~{Malyshev},
+  V.~{Marandon}, A.~{Marcowith}, C.~{Mariaud}, R.~{Marx}, G.~{Maurin},
+  N.~{Maxted}, M.~{Mayer}, P.~J. {Meintjes}, M.~{Meyer}, A.~M.~W. {Mitchell},
+  R.~{Moderski}, M.~{Mohamed}, L.~{Mohrmann}, K.~{Mor{\r{a}}}, E.~{Moulin},
+  T.~{Murach}, S.~{Nakashima}, M.~{de Naurois}, H.~{Ndiyavala},
+  F.~{Niederwanger}, J.~{Niemiec}, L.~{Oakes}, P.~{O'Brien}, H.~{Odaka},
+  S.~{Ohm}, M.~{Ostrowski}, I.~{Oya}, M.~{Padovani}, M.~{Panter}, R.~D.
+  {Parsons}, N.~W. {Pekeur}, G.~{Pelletier}, C.~{Perennes}, P.~O. {Petrucci},
+  B.~{Peyaud}, Q.~{Piel}, S.~{Pita}, V.~{Poireau}, H.~{Poon}, D.~{Prokhorov},
+  H.~{Prokoph}, G.~{P{\"u}hlhofer}, M.~{Punch}, A.~{Quirrenbach}, S.~{Raab},
+  R.~{Rauth}, A.~{Reimer}, O.~{Reimer}, M.~{Renaud}, R.~{de los Reyes},
+  F.~{Rieger}, L.~{Rinchiuso}, C.~{Romoli}, G.~{Rowell}, B.~{Rudak}, C.~B.
+  {Rulten}, V.~{Sahakian}, S.~{Saito}, D.~A. {Sanchez}, A.~{Santangelo},
+  M.~{Sasaki}, R.~{Schlickeiser}, F.~{Sch{\"u}ssler}, A.~{Schulz},
+  U.~{Schwanke}, S.~{Schwemmer}, M.~{Seglar-Arroyo}, M.~{Settimo}, A.~S.
+  {Seyffert}, N.~{Shafi}, I.~{Shilon}, K.~{Shiningayamwe}, R.~{Simoni},
+  H.~{Sol}, F.~{Spanier}, M.~{Spir-Jacob}, {\L}.~{Stawarz}, R.~{Steenkamp},
+  C.~{Stegmann}, C.~{Steppa}, I.~{Sushch}, T.~{Takahashi}, J.~P. {Tavernet},
+  T.~{Tavernier}, A.~M. {Taylor}, R.~{Terrier}, L.~{Tibaldo}, D.~{Tiziani},
+  M.~{Tluczykont}, C.~{Trichard}, M.~{Tsirou}, N.~{Tsuji}, R.~{Tuffs},
+  Y.~{Uchiyama}, D.~J. {van der Walt}, C.~{van Eldik}, C.~{van Rensburg},
+  B.~{van Soelen}, G.~{Vasileiadis}, J.~{Veh}, C.~{Venter}, A.~{Viana},
+  P.~{Vincent}, J.~{Vink}, F.~{Voisin}, H.~J. {V{\"o}lk}, T.~{Vuillaume},
+  Z.~{Wadiasingh}, S.~J. {Wagner}, P.~{Wagner}, R.~M. {Wagner}, R.~{White},
+  A.~{Wierzcholska}, P.~{Willmann}, A.~{W{\"o}rnlein}, D.~{Wouters}, R.~{Yang},
+  D.~{Zaborov}, M.~{Zacharias}, R.~{Zanin}, A.~A. {Zdziarski}, A.~{Zech},
+  F.~{Zefi}, A.~{Ziegler}, J.~{Zorn}, N.~{{\.Z}ywucka}, {H.~E.~S.~S.
+  Collaboration}, R.~P. {Fender}, J.~W. {Broderick}, A.~{Rowlinson},
+  R.~A.~M.~J. {Wijers}, A.~J. {Stewart}, S.~{ter Veen}, A.~{Shulevski}, {LOFAR
+  Collaboration}, M.~{Kavic}, J.~H. {Simonetti}, C.~{League}, J.~{Tsai}, K.~S.
+  {Obenberger}, K.~{Nathaniel}, G.~B. {Taylor}, J.~D. {Dowell}, S.~L.
+  {Liebling}, J.~A. {Estes}, M.~{Lippert}, I.~{Sharma}, P.~{Vincent},
+  B.~{Farella}, LWA:~Long {Wavelength Array}, A.~U. {Abeysekara}, A.~{Albert},
+  R.~{Alfaro}, C.~{Alvarez}, R.~{Arceo}, J.~C. {Arteaga-Vel{\'a}zquez},
+  D.~{Avila Rojas}, H.~A. {Ayala Solares}, A.~S. {Barber}, J.~{Becerra
+  Gonzalez}, A.~{Becerril}, E.~{Belmont-Moreno}, S.~Y. {BenZvi}, D.~{Berley},
+  A.~{Bernal}, J.~{Braun}, C.~{Brisbois}, K.~S. {Caballero-Mora},
+  T.~{Capistr{\'a}n}, A.~{Carrami{\~n}ana}, S.~{Casanova}, M.~{Castillo},
+  U.~{Cotti}, J.~{Cotzomi}, S.~{Couti{\~n}o de Le{\'o}n}, C.~{De Le{\'o}n},
+  E.~{De la Fuente}, R.~{Diaz Hernandez}, S.~{Dichiara}, B.~L. {Dingus}, M.~A.
+  {DuVernois}, J.~C. {D{\'\i}az-V{\'e}lez}, R.~W. {Ellsworth}, K.~{Engel},
+  O.~{Enr{\'\i}quez-Rivera}, D.~W. {Fiorino}, H.~{Fleischhack}, N.~{Fraija},
+  J.~A. {Garc{\'\i}a-Gonz{\'a}lez}, F.~{Garfias}, M.~{Gerhardt},
+  A.~{Gonz{\~o}lez Mu{\~n}oz}, M.~M. {Gonz{\'a}lez}, J.~A. {Goodman},
+  Z.~{Hampel-Arias}, J.~P. {Harding}, S.~{Hernandez}, A.~{Hernandez-Almada},
+  B.~{Hona}, P.~{H{\"u}ntemeyer}, A.~{Iriarte}, A.~{Jardin-Blicq}, V.~{Joshi},
+  S.~{Kaufmann}, D.~{Kieda}, A.~{Lara}, R.~J. {Lauer}, D.~{Lennarz},
+  H.~{Le{\'o}n Vargas}, J.~T. {Linnemann}, A.~L. {Longinotti}, G.~Luis {Raya},
+  R.~{Luna-Garc{\'\i}a}, R.~{L{\'o}pez-Coto}, K.~{Malone}, S.~S. {Marinelli},
+  O.~{Martinez}, I.~{Martinez-Castellanos}, J.~{Mart{\'\i}nez-Castro},
+  H.~{Mart{\'\i}nez-Huerta}, J.~A. {Matthews}, P.~{Mirand a-Romagnoli},
+  E.~{Moreno}, M.~{Mostaf{\'a}}, L.~{Nellen}, M.~{Newbold}, M.~U. {Nisa},
+  R.~{Noriega-Papaqui}, R.~{Pelayo}, J.~{Pretz}, E.~G. {P{\'e}rez-P{\'e}rez},
+  Z.~{Ren}, C.~D. {Rho}, C.~{Rivi{\`e}re}, D.~{Rosa-Gonz{\'a}lez},
+  M.~{Rosenberg}, E.~{Ruiz-Velasco}, H.~{Salazar}, F.~{Salesa Greus}, A.~{Sand
+  oval}, M.~{Schneider}, H.~{Schoorlemmer}, G.~{Sinnis}, A.~J. {Smith}, R.~W.
+  {Springer}, P.~{Surajbali}, O.~{Tibolla}, K.~{Tollefson}, I.~{Torres}, T.~N.
+  {Ukwatta}, T.~{Weisgarber}, S.~{Westerhoff}, I.~G. {Wisher}, J.~{Wood},
+  T.~{Yapici}, G.~B. {Yodh}, P.~W. {Younk}, H.~{Zhou}, J.~D. {{\'A}lvarez},
+  {HAWC Collaboration}, A.~{Aab}, P.~{Abreu}, M.~{Aglietta}, I.~F.~M.
+  {Albuquerque}, J.~M. {Albury}, I.~{Allekotte}, A.~{Almela}, J.~{Alvarez
+  Castillo}, J.~{Alvarez-Mu{\~n}iz}, G.~A. {Anastasi}, L.~{Anchordoqui},
+  B.~{Andrada}, S.~{Andringa}, C.~{Aramo}, N.~{Arsene}, H.~{Asorey},
+  P.~{Assis}, G.~{Avila}, A.~M. {Badescu}, A.~{Balaceanu}, F.~{Barbato}, R.~J.
+  {Barreira Luz}, K.~H. {Becker}, J.~A. {Bellido}, C.~{Berat}, M.~E.
+  {Bertaina}, X.~{Bertou}, P.~L. {Biermann}, J.~{Biteau}, S.~G. {Blaess},
+  A.~{Blanco}, J.~{Blazek}, C.~{Bleve}, M.~{Boh{\'a}{\v{c}}ov{\'a}},
+  C.~{Bonifazi}, N.~{Borodai}, A.~M. {Botti}, J.~{Brack}, I.~{Brancus},
+  T.~{Bretz}, A.~{Bridgeman}, F.~L. {Briechle}, P.~{Buchholz}, A.~{Bueno},
+  S.~{Buitink}, M.~{Buscemi}, K.~S. {Caballero-Mora}, L.~{Caccianiga},
+  A.~{Cancio}, F.~{Canfora}, R.~{Caruso}, A.~{Castellina}, F.~{Catalani},
+  G.~{Cataldi}, L.~{Cazon}, A.~G. {Chavez}, J.~A. {Chinellato}, J.~{Chudoba},
+  R.~W. {Clay}, A.~C. {Cobos Cerutti}, R.~{Colalillo}, A.~{Coleman},
+  L.~{Collica}, M.~R. {Coluccia}, R.~{Concei{\c{c}}{\~a}o}, G.~{Consolati},
+  F.~{Contreras}, M.~J. {Cooper}, S.~{Coutu}, C.~E. {Covault}, J.~{Cronin},
+  S.~{D'Amico}, B.~{Daniel}, S.~{Dasso}, K.~{Daumiller}, B.~R. {Dawson}, J.~A.
+  {Day}, R.~M. {de Almeida}, S.~J. {de Jong}, G.~{De Mauro}, J.~R.~T. {de Mello
+  Neto}, I.~{De Mitri}, J.~{de Oliveira}, V.~{de Souza}, J.~{Debatin},
+  O.~{Deligny}, M.~L. {D{\'\i}az Castro}, F.~{Diogo}, C.~{Dobrigkeit}, J.~C.
+  {D'Olivo}, Q.~{Dorosti}, R.~C. {Dos Anjos}, M.~T. {Dova}, A.~{Dundovic},
+  J.~{Ebr}, R.~{Engel}, M.~{Erdmann}, M.~{Erfani}, C.~O. {Escobar},
+  J.~{Espadanal}, A.~{Etchegoyen}, H.~{Falcke}, J.~{Farmer}, G.~{Farrar}, A.~C.
+  {Fauth}, N.~{Fazzini}, F.~{Feldbusch}, F.~{Fenu}, B.~{Fick}, J.~M.
+  {Figueira}, A.~{Filip{\v{c}}i{\v{c}}}, M.~M. {Freire}, T.~{Fujii},
+  A.~{Fuster}, R.~{Ga{\"\i}or}, B.~{Garc{\'\i}a}, F.~{Gat{\'e}}, H.~{Gemmeke},
+  A.~{Gherghel-Lascu}, P.~L. {Ghia}, U.~{Giaccari}, M.~{Giammarchi},
+  M.~{Giller}, D.~{G{\l}as}, C.~{Glaser}, G.~{Golup}, M.~{G{\'o}mez Berisso},
+  P.~F. {G{\'o}mez Vitale}, N.~{Gonz{\'a}lez}, A.~{Gorgi}, M.~{Gottowik}, A.~F.
+  {Grillo}, T.~D. {Grubb}, F.~{Guarino}, G.~P. {Guedes}, R.~{Halliday}, M.~R.
+  {Hampel}, P.~{Hansen}, D.~{Harari}, T.~A. {Harrison}, V.~M. {Harvey},
+  A.~{Haungs}, T.~{Hebbeker}, D.~{Heck}, P.~{Heimann}, A.~E. {Herve}, G.~C.
+  {Hill}, C.~{Hojvat}, E.~{Holt}, P.~{Homola}, J.~R. {H{\"o}randel},
+  P.~{Horvath}, M.~{Hrabovsk{\'y}}, T.~{Huege}, J.~{Hulsman}, A.~{Insolia},
+  P.~G. {Isar}, I.~{Jandt}, J.~A. {Johnsen}, M.~{Josebachuili}, J.~{Jurysek},
+  A.~{K{\"a}{\"a}p{\"a}}, K.~H. {Kampert}, B.~{Keilhauer}, N.~{Kemmerich},
+  J.~{Kemp}, R.~M. {Kieckhafer}, H.~O. {Klages}, M.~{Kleifges},
+  J.~{Kleinfeller}, R.~{Krause}, N.~{Krohm}, D.~{Kuempel}, G.~{Kukec Mezek},
+  N.~{Kunka}, A.~{Kuotb Awad}, B.~L. {Lago}, D.~{LaHurd}, R.~G. {Lang},
+  M.~{Lauscher}, R.~{Legumina}, M.~A. {Leigui de Oliveira},
+  A.~{Letessier-Selvon}, I.~{Lhenry-Yvon}, K.~{Link}, D.~{Lo Presti},
+  L.~{Lopes}, R.~{L{\'o}pez}, A.~{L{\'o}pez Casado}, R.~{Lorek}, Q.~{Luce},
+  A.~{Lucero}, M.~{Malacari}, M.~{Mallamaci}, D.~{Mandat}, P.~{Mantsch}, A.~G.
+  {Mariazzi}, I.~C. {Maris}, G.~{Marsella}, D.~{Martello}, H.~{Martinez},
+  O.~{Mart{\'\i}nez Bravo}, J.~J. {Mas{\'\i}as Meza}, H.~J. {Mathes},
+  S.~{Mathys}, J.~{Matthews}, G.~{Matthiae}, E.~{Mayotte}, P.~O. {Mazur},
+  C.~{Medina}, G.~{Medina-Tanco}, D.~{Melo}, A.~{Menshikov}, K.~D. {Merenda},
+  S.~{Michal}, M.~I. {Micheletti}, L.~{Middendorf}, L.~{Miramonti},
+  B.~{Mitrica}, D.~{Mockler}, S.~{Mollerach}, F.~{Montanet}, C.~{Morello},
+  G.~{Morlino}, A.~L. {M{\"u}ller}, G.~{M{\"u}ller}, M.~A. {Muller},
+  S.~{M{\"u}ller}, R.~{Mussa}, I.~{Naranjo}, P.~H. {Nguyen},
+  M.~{Niculescu-Oglinzanu}, M.~{Niechciol}, L.~{Niemietz}, T.~{Niggemann},
+  D.~{Nitz}, D.~{Nosek}, V.~{Novotny}, L.~{No{\v{z}}ka}, L.~A. {N{\'u}{\~n}ez},
+  F.~{Oikonomou}, A.~{Olinto}, M.~{Palatka}, J.~{Pallotta}, P.~{Papenbreer},
+  G.~{Parente}, A.~{Parra}, T.~{Paul}, M.~{Pech}, F.~{Pedreira},
+  J.~{P{\c{e}}kala}, J.~{Pe{\~n}a-Rodriguez}, L.~A.~S. {Pereira}, M.~{Perlin},
+  L.~{Perrone}, C.~{Peters}, S.~{Petrera}, J.~{Phuntsok}, T.~{Pierog},
+  M.~{Pimenta}, V.~{Pirronello}, M.~{Platino}, M.~{Plum}, J.~{Poh},
+  C.~{Porowski}, R.~R. {Prado}, P.~{Privitera}, M.~{Prouza}, E.~J. {Quel},
+  S.~{Querchfeld}, S.~{Quinn}, R.~{Ramos-Pollan}, J.~{Rautenberg},
+  D.~{Ravignani}, J.~{Ridky}, F.~{Riehn}, M.~{Risse}, P.~{Ristori}, V.~{Rizi},
+  W.~{Rodrigues de Carvalho}, G.~{Rodriguez Fernandez}, J.~{Rodriguez Rojo},
+  M.~J. {Roncoroni}, M.~{Roth}, E.~{Roulet}, A.~C. {Rovero}, P.~{Ruehl}, S.~J.
+  {Saffi}, A.~{Saftoiu}, F.~{Salamida}, H.~{Salazar}, A.~{Saleh}, G.~{Salina},
+  F.~{S{\'a}nchez}, P.~{Sanchez-Lucas}, E.~M. {Santos}, E.~{Santos},
+  F.~{Sarazin}, R.~{Sarmento}, C.~{Sarmiento-Cano}, R.~{Sato}, M.~{Schauer},
+  V.~{Scherini}, H.~{Schieler}, M.~{Schimp}, D.~{Schmidt}, O.~{Scholten},
+  P.~{Schov{\'a}nek}, F.~G. {Schr{\"o}der}, S.~{Schr{\"o}der}, A.~{Schulz},
+  J.~{Schumacher}, S.~J. {Sciutto}, A.~{Segreto}, A.~{Shadkam}, R.~C.
+  {Shellard}, G.~{Sigl}, G.~{Silli}, R.~{{\v{S}}m{\'\i}da}, G.~R. {Snow},
+  P.~{Sommers}, S.~{Sonntag}, J.~F. {Soriano}, R.~{Squartini}, D.~{Stanca},
+  S.~{Stani{\v{c}}}, J.~{Stasielak}, P.~{Stassi}, M.~{Stolpovskiy},
+  F.~{Strafella}, A.~{Streich}, F.~{Suarez}, M.~{Suarez-Dur{\'a}n},
+  T.~{Sudholz}, T.~{Suomij{\"a}rvi}, A.~D. {Supanitsky}, J.~{{\v{S}}up{\'\i}k},
+  J.~{Swain}, Z.~{Szadkowski}, A.~{Taboada}, O.~A. {Taborda}, C.~{Timmermans},
+  C.~J. {Todero Peixoto}, L.~{Tomankova}, B.~{Tom{\'e}}, G.~{Torralba Elipe},
+  P.~{Travnicek}, M.~{Trini}, M.~{Tueros}, R.~{Ulrich}, M.~{Unger}, M.~{Urban},
+  J.~F. {Vald{\'e}s Galicia}, I.~{Vali{\~n}o}, L.~{Valore}, G.~{van Aar},
+  P.~{van Bodegom}, A.~M. {van den Berg}, A.~{van Vliet}, E.~{Varela},
+  B.~{Vargas C{\'a}rdenas}, R.~A. {V{\'a}zquez}, D.~{Veberi{\v{c}}},
+  C.~{Ventura}, I.~D. {Vergara Quispe}, V.~{Verzi}, J.~{Vicha},
+  L.~{Villase{\~n}or}, S.~{Vorobiov}, H.~{Wahlberg}, O.~{Wainberg}, D.~{Walz},
+  A.~A. {Watson}, M.~{Weber}, A.~{Weindl}, M.~{Wiede{\'n}ski}, L.~{Wiencke},
+  H.~{Wilczy{\'n}ski}, M.~{Wirtz}, D.~{Wittkowski}, B.~{Wundheiler}, L.~{Yang},
+  A.~{Yushkov}, E.~{Zas}, D.~{Zavrtanik}, M.~{Zavrtanik}, A.~{Zepeda},
+  B.~{Zimmermann}, M.~{Ziolkowski}, Z.~{Zong}, F.~{Zuccarello}, {Pierre Auger
+  Collaboration}, S.~{Kim}, S.~{Schulze}, F.~E. {Bauer}, J.~M.
+  {Corral-Santana}, I.~{de Gregorio-Monsalvo}, J.~{Gonz{\'a}lez-L{\'o}pez},
+  D.~H. {Hartmann}, C.~H. {Ishwara-Chandra}, S.~{Mart{\'\i}n}, A.~{Mehner},
+  K.~{Misra}, M.~J. {Micha{\l}owski}, L.~{Resmi}, {ALMA Collaboration},
+  Z.~{Paragi}, I.~{Agudo}, T.~{An}, R.~{Beswick}, C.~{Casadio}, S.~{Frey},
+  P.~{Jonker}, M.~{Kettenis}, B.~{Marcote}, J.~{Moldon}, A.~{Szomoru}, H.~J.
+  {van Langevelde}, J.~{Yang}, {Euro VLBI Team}, A.~{Cwiek}, M.~{Cwiok},
+  H.~{Czyrkowski}, R.~{Dabrowski}, G.~{Kasprowicz}, L.~{Mankiewicz},
+  K.~{Nawrocki}, R.~{Opiela}, L.~W. {Piotrowski}, G.~{Wrochna}, M.~{Zaremba},
+  A.~F. {{\.Z}arnecki}, {Pi of the Sky Collaboration}, D.~{Haggard},
+  M.~{Nynka}, J.~J. {Ruan}, {Chandra Team at McGill University}, P.~A. {Bland
+  }, T.~{Booler}, H.~A.~R. {Devillepoix}, J.~S. {de Gois}, P.~J. {Hancock},
+  R.~M. {Howie}, J.~{Paxman}, E.~K. {Sansom}, M.~C. {Towner}, DFN: {Desert
+  Fireball Network}, J.~{Tonry}, M.~{Coughlin}, C.~W. {Stubbs}, L.~{Denneau},
+  A.~{Heinze}, B.~{Stalder}, H.~{Weiland}, {ATLAS}, R.~P. {Eatough},
+  M.~{Kramer}, A.~{Kraus}, High {Time Resolution Universe Survey}, E.~{Troja},
+  L.~{Piro}, J.~{Becerra Gonz{\'a}lez}, N.~R. {Butler}, O.~D. {Fox}, H.~G.
+  {Khandrika}, A.~{Kutyrev}, W.~H. {Lee}, R.~{Ricci}, Jr. {Ryan}, R.~E.,
+  R.~{S{\'a}nchez-Ram{\'\i}rez}, S.~{Veilleux}, A.~M. {Watson}, M.~H.
+  {Wieringa}, J.~M. {Burgess}, H.~{van Eerten}, C.~J. {Fontes}, C.~L. {Fryer},
+  O.~{Korobkin}, R.~T. {Wollaeger}, {RIMAS}, {RATIR}, F.~{Camilo}, A.~R.
+  {Foley}, S.~{Goedhart}, S.~{Makhathini}, N.~{Oozeer}, O.~M. {Smirnov}, R.~P.
+  {Fender}, P.~A. {Woudt}, and SKA {South Africa/MeerKAT}.
+\newblock {Multi-messenger Observations of a Binary Neutron Star Merger}.
+\newblock {\em \apjl}, 848(2):L12, Oct 2017.
+
+\end{thebibliography}

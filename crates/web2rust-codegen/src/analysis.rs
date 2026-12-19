@@ -888,7 +888,7 @@ pub struct ProgramAnalysis<'a> {
 pub fn builtin_procedure_names() -> &'static [&'static str] {
     &[
         "write", "writeln", "read", "readln", "reset", "rewrite", "get", "put", "close", "break",
-        "breakin", "fail", "halt", "host_tex_banner", "hosttexbanner",
+        "breakin", "fail", "halt", "setpos", "set_pos", "host_tex_banner", "hosttexbanner",
     ]
 }
 
@@ -898,6 +898,7 @@ pub fn builtin_function_names() -> &'static [&'static str] {
         "ord",
         "abs",
         "round",
+        "trunc",
         "odd",
         "eof",
         "eoln",
@@ -910,6 +911,20 @@ pub fn builtin_function_names() -> &'static [&'static str] {
         "hosttexoutputcommentbyte",
         "hostoptionbool",
         "hostoptionint",
+        "host_option_real",
+        "hostoptionreal",
+        "host_page_start_count",
+        "hostpagestartcount",
+        "host_page_start_value",
+        "hostpagestartvalue",
+        "host_page_start_present",
+        "hostpagestartpresent",
+        "curpos",
+        "cur_pos",
+        "host_bibtex_aux_len",
+        "hostbibtexauxlen",
+        "host_bibtex_aux_byte",
+        "hostbibtexauxbyte",
     ]
 }
 
@@ -1159,7 +1174,10 @@ impl<'a> ProgramAnalysis<'a> {
             let is_output = match target {
                 TargetKind::Tangle => name == "pascalfile" || name == "pool",
                 TargetKind::Weave => name == "texfile" || name == "tex_file",
-                TargetKind::Simple | TargetKind::Tex => false,
+                TargetKind::Simple
+                | TargetKind::Tex
+                | TargetKind::Dvitype
+                | TargetKind::Bibtex => false,
             };
             globals[index].file_param = Some(name.clone());
             if !is_output {
@@ -1170,7 +1188,13 @@ impl<'a> ProgramAnalysis<'a> {
             program_file_params.push(name);
         }
         for global in &globals {
-            if global.ty.is_file() && global.file_param.is_none() && target != TargetKind::Tex {
+            if global.ty.is_file()
+                && global.file_param.is_none()
+                && !matches!(
+                    target,
+                    TargetKind::Tex | TargetKind::Dvitype | TargetKind::Bibtex
+                )
+            {
                 return Err(Diagnostic::new(
                     format!(
                         "file variable `{}` is not bound to a program file parameter; \
@@ -1196,6 +1220,8 @@ impl<'a> ProgramAnalysis<'a> {
             TargetKind::Tangle => "WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.p]]]".to_owned(),
             TargetKind::Weave => "WEBFILE[.web] [{CHANGEFILE[.ch]|-} [OUTFILE[.tex]]]".to_owned(),
             TargetKind::Tex => "[OPTION]... [FILE]...".to_owned(),
+            TargetKind::Dvitype => "[OPTION]... DVIFILE[.dvi]".to_owned(),
+            TargetKind::Bibtex => "[OPTION]... AUXFILE[.aux]".to_owned(),
             TargetKind::Simple => match inputs.as_slice() {
                 [only] => {
                     let upper = only.param.to_ascii_uppercase();

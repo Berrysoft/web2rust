@@ -70,6 +70,10 @@ enum TargetArg {
     Weave,
     /// Knuth's TeX (dynamic file opens, terminal/format runtime)
     Tex,
+    /// Knuth's DVItype (DVI verifier/lister, dynamic TFM file opens)
+    Dvitype,
+    /// Knuth's BibTeX (dynamic aux/bib/bst/log/bbl files)
+    Bibtex,
 }
 
 fn main() -> ExitCode {
@@ -103,6 +107,8 @@ fn run(cli: Cli) -> Result<(), String> {
                 TargetArg::Tangle => TargetKind::Tangle,
                 TargetArg::Weave => TargetKind::Weave,
                 TargetArg::Tex => TargetKind::Tex,
+                TargetArg::Dvitype => TargetKind::Dvitype,
+                TargetArg::Bibtex => TargetKind::Bibtex,
             },
             unchecked_index,
         ),

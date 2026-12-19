@@ -1,0 +1,12 @@
+[package]
+name = "dvitype"
+version.workspace = true
+edition.workspace = true
+description = "Knuth's DVItype compiled from WEB/Pascal to Rust by web2rust"
+
+[[bin]]
+name = "dvitype"
+path = "src/dvitype.rs"
+
+[dependencies]
+web2rust-runtime.workspace = true
