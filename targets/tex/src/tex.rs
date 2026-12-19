@@ -7,6 +7,7 @@
 #![allow(
     clippy::assign_op_pattern,
     clippy::blocks_in_conditions,
+    clippy::borrow_deref_ref,
     clippy::collapsible_if,
     clippy::collapsible_match,
     clippy::double_parens,
@@ -1239,27 +1240,27 @@ impl ProgramState {
         }
     }
 
-    // Unchecked TeX array access helpers; see SAFETY notes below.
+    // Unchecked Pascal array access helpers; see SAFETY notes below.
     #[inline(always)]
     fn __index<T>(slice: &[T], index: usize) -> &T {
         debug_assert!(
             index < slice.len(),
-                "generated TeX array index {index} out of bounds for length {}",
+                "generated array index {index} out of bounds for length {}",
                 slice.len()
         );
-        // SAFETY: generated TeX call sites only index declared Pascal
-        // arrays whose subscripts satisfy the algorithm's bounds invariants
-        // (the same unchecked contract Web2C C relies on). The debug
-        // assertion above checks that invariant in test/debug builds;
-        // release TeX is validated by the full TeX fixture and differential
-        // suites. No reference into the slice outlives the returned place.
+        // SAFETY: `--unchecked-index` was requested by the caller. Generated
+        // call sites index declared Pascal arrays whose subscripts must satisfy
+        // the program's bounds invariants (the same unchecked contract Web2C C
+        // relies on). The debug assertion above checks that invariant in
+        // test/debug builds; release builds are validated by the program's test
+        // suite. No reference into the slice outlives the returned place.
         unsafe { slice.get_unchecked(index) }
     }
     #[inline(always)]
     fn __index_mut<T>(slice: &mut [T], index: usize) -> &mut T {
         debug_assert!(
             index < slice.len(),
-                "generated TeX array index {index} out of bounds for length {}",
+                "generated array index {index} out of bounds for length {}",
                 slice.len()
         );
         // SAFETY: same bounds contract as `__index`; the returned mutable
@@ -2592,22 +2593,6 @@ impl ProgramState {
     fn fn_inputln(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile, mut p_bypasseoln: bool) -> bool {
         let mut l_lastnonblank: i32 = 0i32;
         let mut __ret: bool = false;
-        let __bulk_first = self.v_first;
-        if __bulk_first >= 0 && (__bulk_first as usize) < self.v_buffer.len() {
-            let __bulk_limit = 499usize.saturating_sub(__bulk_first as usize);
-            if __bulk_limit > 0 {
-                if let Some(__bulk) = p_f.read_line_bulk(&mut self.v_buffer[__bulk_first as usize..], &self.v_xord, p_bypasseoln, __bulk_limit) {
-                    self.v_last = __bulk_first;
-                    if __bulk.at_eof { return false; }
-                    if __bulk.len > 0 {
-                        let __bulk_end = __bulk_first.wrapping_add(__bulk.len as i32);
-                        if __bulk_end > self.v_maxbufstack { self.v_maxbufstack = __bulk_end; }
-                        self.v_last = __bulk_first.wrapping_add(__bulk.last_nonblank as i32);
-                    }
-                    return true;
-                }
-            }
-        }
         if p_bypasseoln {
             if (!(*p_f).eof()) {
                 (*p_f).get();
@@ -11619,9 +11604,13 @@ impl ProgramState {
     }
 
     fn fn_writedvi(&mut self, host: &mut runtime::Session, mut p_a: i32, mut p_b: i32) {
-        let _ = host;
-        if p_a <= p_b {
-            self.v_dvifile.write_i32_bytes(&self.v_dvibuf[p_a as usize..=p_b as usize]);
+        let mut l_k: i32 = 0i32;
+        let __for_start_2099: i32 = (p_a);
+        let __for_end_2100: i32 = (p_b);
+        l_k = __for_start_2099;
+        if __for_start_2099 <= __for_end_2100 {
+            self.v_dvifile.write_i32_bytes(&self.v_dvibuf[(((__for_start_2099) as i64) - (0i64)) as usize..=(((__for_end_2100) as i64) - (0i64)) as usize]);
+            l_k = (__for_end_2100).wrapping_add(1);
         }
     }
 

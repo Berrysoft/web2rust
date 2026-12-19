@@ -70,7 +70,7 @@ finally {
 }
 
 Invoke-Checked 'web2rust compile weave.p' {
-    cargo run --quiet -p web2rust-cli -- compile $pascal -o $rustOut --program-name weave --target weave
+    cargo run --quiet -p web2rust-cli -- compile $pascal -o $rustOut --program-name weave --target weave --unchecked-index
 }
 Write-Host 'Wrote targets/weave/src/weave.rs'
 

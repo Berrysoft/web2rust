@@ -74,7 +74,7 @@ finally {
 }
 
 Invoke-Checked 'web2rust compile tangle.p' {
-    cargo run --quiet -p web2rust-cli -- compile $pascal -o $rustOut --program-name tangle --target tangle
+    cargo run --quiet -p web2rust-cli -- compile $pascal -o $rustOut --program-name tangle --target tangle --unchecked-index
 }
 Write-Host 'Wrote targets/tangle/src/tangle.rs'
 

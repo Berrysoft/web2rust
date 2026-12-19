@@ -218,6 +218,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
 #![allow(
     clippy::assign_op_pattern,
     clippy::blocks_in_conditions,
+    clippy::borrow_deref_ref,
     clippy::collapsible_if,
     clippy::collapsible_match,
     clippy::double_parens,
@@ -1049,7 +1050,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.line(0, "impl ProgramState {");
         self.emit_new()?;
         self.blank();
-        self.emit_tex_unchecked_index_helpers();
+        self.emit_unchecked_index_helpers();
         for index in 0..self.analysis.routines.len() {
             self.current_routine = Some(index);
             self.emit_routine(index)?;
@@ -1061,40 +1062,40 @@ impl<'a, 'p> Emitter<'a, 'p> {
         Ok(())
     }
 
-    /// Emit the audited unchecked-index helpers used by TeX array lowering.
+    /// Emit the audited unchecked-index helpers when the generic
+    /// `--unchecked-index` codegen option is enabled.
     ///
-    /// Web2C C accesses Pascal arrays without runtime bounds checks; TeX's
-    /// algorithms maintain the declared subscripts (memory links, table
-    /// allocations, buffer pointers) themselves.  The Rust generator keeps
-    /// that contract for TeX in release builds, but checks every generated
-    /// access in debug builds so the full test/fixture/differential suites
-    /// exercise the bounds invariants.  Arrays of file handles keep ordinary
-    /// checked indexing because they need mutable method calls.
-    fn emit_tex_unchecked_index_helpers(&mut self) {
-        if self.analysis.target != TargetKind::Tex {
+    /// Callers opt into the same unchecked-array contract used by Web2C C:
+    /// the Pascal program's algorithm maintains array subscripts within the
+    /// declared ranges.  Debug builds assert every generated access so the
+    /// full test/fixture suites exercise that invariant.  Arrays of file
+    /// handles keep ordinary checked indexing because they need mutable
+    /// method calls.  This lowering is independent of target and program.
+    fn emit_unchecked_index_helpers(&mut self) {
+        if !self.analysis.unchecked_array_index {
             return;
         }
-        self.line(1, "// Unchecked TeX array access helpers; see SAFETY notes below.");
+        self.line(1, "// Unchecked Pascal array access helpers; see SAFETY notes below.");
         self.line(1, "#[inline(always)]");
         self.line(1, "fn __index<T>(slice: &[T], index: usize) -> &T {");
         self.line(2, "debug_assert!(");
         self.line(3, "index < slice.len(),");
-        self.line(4, "\"generated TeX array index {index} out of bounds for length {}\",");
+        self.line(4, "\"generated array index {index} out of bounds for length {}\",");
         self.line(4, "slice.len()");
         self.line(2, ");");
-        self.line(2, "// SAFETY: generated TeX call sites only index declared Pascal");
-        self.line(2, "// arrays whose subscripts satisfy the algorithm's bounds invariants");
-        self.line(2, "// (the same unchecked contract Web2C C relies on). The debug");
-        self.line(2, "// assertion above checks that invariant in test/debug builds;");
-        self.line(2, "// release TeX is validated by the full TeX fixture and differential");
-        self.line(2, "// suites. No reference into the slice outlives the returned place.");
+        self.line(2, "// SAFETY: `--unchecked-index` was requested by the caller. Generated");
+        self.line(2, "// call sites index declared Pascal arrays whose subscripts must satisfy");
+        self.line(2, "// the program's bounds invariants (the same unchecked contract Web2C C");
+        self.line(2, "// relies on). The debug assertion above checks that invariant in");
+        self.line(2, "// test/debug builds; release builds are validated by the program's test");
+        self.line(2, "// suite. No reference into the slice outlives the returned place.");
         self.line(2, "unsafe { slice.get_unchecked(index) }");
         self.line(1, "}");
         self.line(1, "#[inline(always)]");
         self.line(1, "fn __index_mut<T>(slice: &mut [T], index: usize) -> &mut T {");
         self.line(2, "debug_assert!(");
         self.line(3, "index < slice.len(),");
-        self.line(4, "\"generated TeX array index {index} out of bounds for length {}\",");
+        self.line(4, "\"generated array index {index} out of bounds for length {}\",");
         self.line(4, "slice.len()");
         self.line(2, ");");
         self.line(2, "// SAFETY: same bounds contract as `__index`; the returned mutable");
@@ -1183,10 +1184,6 @@ impl<'a, 'p> Emitter<'a, 'p> {
         let (params, return_type) = self.routine_signature(routine)?;
         let method = Self::method_name(&routine.decl.name.name);
         self.line(1, &format!("fn {method}({params}){return_type} {{"));
-        if self.emit_bulk_tex_dvi_write(routine) {
-            self.line(1, "}");
-            return Ok(());
-        }
         for local in &routine.locals {
             let name = Self::local_name(&local.name);
             let ty = self.rust_type(&local.ty, local.span)?;
@@ -1198,7 +1195,6 @@ impl<'a, 'p> Emitter<'a, 'p> {
             let default = self.default_value(ret_ty, spec.span)?;
             self.line(2, &format!("let mut __ret: {ty} = {default};"));
         }
-        let _ = self.emit_tex_bulk_inputln_fastpath(routine);
         let block = &routine.decl.block;
         if routine.has_goto {
             self.emit_cfg(&block.body, block, 2)?;
@@ -1210,108 +1206,6 @@ impl<'a, 'p> Emitter<'a, 'p> {
         }
         self.line(1, "}");
         Ok(())
-    }
-
-    /// TeX Live's change file replaces `write_dvi` with a bulk `fwrite` over
-    /// the DVI buffer.  Generated TeX uses the same strategy: hand the whole
-    /// chunk to the runtime instead of calling `write_char` once per byte.
-    fn emit_bulk_tex_dvi_write(&mut self, routine: &RoutineInfo<'_>) -> bool {
-        let is_write_dvi = matches!(routine.decl.name.name.as_str(), "writedvi" | "write_dvi");
-        if self.analysis.target != TargetKind::Tex
-            || !is_write_dvi
-            || routine.params.len() != 2
-            || routine.return_type.is_some()
-            || routine.params.iter().any(|param| param.by_ref)
-            || !self.analysis.globals.iter().any(|global| global.name == "dvibuf")
-            || !self
-                .analysis
-                .globals
-                .iter()
-                .any(|global| global.name == "dvifile")
-        {
-            return false;
-        }
-        let first = Self::param_name(&routine.params[0].name);
-        let last = Self::param_name(&routine.params[1].name);
-        // Keep the generated temporary numbering stable with the generic
-        // for-loop lowering (`for_start`/`for_end`) that this replaces.
-        self.temp_counter += 2;
-        self.line(2, "let _ = host;");
-        self.line(2, &format!("if {first} <= {last} {{"));
-        self.line(
-            3,
-            &format!(
-                "self.v_dvifile.write_i32_bytes(&self.v_dvibuf[{first} as usize..={last} as usize]);"
-            ),
-        );
-        self.line(2, "}");
-        true
-    }
-
-    /// Fast path for TeX's `input_ln`: read a normal in-memory line in one
-    /// runtime call instead of testing `eoln`/`peek`/`get` for every byte.
-    /// Any unsupported file representation, long line or error path falls
-    /// through to the unchanged generic loop below this prelude; the runtime
-    /// helper commits no file state when it returns `None`.
-    fn emit_tex_bulk_inputln_fastpath(&mut self, routine: &RoutineInfo<'_>) -> bool {
-        let name = routine.decl.name.name.as_str();
-        let is_input_ln = matches!(name, "inputln" | "input_ln");
-        if self.analysis.target != TargetKind::Tex
-            || !is_input_ln
-            || routine.params.len() != 2
-            || !routine.params[0].by_ref
-            || !routine.params[0].ty.is_file()
-            || !matches!(routine.params[1].ty, Type::Boolean)
-            || !matches!(routine.return_type, Some(Type::Boolean))
-        {
-            return false;
-        }
-        let has_global = |name: &str| self.analysis.globals.iter().any(|global| global.name == name);
-        if !["buffer", "xord", "first", "last", "maxbufstack"]
-            .iter()
-            .all(|name| has_global(name))
-        {
-            return false;
-        }
-        let file = Self::param_name(&routine.params[0].name);
-        let skip = Self::param_name(&routine.params[1].name);
-        self.line(2, "let __bulk_first = self.v_first;");
-        self.line(
-            2,
-            "if __bulk_first >= 0 && (__bulk_first as usize) < self.v_buffer.len() {",
-        );
-        self.line(
-            3,
-            "let __bulk_limit = 499usize.saturating_sub(__bulk_first as usize);",
-        );
-        self.line(3, "if __bulk_limit > 0 {");
-        self.line(
-            4,
-            &format!(
-                "if let Some(__bulk) = {file}.read_line_bulk(&mut self.v_buffer[__bulk_first as usize..], &self.v_xord, {skip}, __bulk_limit) {{"
-            ),
-        );
-        self.line(5, "self.v_last = __bulk_first;");
-        self.line(5, "if __bulk.at_eof { return false; }");
-        self.line(5, "if __bulk.len > 0 {");
-        self.line(
-            6,
-            "let __bulk_end = __bulk_first.wrapping_add(__bulk.len as i32);",
-        );
-        self.line(
-            6,
-            "if __bulk_end > self.v_maxbufstack { self.v_maxbufstack = __bulk_end; }",
-        );
-        self.line(
-            6,
-            "self.v_last = __bulk_first.wrapping_add(__bulk.last_nonblank as i32);",
-        );
-        self.line(5, "}");
-        self.line(5, "return true;");
-        self.line(4, "}");
-        self.line(3, "}");
-        self.line(2, "}");
-        true
     }
 
     fn emit_program_body(&mut self) -> Result<(), Diagnostic> {
@@ -1547,6 +1441,9 @@ impl<'a, 'p> Emitter<'a, 'p> {
         body: &Stmt,
         depth: usize,
     ) -> Result<(), Diagnostic> {
+        if self.try_emit_bulk_binary_write_for(variable, start, end, downto, body, depth)? {
+            return Ok(());
+        }
         let (var_path, var_ty) = self.emit_simple_variable(variable)?;
         if !var_ty.is_integer() {
             return Err(self.type_error(
@@ -1592,6 +1489,157 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.line(depth + 1, &format!("{var_path} = ({var_path}).{step}(1);"));
         self.line(depth, "}");
         Ok(())
+    }
+
+    /// Recognize the general Pascal loop idiom
+    ///
+    /// ```text
+    /// for i := first to last do write(outfile, buffer[i]);
+    /// ```
+    ///
+    /// where `outfile` is a simple byte-file variable (`file of 0..255`) and
+    /// `buffer` is a simple array of integer/char elements, and lower the
+    /// whole loop to one runtime bulk call instead of one `write_char` per
+    /// element.  The transformation is target- and name-independent; it is a
+    /// general loop-idiom optimization over the Pascal AST.  It only applies
+    /// when the body is exactly one unformatted binary `write`, so any extra
+    /// statement, newline, text file or formatted output falls back to the
+    /// ordinary loop lowering.  Non-matching cases emit nothing and return
+    /// `false`, leaving diagnostics and temp numbering to the generic path.
+    fn try_emit_bulk_binary_write_for(
+        &mut self,
+        variable: &Ident,
+        start: &Expr,
+        end: &Expr,
+        downto: bool,
+        body: &Stmt,
+        depth: usize,
+    ) -> Result<bool, Diagnostic> {
+        let call = match &body.kind {
+            StmtKind::Call(call) => call,
+            StmtKind::Compound(statements) if statements.len() == 1 => {
+                let StmtKind::Call(call) = &statements[0].kind else {
+                    return Ok(false);
+                };
+                call
+            }
+            _ => return Ok(false),
+        };
+        if call.name.name != "write"
+            || call.args.len() != 2
+            || call
+                .args
+                .iter()
+                .any(|arg| arg.width.is_some() || arg.precision.is_some())
+        {
+            return Ok(false);
+        }
+        let ExprKind::Designator(file_designator) = &call.args[0].value.kind else {
+            return Ok(false);
+        };
+        if !file_designator.selectors.is_empty()
+            || matches!(file_designator.name.name.as_str(), "output" | "stderr")
+        {
+            return Ok(false);
+        }
+        let ExprKind::Designator(array_designator) = &call.args[1].value.kind else {
+            return Ok(false);
+        };
+        let [Selector::Index(index_expr)] = array_designator.selectors.as_slice() else {
+            return Ok(false);
+        };
+        let ExprKind::Designator(index_designator) = &index_expr.kind else {
+            return Ok(false);
+        };
+        if !index_designator.selectors.is_empty()
+            || index_designator.name.name != variable.name
+        {
+            return Ok(false);
+        }
+        let Some((file_path, file_ty)) = self.try_simple_variable(&file_designator.name) else {
+            return Ok(false);
+        };
+        let Type::File(file_element) = file_ty else {
+            return Ok(false);
+        };
+        if !matches!(
+            file_element.as_ref(),
+            Type::IntegerRange { lo, hi } if *lo >= 0 && *hi <= 255
+        ) {
+            return Ok(false);
+        }
+        let Some((source_path, source_ty)) = self.try_simple_variable(&array_designator.name)
+        else {
+            return Ok(false);
+        };
+        let Type::Array {
+            base, element, ..
+        } = source_ty
+        else {
+            return Ok(false);
+        };
+        let source_is_char = match element.as_ref() {
+            Type::Char => true,
+            Type::Integer | Type::IntegerRange { .. } => false,
+            _ => return Ok(false),
+        };
+        let Some((var_path, var_ty)) = self.try_simple_variable(variable) else {
+            return Ok(false);
+        };
+        if !var_ty.is_integer() {
+            return Ok(false);
+        }
+
+        let (start_code, start_ty) = self.emit_expr(start)?;
+        if !start_ty.is_integer() {
+            return Err(self.type_error(
+                start.span,
+                format!(
+                    "for-loop start expression must be an integer, found `{}`",
+                    start_ty.describe()
+                ),
+            ));
+        }
+        let (end_code, end_ty) = self.emit_expr(end)?;
+        if !end_ty.is_integer() {
+            return Err(self.type_error(
+                end.span,
+                format!(
+                    "for-loop end expression must be an integer, found `{}`",
+                    end_ty.describe()
+                ),
+            ));
+        }
+        let start_tmp = self.temp("for_start");
+        let end_tmp = self.temp("for_end");
+        self.line(depth, &format!("let {start_tmp}: i32 = ({start_code});"));
+        self.line(depth, &format!("let {end_tmp}: i32 = ({end_code});"));
+        self.line(depth, &format!("{var_path} = {start_tmp};"));
+        let (cmp, step_back) = if downto {
+            (">=", "wrapping_sub")
+        } else {
+            ("<=", "wrapping_add")
+        };
+        self.line(depth, &format!("if {start_tmp} {cmp} {end_tmp} {{"));
+        let slice_start = format!("((({start_tmp}) as i64) - ({base}i64)) as usize");
+        let slice_end = format!("((({end_tmp}) as i64) - ({base}i64)) as usize");
+        let method = if source_is_char {
+            "write_bytes"
+        } else {
+            "write_i32_bytes"
+        };
+        self.line(
+            depth + 1,
+            &format!(
+                "{file_path}.{method}(&{source_path}[{slice_start}..={slice_end}]);"
+            ),
+        );
+        self.line(
+            depth + 1,
+            &format!("{var_path} = ({end_tmp}).{step_back}(1);"),
+        );
+        self.line(depth, "}");
+        Ok(true)
     }
 
     fn emit_case(
@@ -2260,7 +2308,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
                         WriteForm::Direct(path) => Some(path.clone()),
                         _ => None,
                     };
-                    if self.analysis.target == TargetKind::Tex
+                    if self.analysis.unchecked_array_index
                         && !matches!(element, Type::File(_))
                         && let Some(write_parent) = parent_write
                     {

@@ -72,7 +72,7 @@ finally {
 }
 
 Invoke-Checked 'web2rust compile tex.p' {
-    cargo run --quiet -p web2rust-cli -- compile $pascal -o $rustOut --program-name tex --target tex
+    cargo run --quiet -p web2rust-cli -- compile $pascal -o $rustOut --program-name tex --target tex --unchecked-index
 }
 Write-Host 'Wrote targets/tex/src/tex.rs'
 

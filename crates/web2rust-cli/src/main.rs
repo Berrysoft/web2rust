@@ -53,6 +53,10 @@ enum Command {
         /// Command-line/file convention of the generated program
         #[arg(long, value_enum, default_value_t = TargetArg::Simple)]
         target: TargetArg,
+        /// Use audited unchecked array-index helpers in generated code
+        /// (debug assertions remain; applies to any program and target)
+        #[arg(long)]
+        unchecked_index: bool,
     },
 }
 
@@ -88,6 +92,7 @@ fn run(cli: Cli) -> Result<(), String> {
             program_name,
             input_extension,
             target,
+            unchecked_index,
         } => run_compile(
             &input,
             output,
@@ -99,6 +104,7 @@ fn run(cli: Cli) -> Result<(), String> {
                 TargetArg::Weave => TargetKind::Weave,
                 TargetArg::Tex => TargetKind::Tex,
             },
+            unchecked_index,
         ),
     }
 }
@@ -125,6 +131,7 @@ fn run_compile(
     program_name: Option<String>,
     input_extension: Option<String>,
     target: TargetKind,
+    unchecked_array_index: bool,
 ) -> Result<(), String> {
     let output = output.unwrap_or_else(|| input.with_extension("rs"));
     let source = read_source(input)?;
@@ -133,6 +140,7 @@ fn run_compile(
         program_name,
         input_extension,
         target,
+        unchecked_array_index,
     };
     let generated =
         web2rust_codegen::compile(&program, &options).map_err(|error| render(&error, &source))?;

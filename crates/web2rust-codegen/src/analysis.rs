@@ -877,6 +877,8 @@ pub struct ProgramAnalysis<'a> {
     pub input_extension: Option<String>,
     pub synopsis: String,
     pub target: TargetKind,
+    /// Lower array indices through unchecked helpers (debug assertions stay).
+    pub unchecked_array_index: bool,
     /// Unique record struct definitions reachable from variables/params.
     pub records: Vec<(String, Vec<RecordField>)>,
     /// Variant record layouts (TeX's `two_halves`, `memory_word`).
@@ -1241,6 +1243,7 @@ impl<'a> ProgramAnalysis<'a> {
             input_extension,
             synopsis,
             target,
+            unchecked_array_index: options.unchecked_array_index,
             records,
             variant_records,
         })

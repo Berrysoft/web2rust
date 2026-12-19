@@ -7,6 +7,7 @@
 #![allow(
     clippy::assign_op_pattern,
     clippy::blocks_in_conditions,
+    clippy::borrow_deref_ref,
     clippy::collapsible_if,
     clippy::collapsible_match,
     clippy::double_parens,
@@ -66,136 +67,166 @@ impl ProgramState {
         }
     }
 
+    // Unchecked Pascal array access helpers; see SAFETY notes below.
+    #[inline(always)]
+    fn __index<T>(slice: &[T], index: usize) -> &T {
+        debug_assert!(
+            index < slice.len(),
+                "generated array index {index} out of bounds for length {}",
+                slice.len()
+        );
+        // SAFETY: `--unchecked-index` was requested by the caller. Generated
+        // call sites index declared Pascal arrays whose subscripts must satisfy
+        // the program's bounds invariants (the same unchecked contract Web2C C
+        // relies on). The debug assertion above checks that invariant in
+        // test/debug builds; release builds are validated by the program's test
+        // suite. No reference into the slice outlives the returned place.
+        unsafe { slice.get_unchecked(index) }
+    }
+    #[inline(always)]
+    fn __index_mut<T>(slice: &mut [T], index: usize) -> &mut T {
+        debug_assert!(
+            index < slice.len(),
+                "generated array index {index} out of bounds for length {}",
+                slice.len()
+        );
+        // SAFETY: same bounds contract as `__index`; the returned mutable
+        // place is used only for the generated assignment target and is not
+        // aliased with a simultaneous shared borrow (Rust's borrow checker
+        // enforces the sibling read/write split in generated code).
+        unsafe { slice.get_unchecked_mut(index) }
+    }
+
     fn fn_initialize(&mut self, host: &mut runtime::Session) {
         let mut l_i: i32 = 0i32;
-        self.v_xchr[((((32i32)) as i64) - (0i64)) as usize] = 0x20u8;
-        self.v_xchr[((((33i32)) as i64) - (0i64)) as usize] = 0x21u8;
-        self.v_xchr[((((34i32)) as i64) - (0i64)) as usize] = 0x22u8;
-        self.v_xchr[((((35i32)) as i64) - (0i64)) as usize] = 0x23u8;
-        self.v_xchr[((((36i32)) as i64) - (0i64)) as usize] = 0x24u8;
-        self.v_xchr[((((37i32)) as i64) - (0i64)) as usize] = 0x25u8;
-        self.v_xchr[((((38i32)) as i64) - (0i64)) as usize] = 0x26u8;
-        self.v_xchr[((((39i32)) as i64) - (0i64)) as usize] = 0x27u8;
-        self.v_xchr[((((40i32)) as i64) - (0i64)) as usize] = 0x28u8;
-        self.v_xchr[((((41i32)) as i64) - (0i64)) as usize] = 0x29u8;
-        self.v_xchr[((((42i32)) as i64) - (0i64)) as usize] = 0x2au8;
-        self.v_xchr[((((43i32)) as i64) - (0i64)) as usize] = 0x2bu8;
-        self.v_xchr[((((44i32)) as i64) - (0i64)) as usize] = 0x2cu8;
-        self.v_xchr[((((45i32)) as i64) - (0i64)) as usize] = 0x2du8;
-        self.v_xchr[((((46i32)) as i64) - (0i64)) as usize] = 0x2eu8;
-        self.v_xchr[((((47i32)) as i64) - (0i64)) as usize] = 0x2fu8;
-        self.v_xchr[((((48i32)) as i64) - (0i64)) as usize] = 0x30u8;
-        self.v_xchr[((((49i32)) as i64) - (0i64)) as usize] = 0x31u8;
-        self.v_xchr[((((50i32)) as i64) - (0i64)) as usize] = 0x32u8;
-        self.v_xchr[((((51i32)) as i64) - (0i64)) as usize] = 0x33u8;
-        self.v_xchr[((((52i32)) as i64) - (0i64)) as usize] = 0x34u8;
-        self.v_xchr[((((53i32)) as i64) - (0i64)) as usize] = 0x35u8;
-        self.v_xchr[((((54i32)) as i64) - (0i64)) as usize] = 0x36u8;
-        self.v_xchr[((((55i32)) as i64) - (0i64)) as usize] = 0x37u8;
-        self.v_xchr[((((56i32)) as i64) - (0i64)) as usize] = 0x38u8;
-        self.v_xchr[((((57i32)) as i64) - (0i64)) as usize] = 0x39u8;
-        self.v_xchr[((((58i32)) as i64) - (0i64)) as usize] = 0x3au8;
-        self.v_xchr[((((59i32)) as i64) - (0i64)) as usize] = 0x3bu8;
-        self.v_xchr[((((60i32)) as i64) - (0i64)) as usize] = 0x3cu8;
-        self.v_xchr[((((61i32)) as i64) - (0i64)) as usize] = 0x3du8;
-        self.v_xchr[((((62i32)) as i64) - (0i64)) as usize] = 0x3eu8;
-        self.v_xchr[((((63i32)) as i64) - (0i64)) as usize] = 0x3fu8;
-        self.v_xchr[((((64i32)) as i64) - (0i64)) as usize] = 0x40u8;
-        self.v_xchr[((((65i32)) as i64) - (0i64)) as usize] = 0x41u8;
-        self.v_xchr[((((66i32)) as i64) - (0i64)) as usize] = 0x42u8;
-        self.v_xchr[((((67i32)) as i64) - (0i64)) as usize] = 0x43u8;
-        self.v_xchr[((((68i32)) as i64) - (0i64)) as usize] = 0x44u8;
-        self.v_xchr[((((69i32)) as i64) - (0i64)) as usize] = 0x45u8;
-        self.v_xchr[((((70i32)) as i64) - (0i64)) as usize] = 0x46u8;
-        self.v_xchr[((((71i32)) as i64) - (0i64)) as usize] = 0x47u8;
-        self.v_xchr[((((72i32)) as i64) - (0i64)) as usize] = 0x48u8;
-        self.v_xchr[((((73i32)) as i64) - (0i64)) as usize] = 0x49u8;
-        self.v_xchr[((((74i32)) as i64) - (0i64)) as usize] = 0x4au8;
-        self.v_xchr[((((75i32)) as i64) - (0i64)) as usize] = 0x4bu8;
-        self.v_xchr[((((76i32)) as i64) - (0i64)) as usize] = 0x4cu8;
-        self.v_xchr[((((77i32)) as i64) - (0i64)) as usize] = 0x4du8;
-        self.v_xchr[((((78i32)) as i64) - (0i64)) as usize] = 0x4eu8;
-        self.v_xchr[((((79i32)) as i64) - (0i64)) as usize] = 0x4fu8;
-        self.v_xchr[((((80i32)) as i64) - (0i64)) as usize] = 0x50u8;
-        self.v_xchr[((((81i32)) as i64) - (0i64)) as usize] = 0x51u8;
-        self.v_xchr[((((82i32)) as i64) - (0i64)) as usize] = 0x52u8;
-        self.v_xchr[((((83i32)) as i64) - (0i64)) as usize] = 0x53u8;
-        self.v_xchr[((((84i32)) as i64) - (0i64)) as usize] = 0x54u8;
-        self.v_xchr[((((85i32)) as i64) - (0i64)) as usize] = 0x55u8;
-        self.v_xchr[((((86i32)) as i64) - (0i64)) as usize] = 0x56u8;
-        self.v_xchr[((((87i32)) as i64) - (0i64)) as usize] = 0x57u8;
-        self.v_xchr[((((88i32)) as i64) - (0i64)) as usize] = 0x58u8;
-        self.v_xchr[((((89i32)) as i64) - (0i64)) as usize] = 0x59u8;
-        self.v_xchr[((((90i32)) as i64) - (0i64)) as usize] = 0x5au8;
-        self.v_xchr[((((91i32)) as i64) - (0i64)) as usize] = 0x5bu8;
-        self.v_xchr[((((92i32)) as i64) - (0i64)) as usize] = 0x5cu8;
-        self.v_xchr[((((93i32)) as i64) - (0i64)) as usize] = 0x5du8;
-        self.v_xchr[((((94i32)) as i64) - (0i64)) as usize] = 0x5eu8;
-        self.v_xchr[((((95i32)) as i64) - (0i64)) as usize] = 0x5fu8;
-        self.v_xchr[((((96i32)) as i64) - (0i64)) as usize] = 0x60u8;
-        self.v_xchr[((((97i32)) as i64) - (0i64)) as usize] = 0x61u8;
-        self.v_xchr[((((98i32)) as i64) - (0i64)) as usize] = 0x62u8;
-        self.v_xchr[((((99i32)) as i64) - (0i64)) as usize] = 0x63u8;
-        self.v_xchr[((((100i32)) as i64) - (0i64)) as usize] = 0x64u8;
-        self.v_xchr[((((101i32)) as i64) - (0i64)) as usize] = 0x65u8;
-        self.v_xchr[((((102i32)) as i64) - (0i64)) as usize] = 0x66u8;
-        self.v_xchr[((((103i32)) as i64) - (0i64)) as usize] = 0x67u8;
-        self.v_xchr[((((104i32)) as i64) - (0i64)) as usize] = 0x68u8;
-        self.v_xchr[((((105i32)) as i64) - (0i64)) as usize] = 0x69u8;
-        self.v_xchr[((((106i32)) as i64) - (0i64)) as usize] = 0x6au8;
-        self.v_xchr[((((107i32)) as i64) - (0i64)) as usize] = 0x6bu8;
-        self.v_xchr[((((108i32)) as i64) - (0i64)) as usize] = 0x6cu8;
-        self.v_xchr[((((109i32)) as i64) - (0i64)) as usize] = 0x6du8;
-        self.v_xchr[((((110i32)) as i64) - (0i64)) as usize] = 0x6eu8;
-        self.v_xchr[((((111i32)) as i64) - (0i64)) as usize] = 0x6fu8;
-        self.v_xchr[((((112i32)) as i64) - (0i64)) as usize] = 0x70u8;
-        self.v_xchr[((((113i32)) as i64) - (0i64)) as usize] = 0x71u8;
-        self.v_xchr[((((114i32)) as i64) - (0i64)) as usize] = 0x72u8;
-        self.v_xchr[((((115i32)) as i64) - (0i64)) as usize] = 0x73u8;
-        self.v_xchr[((((116i32)) as i64) - (0i64)) as usize] = 0x74u8;
-        self.v_xchr[((((117i32)) as i64) - (0i64)) as usize] = 0x75u8;
-        self.v_xchr[((((118i32)) as i64) - (0i64)) as usize] = 0x76u8;
-        self.v_xchr[((((119i32)) as i64) - (0i64)) as usize] = 0x77u8;
-        self.v_xchr[((((120i32)) as i64) - (0i64)) as usize] = 0x78u8;
-        self.v_xchr[((((121i32)) as i64) - (0i64)) as usize] = 0x79u8;
-        self.v_xchr[((((122i32)) as i64) - (0i64)) as usize] = 0x7au8;
-        self.v_xchr[((((123i32)) as i64) - (0i64)) as usize] = 0x7bu8;
-        self.v_xchr[((((124i32)) as i64) - (0i64)) as usize] = 0x7cu8;
-        self.v_xchr[((((125i32)) as i64) - (0i64)) as usize] = 0x7du8;
-        self.v_xchr[((((126i32)) as i64) - (0i64)) as usize] = 0x7eu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((32i32)) as i64) - (0i64)) as usize)) = 0x20u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((33i32)) as i64) - (0i64)) as usize)) = 0x21u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((34i32)) as i64) - (0i64)) as usize)) = 0x22u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((35i32)) as i64) - (0i64)) as usize)) = 0x23u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((36i32)) as i64) - (0i64)) as usize)) = 0x24u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((37i32)) as i64) - (0i64)) as usize)) = 0x25u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((38i32)) as i64) - (0i64)) as usize)) = 0x26u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((39i32)) as i64) - (0i64)) as usize)) = 0x27u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((40i32)) as i64) - (0i64)) as usize)) = 0x28u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((41i32)) as i64) - (0i64)) as usize)) = 0x29u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((42i32)) as i64) - (0i64)) as usize)) = 0x2au8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((43i32)) as i64) - (0i64)) as usize)) = 0x2bu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((44i32)) as i64) - (0i64)) as usize)) = 0x2cu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((45i32)) as i64) - (0i64)) as usize)) = 0x2du8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((46i32)) as i64) - (0i64)) as usize)) = 0x2eu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((47i32)) as i64) - (0i64)) as usize)) = 0x2fu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((48i32)) as i64) - (0i64)) as usize)) = 0x30u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((49i32)) as i64) - (0i64)) as usize)) = 0x31u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((50i32)) as i64) - (0i64)) as usize)) = 0x32u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((51i32)) as i64) - (0i64)) as usize)) = 0x33u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((52i32)) as i64) - (0i64)) as usize)) = 0x34u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((53i32)) as i64) - (0i64)) as usize)) = 0x35u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((54i32)) as i64) - (0i64)) as usize)) = 0x36u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((55i32)) as i64) - (0i64)) as usize)) = 0x37u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((56i32)) as i64) - (0i64)) as usize)) = 0x38u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((57i32)) as i64) - (0i64)) as usize)) = 0x39u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((58i32)) as i64) - (0i64)) as usize)) = 0x3au8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((59i32)) as i64) - (0i64)) as usize)) = 0x3bu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((60i32)) as i64) - (0i64)) as usize)) = 0x3cu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((61i32)) as i64) - (0i64)) as usize)) = 0x3du8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((62i32)) as i64) - (0i64)) as usize)) = 0x3eu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((63i32)) as i64) - (0i64)) as usize)) = 0x3fu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((64i32)) as i64) - (0i64)) as usize)) = 0x40u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((65i32)) as i64) - (0i64)) as usize)) = 0x41u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((66i32)) as i64) - (0i64)) as usize)) = 0x42u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((67i32)) as i64) - (0i64)) as usize)) = 0x43u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((68i32)) as i64) - (0i64)) as usize)) = 0x44u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((69i32)) as i64) - (0i64)) as usize)) = 0x45u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((70i32)) as i64) - (0i64)) as usize)) = 0x46u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((71i32)) as i64) - (0i64)) as usize)) = 0x47u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((72i32)) as i64) - (0i64)) as usize)) = 0x48u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((73i32)) as i64) - (0i64)) as usize)) = 0x49u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((74i32)) as i64) - (0i64)) as usize)) = 0x4au8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((75i32)) as i64) - (0i64)) as usize)) = 0x4bu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((76i32)) as i64) - (0i64)) as usize)) = 0x4cu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((77i32)) as i64) - (0i64)) as usize)) = 0x4du8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((78i32)) as i64) - (0i64)) as usize)) = 0x4eu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((79i32)) as i64) - (0i64)) as usize)) = 0x4fu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((80i32)) as i64) - (0i64)) as usize)) = 0x50u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((81i32)) as i64) - (0i64)) as usize)) = 0x51u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((82i32)) as i64) - (0i64)) as usize)) = 0x52u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((83i32)) as i64) - (0i64)) as usize)) = 0x53u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((84i32)) as i64) - (0i64)) as usize)) = 0x54u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((85i32)) as i64) - (0i64)) as usize)) = 0x55u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((86i32)) as i64) - (0i64)) as usize)) = 0x56u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((87i32)) as i64) - (0i64)) as usize)) = 0x57u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((88i32)) as i64) - (0i64)) as usize)) = 0x58u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((89i32)) as i64) - (0i64)) as usize)) = 0x59u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((90i32)) as i64) - (0i64)) as usize)) = 0x5au8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((91i32)) as i64) - (0i64)) as usize)) = 0x5bu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((92i32)) as i64) - (0i64)) as usize)) = 0x5cu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((93i32)) as i64) - (0i64)) as usize)) = 0x5du8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((94i32)) as i64) - (0i64)) as usize)) = 0x5eu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((95i32)) as i64) - (0i64)) as usize)) = 0x5fu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((96i32)) as i64) - (0i64)) as usize)) = 0x60u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((97i32)) as i64) - (0i64)) as usize)) = 0x61u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((98i32)) as i64) - (0i64)) as usize)) = 0x62u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((99i32)) as i64) - (0i64)) as usize)) = 0x63u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((100i32)) as i64) - (0i64)) as usize)) = 0x64u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((101i32)) as i64) - (0i64)) as usize)) = 0x65u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((102i32)) as i64) - (0i64)) as usize)) = 0x66u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((103i32)) as i64) - (0i64)) as usize)) = 0x67u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((104i32)) as i64) - (0i64)) as usize)) = 0x68u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((105i32)) as i64) - (0i64)) as usize)) = 0x69u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((106i32)) as i64) - (0i64)) as usize)) = 0x6au8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((107i32)) as i64) - (0i64)) as usize)) = 0x6bu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((108i32)) as i64) - (0i64)) as usize)) = 0x6cu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((109i32)) as i64) - (0i64)) as usize)) = 0x6du8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((110i32)) as i64) - (0i64)) as usize)) = 0x6eu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((111i32)) as i64) - (0i64)) as usize)) = 0x6fu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((112i32)) as i64) - (0i64)) as usize)) = 0x70u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((113i32)) as i64) - (0i64)) as usize)) = 0x71u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((114i32)) as i64) - (0i64)) as usize)) = 0x72u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((115i32)) as i64) - (0i64)) as usize)) = 0x73u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((116i32)) as i64) - (0i64)) as usize)) = 0x74u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((117i32)) as i64) - (0i64)) as usize)) = 0x75u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((118i32)) as i64) - (0i64)) as usize)) = 0x76u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((119i32)) as i64) - (0i64)) as usize)) = 0x77u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((120i32)) as i64) - (0i64)) as usize)) = 0x78u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((121i32)) as i64) - (0i64)) as usize)) = 0x79u8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((122i32)) as i64) - (0i64)) as usize)) = 0x7au8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((123i32)) as i64) - (0i64)) as usize)) = 0x7bu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((124i32)) as i64) - (0i64)) as usize)) = 0x7cu8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((125i32)) as i64) - (0i64)) as usize)) = 0x7du8;
+        (*Self::__index_mut(&mut self.v_xchr, ((((126i32)) as i64) - (0i64)) as usize)) = 0x7eu8;
         let __for_start_0: i32 = ((0i32));
         let __for_end_1: i32 = ((31i32));
         l_i = __for_start_0;
         while (l_i) <= __for_end_1 {
-            self.v_xchr[(((l_i) as i64) - (0i64)) as usize] = ((l_i) as u8);
+            (*Self::__index_mut(&mut self.v_xchr, (((l_i) as i64) - (0i64)) as usize)) = ((l_i) as u8);
             l_i = (l_i).wrapping_add(1);
         }
         let __for_start_2: i32 = ((127i32));
         let __for_end_3: i32 = ((255i32));
         l_i = __for_start_2;
         while (l_i) <= __for_end_3 {
-            self.v_xchr[(((l_i) as i64) - (0i64)) as usize] = ((l_i) as u8);
+            (*Self::__index_mut(&mut self.v_xchr, (((l_i) as i64) - (0i64)) as usize)) = ((l_i) as u8);
             l_i = (l_i).wrapping_add(1);
         }
         let __for_start_4: i32 = ((0i32));
         let __for_end_5: i32 = ((255i32));
         l_i = __for_start_4;
         while (l_i) <= __for_end_5 {
-            self.v_xord[(((((l_i) as u8)) as i64) - (0i64)) as usize] = (127i32);
+            (*Self::__index_mut(&mut self.v_xord, (((((l_i) as u8)) as i64) - (0i64)) as usize)) = (127i32);
             l_i = (l_i).wrapping_add(1);
         }
         let __for_start_6: i32 = ((128i32));
         let __for_end_7: i32 = ((255i32));
         l_i = __for_start_6;
         while (l_i) <= __for_end_7 {
-            self.v_xord[(((self.v_xchr[(((l_i) as i64) - (0i64)) as usize]) as i64) - (0i64)) as usize] = l_i;
+            (*Self::__index_mut(&mut self.v_xord, ((((*Self::__index(&self.v_xchr, (((l_i) as i64) - (0i64)) as usize))) as i64) - (0i64)) as usize)) = l_i;
             l_i = (l_i).wrapping_add(1);
         }
         let __for_start_8: i32 = ((0i32));
         let __for_end_9: i32 = ((126i32));
         l_i = __for_start_8;
         while (l_i) <= __for_end_9 {
-            self.v_xord[(((self.v_xchr[(((l_i) as i64) - (0i64)) as usize]) as i64) - (0i64)) as usize] = l_i;
+            (*Self::__index_mut(&mut self.v_xord, ((((*Self::__index(&self.v_xchr, (((l_i) as i64) - (0i64)) as usize))) as i64) - (0i64)) as usize)) = l_i;
             l_i = (l_i).wrapping_add(1);
         }
         self.v_count = (0i32);
@@ -211,8 +242,8 @@ impl ProgramState {
             host.write_bytes(b": \"");
             self.v_l = self.v_k;
             if ((((self.v_k) < ((32i32)))) || (((self.v_k) > ((126i32))))) {
-                host.write_char(self.v_xchr[((((94i32)) as i64) - (0i64)) as usize]);
-                host.write_char(self.v_xchr[((((94i32)) as i64) - (0i64)) as usize]);
+                host.write_char((*Self::__index(&self.v_xchr, ((((94i32)) as i64) - (0i64)) as usize)));
+                host.write_char((*Self::__index(&self.v_xchr, ((((94i32)) as i64) - (0i64)) as usize)));
                 if ((self.v_k) < ((64i32))) {
                     self.v_l = ((self.v_k).wrapping_add((64i32)));
                 } else {
@@ -225,7 +256,7 @@ impl ProgramState {
                         } else {
                             self.v_l = ((self.v_l).wrapping_add((87i32)));
                         }
-                        host.write_char(self.v_xchr[(((self.v_l) as i64) - (0i64)) as usize]);
+                        host.write_char((*Self::__index(&self.v_xchr, (((self.v_l) as i64) - (0i64)) as usize)));
                         self.v_l = ((self.v_k) % ((16i32)));
                         if ((self.v_l) < ((10i32))) {
                             self.v_l = ((self.v_l).wrapping_add((48i32)));
@@ -238,10 +269,10 @@ impl ProgramState {
                 self.v_count = ((self.v_count).wrapping_add((2i32)));
             }
             if ((self.v_l) == ((34i32))) {
-                host.write_char(self.v_xchr[(((self.v_l) as i64) - (0i64)) as usize]);
-                host.write_char(self.v_xchr[(((self.v_l) as i64) - (0i64)) as usize]);
+                host.write_char((*Self::__index(&self.v_xchr, (((self.v_l) as i64) - (0i64)) as usize)));
+                host.write_char((*Self::__index(&self.v_xchr, (((self.v_l) as i64) - (0i64)) as usize)));
             } else {
-                host.write_char(self.v_xchr[(((self.v_l) as i64) - (0i64)) as usize]);
+                host.write_char((*Self::__index(&self.v_xchr, (((self.v_l) as i64) - (0i64)) as usize)));
             }
             self.v_count = ((self.v_count).wrapping_add((1i32)));
             host.write_char(0x22u8);
@@ -264,10 +295,10 @@ impl ProgramState {
             let __read_13: u8 = self.v_poolfile.read_char();
             self.v_n = __read_13;
             if ((self.v_m) != (0x2au8)) {
-                if ((((((((self.v_xord[(((self.v_m) as i64) - (0i64)) as usize]) < ((48i32)))) || (((self.v_xord[(((self.v_m) as i64) - (0i64)) as usize]) > ((57i32)))))) || (((self.v_xord[(((self.v_n) as i64) - (0i64)) as usize]) < ((48i32)))))) || (((self.v_xord[(((self.v_n) as i64) - (0i64)) as usize]) > ((57i32))))) {
+                if (((((((((*Self::__index(&self.v_xord, (((self.v_m) as i64) - (0i64)) as usize))) < ((48i32)))) || ((((*Self::__index(&self.v_xord, (((self.v_m) as i64) - (0i64)) as usize))) > ((57i32)))))) || ((((*Self::__index(&self.v_xord, (((self.v_n) as i64) - (0i64)) as usize))) < ((48i32)))))) || ((((*Self::__index(&self.v_xord, (((self.v_n) as i64) - (0i64)) as usize))) > ((57i32))))) {
                     host.fail(b"! POOL line doesn't begin with two digits");
                 }
-                self.v_l = ((((((self.v_xord[(((self.v_m) as i64) - (0i64)) as usize]).wrapping_mul((10i32)))).wrapping_add(self.v_xord[(((self.v_n) as i64) - (0i64)) as usize]))).wrapping_sub((((48i32)).wrapping_mul((11i32)))));
+                self.v_l = (((((((*Self::__index(&self.v_xord, (((self.v_m) as i64) - (0i64)) as usize))).wrapping_mul((10i32)))).wrapping_add((*Self::__index(&self.v_xord, (((self.v_n) as i64) - (0i64)) as usize))))).wrapping_sub((((48i32)).wrapping_mul((11i32)))));
                 host.write_int(self.v_s, Some((3i32)));
                 host.write_bytes(b": \"");
                 self.v_count = ((self.v_count).wrapping_add(self.v_l));
@@ -282,9 +313,9 @@ impl ProgramState {
                     }
                     let __read_16: u8 = self.v_poolfile.read_char();
                     self.v_m = __read_16;
-                    host.write_char(self.v_xchr[(((self.v_xord[(((self.v_m) as i64) - (0i64)) as usize]) as i64) - (0i64)) as usize]);
-                    if ((self.v_xord[(((self.v_m) as i64) - (0i64)) as usize]) == ((34i32))) {
-                        host.write_char(self.v_xchr[((((34i32)) as i64) - (0i64)) as usize]);
+                    host.write_char((*Self::__index(&self.v_xchr, ((((*Self::__index(&self.v_xord, (((self.v_m) as i64) - (0i64)) as usize))) as i64) - (0i64)) as usize)));
+                    if (((*Self::__index(&self.v_xord, (((self.v_m) as i64) - (0i64)) as usize))) == ((34i32))) {
+                        host.write_char((*Self::__index(&self.v_xchr, ((((34i32)) as i64) - (0i64)) as usize)));
                     }
                     self.v_k = (self.v_k).wrapping_add(1);
                 }

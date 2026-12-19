@@ -64,7 +64,7 @@ finally {
     }
 }
 
-cargo run --quiet -p web2rust-cli -- compile $patch -o $rustOut --program-name pooltype --input-extension pool
+cargo run --quiet -p web2rust-cli -- compile $patch -o $rustOut --program-name pooltype --input-extension pool --unchecked-index
 if ($LASTEXITCODE -ne 0) {
     throw "web2rust compile failed with exit code $LASTEXITCODE"
 }

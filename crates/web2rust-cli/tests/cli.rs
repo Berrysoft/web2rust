@@ -53,6 +53,7 @@ fn compile_pooltype_matches_the_checked_in_target() {
             "pooltype",
             "--input-extension",
             "pool",
+            "--unchecked-index",
         ])
         .status()
         .unwrap();

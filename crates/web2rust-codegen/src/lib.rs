@@ -46,6 +46,11 @@ pub struct CodegenOptions {
     pub input_extension: Option<String>,
     /// Target command-line convention.
     pub target: TargetKind,
+    /// Replace Pascal array bounds checks with audited `get_unchecked`
+    /// helpers in generated code.  Debug builds retain `debug_assert!` bounds
+    /// checks; this option applies uniformly to every generated program and
+    /// target, and defaults to off so ordinary builds keep checked indexing.
+    pub unchecked_array_index: bool,
 }
 
 /// Compile a parsed Tangle-Pascal program to a single generated Rust source
