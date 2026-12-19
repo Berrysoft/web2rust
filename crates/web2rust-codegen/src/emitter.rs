@@ -222,6 +222,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
     clippy::collapsible_match,
     clippy::double_parens,
     clippy::eq_op,
+    clippy::explicit_auto_deref,
     clippy::identity_op,
     clippy::if_same_then_else,
     clippy::let_and_return,
@@ -1048,6 +1049,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.line(0, "impl ProgramState {");
         self.emit_new()?;
         self.blank();
+        self.emit_tex_unchecked_index_helpers();
         for index in 0..self.analysis.routines.len() {
             self.current_routine = Some(index);
             self.emit_routine(index)?;
@@ -1057,6 +1059,51 @@ impl<'a, 'p> Emitter<'a, 'p> {
         self.emit_program_body()?;
         self.line(0, "}");
         Ok(())
+    }
+
+    /// Emit the audited unchecked-index helpers used by TeX array lowering.
+    ///
+    /// Web2C C accesses Pascal arrays without runtime bounds checks; TeX's
+    /// algorithms maintain the declared subscripts (memory links, table
+    /// allocations, buffer pointers) themselves.  The Rust generator keeps
+    /// that contract for TeX in release builds, but checks every generated
+    /// access in debug builds so the full test/fixture/differential suites
+    /// exercise the bounds invariants.  Arrays of file handles keep ordinary
+    /// checked indexing because they need mutable method calls.
+    fn emit_tex_unchecked_index_helpers(&mut self) {
+        if self.analysis.target != TargetKind::Tex {
+            return;
+        }
+        self.line(1, "// Unchecked TeX array access helpers; see SAFETY notes below.");
+        self.line(1, "#[inline(always)]");
+        self.line(1, "fn __index<T>(slice: &[T], index: usize) -> &T {");
+        self.line(2, "debug_assert!(");
+        self.line(3, "index < slice.len(),");
+        self.line(4, "\"generated TeX array index {index} out of bounds for length {}\",");
+        self.line(4, "slice.len()");
+        self.line(2, ");");
+        self.line(2, "// SAFETY: generated TeX call sites only index declared Pascal");
+        self.line(2, "// arrays whose subscripts satisfy the algorithm's bounds invariants");
+        self.line(2, "// (the same unchecked contract Web2C C relies on). The debug");
+        self.line(2, "// assertion above checks that invariant in test/debug builds;");
+        self.line(2, "// release TeX is validated by the full TeX fixture and differential");
+        self.line(2, "// suites. No reference into the slice outlives the returned place.");
+        self.line(2, "unsafe { slice.get_unchecked(index) }");
+        self.line(1, "}");
+        self.line(1, "#[inline(always)]");
+        self.line(1, "fn __index_mut<T>(slice: &mut [T], index: usize) -> &mut T {");
+        self.line(2, "debug_assert!(");
+        self.line(3, "index < slice.len(),");
+        self.line(4, "\"generated TeX array index {index} out of bounds for length {}\",");
+        self.line(4, "slice.len()");
+        self.line(2, ");");
+        self.line(2, "// SAFETY: same bounds contract as `__index`; the returned mutable");
+        self.line(2, "// place is used only for the generated assignment target and is not");
+        self.line(2, "// aliased with a simultaneous shared borrow (Rust's borrow checker");
+        self.line(2, "// enforces the sibling read/write split in generated code).");
+        self.line(2, "unsafe { slice.get_unchecked_mut(index) }");
+        self.line(1, "}");
+        self.blank();
     }
 
     fn emit_new(&mut self) -> Result<(), Diagnostic> {
@@ -2124,13 +2171,13 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 "the file buffer `f^` cannot be passed to a `var` parameter",
             ));
         }
-        if !matches!(place.write, WriteForm::Direct(_)) {
+        let WriteForm::Direct(path) = place.write else {
             return Err(self.type_error(
                 expr.span,
                 "a `var` parameter requires a plain variable, array element, or record field",
             ));
-        }
-        Ok((place.read, place.ty))
+        };
+        Ok((path, place.ty))
     }
 
     fn emit_lvalue(&mut self, expr: &Expr) -> Result<Place, Diagnostic> {
@@ -2184,8 +2231,10 @@ impl<'a, 'p> Emitter<'a, 'p> {
             let selector = &designator.selectors[selector_index];
             match selector {
                 Selector::Index(index) => {
-                    let (base, element) = match place.ty {
-                        Type::Array { base, element, .. } => (base, *element),
+                    let (base, element) = match &place.ty {
+                        Type::Array {
+                            base, element, ..
+                        } => (*base, (**element).clone()),
                         other => {
                             return Err(self.type_error(
                                 index.span,
@@ -2206,12 +2255,26 @@ impl<'a, 'p> Emitter<'a, 'p> {
                             ),
                         ));
                     }
-                    let new_read = format!(
-                        "{}[((({index_code}) as i64) - ({base}i64)) as usize]",
-                        place.read
-                    );
-                    place.write = WriteForm::Direct(new_read.clone());
-                    place.read = new_read;
+                    let index_usize = format!("((({index_code}) as i64) - ({base}i64)) as usize");
+                    let parent_write = match &place.write {
+                        WriteForm::Direct(path) => Some(path.clone()),
+                        _ => None,
+                    };
+                    if self.analysis.target == TargetKind::Tex
+                        && !matches!(element, Type::File(_))
+                        && let Some(write_parent) = parent_write
+                    {
+                        let read_parent = place.read.clone();
+                        let new_read = format!("(*Self::__index(&{read_parent}, {index_usize}))");
+                        let new_write =
+                            format!("(*Self::__index_mut(&mut {write_parent}, {index_usize}))");
+                        place.read = new_read;
+                        place.write = WriteForm::Direct(new_write);
+                    } else {
+                        let new_read = format!("{}[{index_usize}]", place.read);
+                        place.write = WriteForm::Direct(new_read.clone());
+                        place.read = new_read;
+                    }
                     place.ty = element;
                     place.buffer_file = None;
                     selector_index += 1;
@@ -2227,7 +2290,11 @@ impl<'a, 'p> Emitter<'a, 'p> {
                             ));
                         };
                         let new_read = format!("{}.f_{}", place.read, record_field.name);
-                        place.write = WriteForm::Direct(new_read.clone());
+                        if let WriteForm::Direct(path) = &mut place.write {
+                            *path = format!("{path}.f_{}", record_field.name);
+                        } else {
+                            place.write = WriteForm::Direct(new_read.clone());
+                        }
                         place.read = new_read;
                         place.ty = record_field.ty.clone();
                         place.buffer_file = None;

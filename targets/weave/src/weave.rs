@@ -11,6 +11,7 @@
     clippy::collapsible_match,
     clippy::double_parens,
     clippy::eq_op,
+    clippy::explicit_auto_deref,
     clippy::identity_op,
     clippy::if_same_then_else,
     clippy::let_and_return,

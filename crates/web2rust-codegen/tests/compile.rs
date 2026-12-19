@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use web2rust_codegen::{CodegenOptions, compile};
+use web2rust_codegen::{CodegenOptions, TargetKind, compile};
 use web2rust_pascal::{SourceMap, parse, parse_str};
 
 fn workspace_path(relative: &str) -> PathBuf {
@@ -193,6 +193,37 @@ end."#;
     assert!(generated.contains("v_small: [i32; 6]"), "{generated}");
     assert!(generated.contains("v_small: [0i32; 6]"), "{generated}");
     assert!(generated.contains("v_large: Box<[i32]>"), "{generated}");
+}
+
+#[test]
+fn tex_uses_audited_unchecked_array_indexing() {
+    let source = br#"program P(output);
+var
+  values: array[1..8] of integer;
+  x: integer;
+begin
+  values[2] := 7;
+  x := values[2];
+  writeln(x);
+end."#;
+    let program = parse(source).unwrap();
+    let tex = compile(
+        &program,
+        &CodegenOptions {
+            target: TargetKind::Tex,
+            ..CodegenOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(tex.contains("fn __index<T>(slice: &[T], index: usize) -> &T"), "{tex}");
+    assert!(tex.contains("Self::__index(&self.v_values"), "{tex}");
+    assert!(tex.contains("Self::__index_mut(&mut self.v_values"), "{tex}");
+    assert!(tex.contains("// SAFETY:"), "{tex}");
+    assert!(tex.contains("debug_assert!("), "{tex}");
+
+    let plain = small_program(std::str::from_utf8(source).unwrap()).unwrap();
+    assert!(!plain.contains("fn __index<T>"), "{plain}");
+    assert!(plain.contains("self.v_values["), "{plain}");
 }
 
 #[test]
