@@ -238,6 +238,17 @@ pub struct OutputFile {
     pending: Vec<u8>,
 }
 
+/// Result of one bulk line read for TeX's generated `inputln` fast path.
+#[derive(Clone, Copy, Debug)]
+pub struct ReadLineBulk {
+    /// Number of characters stored in the destination buffer.
+    pub len: usize,
+    /// True when EOF was reached before any character of the line was read.
+    pub at_eof: bool,
+    /// Exclusive end offset of the last mapped character that is not a space.
+    pub last_nonblank: usize,
+}
+
 impl OutputFile {
     fn new(path: PathBuf, file: Option<File>, program: Option<String>) -> Self {
         Self {
@@ -571,6 +582,66 @@ impl TextFile {
         if let TextFile::Terminal(terminal) = self {
             terminal.state().read_ln();
         }
+    }
+
+    /// Bulk-read one logical input line for TeX's generated `inputln`.
+    ///
+    /// Mirrors the Pascal loop: optionally skip one byte (`bypasseoln`), then
+    /// copy bytes until CR/LF or EOF (leaving the line terminator unconsumed),
+    /// mapping each byte through `xord`.  Only the ordinary in-memory input
+    /// representation is handled; terminals, deferred input and lines longer
+    /// than `limit` return `None` so the caller runs the generic per-byte loop
+    /// (which also preserves its exact overflow/format-loading behaviour).
+    pub fn read_line_bulk(
+        &mut self,
+        out: &mut [i32],
+        xord: &[i32],
+        skip_byte: bool,
+        limit: usize,
+    ) -> Option<ReadLineBulk> {
+        let TextFile::Input { bytes, pos } = self else {
+            return None;
+        };
+        let mut start = *pos;
+        if skip_byte && start < bytes.len() {
+            start += 1;
+        }
+        if start >= bytes.len() {
+            *pos = start;
+            return Some(ReadLineBulk {
+                len: 0,
+                at_eof: true,
+                last_nonblank: 0,
+            });
+        }
+        let max = limit.min(out.len());
+        let mut index = start;
+        while index < bytes.len()
+            && index - start < max
+            && bytes[index] != b'\r'
+            && bytes[index] != b'\n'
+        {
+            index += 1;
+        }
+        let complete = index == bytes.len() || bytes[index] == b'\r' || bytes[index] == b'\n';
+        if !complete {
+            return None;
+        }
+        let len = index - start;
+        let mut last_nonblank = 0usize;
+        for offset in 0..len {
+            let mapped = xord[bytes[start + offset] as usize];
+            out[offset] = mapped;
+            if mapped != 32 {
+                last_nonblank = offset + 1;
+            }
+        }
+        *pos = index;
+        Some(ReadLineBulk {
+            len,
+            at_eof: false,
+            last_nonblank,
+        })
     }
 
     // ------------------------------------------------------------------

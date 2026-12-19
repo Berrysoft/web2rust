@@ -2561,6 +2561,22 @@ impl ProgramState {
     fn fn_inputln(&mut self, host: &mut runtime::Session, p_f: &mut runtime::TextFile, mut p_bypasseoln: bool) -> bool {
         let mut l_lastnonblank: i32 = 0i32;
         let mut __ret: bool = false;
+        let __bulk_first = self.v_first;
+        if __bulk_first >= 0 && (__bulk_first as usize) < self.v_buffer.len() {
+            let __bulk_limit = 499usize.saturating_sub(__bulk_first as usize);
+            if __bulk_limit > 0 {
+                if let Some(__bulk) = p_f.read_line_bulk(&mut self.v_buffer[__bulk_first as usize..], &self.v_xord, p_bypasseoln, __bulk_limit) {
+                    self.v_last = __bulk_first;
+                    if __bulk.at_eof { return false; }
+                    if __bulk.len > 0 {
+                        let __bulk_end = __bulk_first.wrapping_add(__bulk.len as i32);
+                        if __bulk_end > self.v_maxbufstack { self.v_maxbufstack = __bulk_end; }
+                        self.v_last = __bulk_first.wrapping_add(__bulk.last_nonblank as i32);
+                    }
+                    return true;
+                }
+            }
+        }
         if p_bypasseoln {
             if (!(*p_f).eof()) {
                 (*p_f).get();

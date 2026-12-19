@@ -1151,6 +1151,7 @@ impl<'a, 'p> Emitter<'a, 'p> {
             let default = self.default_value(ret_ty, spec.span)?;
             self.line(2, &format!("let mut __ret: {ty} = {default};"));
         }
+        let _ = self.emit_tex_bulk_inputln_fastpath(routine);
         let block = &routine.decl.block;
         if routine.has_goto {
             self.emit_cfg(&block.body, block, 2)?;
@@ -1196,6 +1197,72 @@ impl<'a, 'p> Emitter<'a, 'p> {
                 "self.v_dvifile.write_i32_bytes(&self.v_dvibuf[{first} as usize..={last} as usize]);"
             ),
         );
+        self.line(2, "}");
+        true
+    }
+
+    /// Fast path for TeX's `input_ln`: read a normal in-memory line in one
+    /// runtime call instead of testing `eoln`/`peek`/`get` for every byte.
+    /// Any unsupported file representation, long line or error path falls
+    /// through to the unchanged generic loop below this prelude; the runtime
+    /// helper commits no file state when it returns `None`.
+    fn emit_tex_bulk_inputln_fastpath(&mut self, routine: &RoutineInfo<'_>) -> bool {
+        let name = routine.decl.name.name.as_str();
+        let is_input_ln = matches!(name, "inputln" | "input_ln");
+        if self.analysis.target != TargetKind::Tex
+            || !is_input_ln
+            || routine.params.len() != 2
+            || !routine.params[0].by_ref
+            || !routine.params[0].ty.is_file()
+            || !matches!(routine.params[1].ty, Type::Boolean)
+            || !matches!(routine.return_type, Some(Type::Boolean))
+        {
+            return false;
+        }
+        let has_global = |name: &str| self.analysis.globals.iter().any(|global| global.name == name);
+        if !["buffer", "xord", "first", "last", "maxbufstack"]
+            .iter()
+            .all(|name| has_global(name))
+        {
+            return false;
+        }
+        let file = Self::param_name(&routine.params[0].name);
+        let skip = Self::param_name(&routine.params[1].name);
+        self.line(2, "let __bulk_first = self.v_first;");
+        self.line(
+            2,
+            "if __bulk_first >= 0 && (__bulk_first as usize) < self.v_buffer.len() {",
+        );
+        self.line(
+            3,
+            "let __bulk_limit = 499usize.saturating_sub(__bulk_first as usize);",
+        );
+        self.line(3, "if __bulk_limit > 0 {");
+        self.line(
+            4,
+            &format!(
+                "if let Some(__bulk) = {file}.read_line_bulk(&mut self.v_buffer[__bulk_first as usize..], &self.v_xord, {skip}, __bulk_limit) {{"
+            ),
+        );
+        self.line(5, "self.v_last = __bulk_first;");
+        self.line(5, "if __bulk.at_eof { return false; }");
+        self.line(5, "if __bulk.len > 0 {");
+        self.line(
+            6,
+            "let __bulk_end = __bulk_first.wrapping_add(__bulk.len as i32);",
+        );
+        self.line(
+            6,
+            "if __bulk_end > self.v_maxbufstack { self.v_maxbufstack = __bulk_end; }",
+        );
+        self.line(
+            6,
+            "self.v_last = __bulk_first.wrapping_add(__bulk.last_nonblank as i32);",
+        );
+        self.line(5, "}");
+        self.line(5, "return true;");
+        self.line(4, "}");
+        self.line(3, "}");
         self.line(2, "}");
         true
     }
