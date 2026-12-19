@@ -272,46 +272,65 @@ C 的寄存器/SSE 代码差异。
 
 所有实验产物都在 ignored 目录；工作树只新增本笔记。
 
-## 9. 生产落地结果（2026-12 第六轮）
+## 9. 生产落地结果与通用性返工（2026-12 第六轮）
 
-本报告提出后，按建议顺序把实验实现进生成器/运行时（完整数据、测试和复现见
-[`performance.md`](performance.md) 第 12 节）：
+本报告提出后，按建议顺序把实验实现进生成器/运行时；复核时发现初版有三处为了
+快速验证而绑定 TeX 目标/例程名的写法（`writedvi` 特判、`inputln` 快路径、仅
+`--target tex` 的 unchecked 索引），不符合 web2rust 的通用编译器定位。提交
+`13e5c52` 做了通用性返工；最终工作树只保留与目标/程序名无关的机制。完整数据、
+安全审计与复现见 [`performance.md`](performance.md) 第 12 节。
 
 1. **E6 自环 CFG → 内层循环**（`35b758e`）：在 emitter 中实现
-   `wrap_self_loop_states`；TeX 生产版本包裹 68 个状态，增量 instructions
-   -128.9M（-5.0%），branches -31.2M，cycles -4.4%。仍严格跳过含
-   `break;`/`continue;` 的 arm——E8 的 +4.6M 反例仍成立，因此没有扩展到所有
+   `wrap_self_loop_states`，对所有目标/程序生效；TeX 生产版本包裹 68 个状态，
+   增量 instructions -128.9M（-5.0%），branches -31.2M，cycles -4.4%。仍严格跳过
+   含 `break;`/`continue;` 的 arm——E8 的 +4.6M 反例仍成立，因此没有扩展到所有
    自环状态。
-2. **E4 小固定数组内联**（`8d3ebb4`）：生产版最终只内联长度 ≤7 的标量数组
-   （12 个宽度/惩罚/小栈数组），增量 instructions -71.0M（-2.9%）、loads
-   -45.9M。阈值由实测决定：在带 checked 索引的基线上，内联全部 ≤32 的 18 个
-   数组反而 +9.2M，只内联 8..32 的 6 个数组 +81.0M；≤7 只有 -71.0M。实现
-   unchecked 索引后“全部 ≤32”相对“≤7”也仅 -0.84M instructions、cycles
-   +3.55M，因此保留 ≤7。
-3. **E1 DVI 批量写**（`a0aeee2`）：TeX 的 `writedvi` lowering 改为运行时
-   `TextFile::write_i32_bytes`，一次转换/追加整段；增量 instructions -66.0M
-   （-2.8%）、branches -19.4M、loads -30.4M；DVI 逐字节不变。
-4. **新增 `input_ln` 批量读**（`7f48dd2`，实验 E 系列未单列）：运行时
-   `read_line_bulk` + TeX `inputln` 快路径；普通内存短行为一次调用，超长行、
-   终端和 format-loading overflow 落回原循环；增量 instructions -30.0M
-   （-1.3%）、loads -22.1M；wall 收益低于噪声。
-5. **E2 边界检查 → 审计后的 unchecked 索引**（`63f76bb`）：仅 TeX；生成
-   `__index`/`__index_mut`（`SAFETY` 注释 + debug `debug_assert`），读写路径
-   分离，文件句柄数组仍 checked（剩余 38 处）；增量 instructions -358.8M
-   （-15.7%）。未采用实验版“整函数 unsafe + `as_mut_ptr` 同时读写”的上界写法，
-   因此只复现了 E2 实验 -507M 中的约 71%，但避免了不受控的 mutable aliasing；
-   完整 75 个 debug 测试、debug/release TeX 夹具与 DVI 校验均通过。
+2. **E4 小固定数组内联**（`8d3ebb4`）：所有目标的 `ProgramState` 中对长度 ≤7 的
+   标量数组内联为 `[T; N]`，更长的保持 `Box<[T]>`。阈值由实测决定：在带 checked
+   索引的基线上，内联全部 ≤32 的 18 个数组反而 +9.2M，只内联 8..32 的 6 个数组
+   +81.0M；≤7 只有 -71.0M instructions（-2.9%）、loads -45.9M。实现 unchecked
+   索引后“全部 ≤32”相对“≤7”也仅 -0.84M instructions、cycles +3.55M，因此保留
+   ≤7。
+3. **E1 DVI 批量写 → 通用二进制写循环识别**（初版 `a0aeee2`；`13e5c52` 泛化）：
+   不再按 `writedvi`/`dvibuf` 名称或 TeX 目标特判，而是识别通用 AST 模式
+   `for i := a to b do write(outfile, data[i])`（简单 byte-file 变量 + 简单
+   integer/char 数组 + 单条无格式 write），降为一次
+   `write_i32_bytes`/`write_bytes` 批量调用，保留空范围、降序与循环变量结束值
+   语义；其他形状回退普通循环。TeX `writedvi` 只是恰好匹配该模式。初版 DVI
+   批量写测得 instructions -66.0M（-2.8%）、branches -19.4M、loads -30.4M；
+   DVI 逐字节不变。
+4. **新增 `input_ln` 批量读 → 已撤销（不通用）**（初版 `7f48dd2`；`13e5c52`
+   删除）：初版按 `inputln` 例程名、特定全局名/参数形状注入快路径，并只在
+   `--target tex` 生效；这不是通用编译器优化，TANGLE/WEAVE 的同名例程形状也不同。
+   已删除 emitter 快路径与运行时 `ReadLineBulk`/`read_line_bulk`，所有程序回到
+   普通逐字符循环。相对初版特判实现，最终通用版 instructions
+   1.9226G→1.9414G（+18.8M，+0.98%）、L1 loads 556.5M→575.4M（+18.9M）、
+   cycles +0.23%（波动内）；相对 TL 的 wall 中位优势从约 5.3% 缩到约 2.45%。
+   未来若做，应走通用的按行输入循环识别/显式 builtin，而不是程序名特判。
+5. **E2 边界检查 → 通用 opt-in unchecked 索引**（初版 `63f76bb`；`13e5c52`
+   泛化）：新增 `CodegenOptions::unchecked_array_index` 与 CLI
+   `--unchecked-index`，对所有目标/程序一视同仁；开启时生成带 `SAFETY` 注释与
+   debug `debug_assert` 的 `__index`/`__index_mut`，读写路径分离，文件句柄数组
+   仍 checked。四个 target 的 `regenerate-*.ps1` 统一传入该选项；默认构建保持
+   safe checked 索引。最终 helper 调用数：POOLtype 118、TANGLE 774、WEAVE 1,583、
+   TeX 6,158；TeX 剩 37 处 checked/手动 slice。全部 76 个 debug 测试（四个目标
+   `debug_assert` 生效）、debug/release TeX 夹具与 DVI 校验均通过。未采用实验版
+   “整函数 unsafe + `as_mut_ptr` 同时读写”的上界写法；没有形式化证明覆盖任意
+   畸形输入，release 依赖程序满足 Pascal 数组下标不变量（与 C 参考的 unchecked
+   Pascal 数组约定同类）。
 6. **长期 CFG lowerer 升级（仅评估）**：E8 反例、C/Rust `trybreak` 标签计数
-   一致以及当前代码规模表明，剩余 +10.5% instructions 的差距主要来自巨函数
-   代码质量（寄存器溢出、标量宽度数组向量化、布局），而非额外的状态迭代；
-   本轮不扩大尾复制/热边内联，详见 `performance.md` 12.7。
+   一致以及当前代码规模表明，剩余差距主要来自巨函数代码质量（寄存器溢出、标量
+   宽度数组向量化、布局），而非额外的状态迭代；本轮不扩大尾复制/热边内联，详见
+   `performance.md` 12.7。
 7. **E7 窄数组**仍未实现（反例，收益仅约 0.2%）。
 
-最终同会话 WSL/Arch tmpfs 61 轮交替 A/B（`out/linux-wsl-opt/final-wall.json`
-与 `final-perf.txt`）：完整 TeX 相对本轮基线 `bd5040b` wall 中位
-**0.27276→0.22706 s（-16.75%）**，instructions **2.577G→1.923G（-25.40%）**，
-branches **-39.69%**，L1 loads **-30.44%**，cycles **-14.77%**；对 Web2C C
-参考的 instructions 差距从 +48.1% 降到 +10.5%，branches +63.8%→-1.2%，cycles
-+24.1%→+5.8%，wall 中位 +28.3%→+6.8%；对 Arch TL wall 中位快约 5.3%
-（0.23979 vs 0.22706 s）。标准 DVI 仍为 2,833,704 B /
+最终**通用实现**同会话 WSL/Arch tmpfs 61 轮交替 A/B（`generic-wall.json` 与
+`generic-perf.txt`）：完整 TeX 相对本轮基线 `bd5040b` wall 中位
+**0.27141→0.23363 s（-13.92%）**，instructions **2.577G→1.941G（-24.67%）**，
+branches **-39.75%**，L1 loads **-28.07%**，cycles **-14.13%**；对 Web2C C
+参考的 instructions 差距从 +48.44% 降到 +11.82%，branches +64.46%→-0.91%，
+cycles +26.82%→+8.91%，wall 中位 +25.04%→+7.63%；对 Arch TL wall 中位快约
+2.45%（0.23949 vs 0.23363 s，均值基本持平）。标准 DVI 仍为 2,833,704 B /
 `6c72cc1dcb43fa9c20d69f3ef05f25ca86da3dbd818599f582735660d11f4d32`。
+初版特判实现的对照数字保留在 `out/linux-wsl-opt/final-wall.json` 与
+`final-perf.txt` 中，仅用于说明撤销特判的代价。
